@@ -1,0 +1,156 @@
+# Cuddle Club: architecture and module contract
+
+This is the contract every module follows. If code and this doc disagree, the doc wins; tell the lead instead of improvising a different API.
+
+## Product goals
+
+A pet game for a young girl (ages 3-9, adaptive): adopt, design, dress, care for and play with cats, puppies, bunnies, birds, bear cubs and fox kits. Learning hides inside play: counting, letters and spelling, adding and taking away, patterns, shapes and colors, memory, music, money (hearts), plant life cycles, animal facts, feelings.
+
+Healthy-engagement rules (all modules):
+
+- Never punish. No losing, no lives, no fail screens, no streak that breaks. A wrong answer gets a soft sound, a wobble and "Try again!"; the right answer is still reachable.
+- No pressure timers in learning games. Only the chase game is real time.
+- Everything a child must read is also spoken with `PP.speak` (pre-readers), and the game hub has a replay-voice button.
+- Rewards come from doing things (care, games, garden), never from waiting or returning on a schedule. The daily gift has no streak.
+- Built-in stretch break reminder (core) and a parent corner behind a grown-up question.
+- No network, no ads, no links out. All data in localStorage on the device.
+- Big tap targets (at least 56px), works with touch and mouse, readable at phone width (16px side gutter, no horizontal scroll).
+- Delight everywhere: idle animations, sparkles, confetti, cute sounds, pets reacting to everything.
+
+## Files and load order
+
+Plain classic scripts, no modules, no build, no dependencies, must work when opened as `file://`. One global namespace `PP`. Every JS file starts with `window.PP = window.PP || {};` and ends with the line `// END <filename>` (the verifier waits for these markers).
+
+```
+index.html            core owner: shell only, links the files below in this order
+css/base.css          core owner
+css/screens.css       screens owner
+css/games-hub.css     games-hub owner
+css/games-learn.css   games-learn owner
+css/games-studio.css  games-studio owner
+js/core.js            core owner
+js/art-pets.js        art owner
+js/art-items.js       art owner
+js/screens-pets.js    screens owner
+js/screens-world.js   screens owner
+js/games-hub.js       games-hub owner
+js/games-learn.js     games-learn owner
+js/games-studio.js    games-studio owner
+js/boot.js            core owner: only calls PP.boot()
+test.js               art owner: node test, run with `node test.js` (package.json `npm test`)
+```
+
+Files only define things at load time; nothing touches the DOM until `PP.boot()` runs from `js/boot.js`. Art files never touch the DOM at all (test.js loads them in a bare node vm with `window` set to the vm context).
+
+CSS class prefixes to avoid collisions: core uses no prefix (shared components), screens use `s-`, games use `g-<gameId>-`. Keep each JS file under about 450 lines.
+
+## State: `PP.S` (owned by core, saved to localStorage key `cuddle-club-v2`)
+
+```
+S = {
+  v: 2,
+  pets: Pet[], cur: petId,
+  hearts: number,                       // currency, shown in header
+  owned: string[],                      // ids of bought items, decor and room themes
+  room: { theme: 'pink', decor: { [slot]: decorId } },
+  pantry: { [cropId]: count },          // harvested food
+  garden: Array(6) of null | { crop: cropId, planted: ms, water: 0|1|2 },
+  stickers: string[], counts: { [countKey]: number },
+  skill: { count, letters, math, memory, pattern, shapes, music },   // each 1..5
+  settings: { sound: true, music: true, voice: true, ageBand: '5-6', breakMins: 20 },
+  daily: { last: 'YYYY-MM-DD' },
+  art: string[],                        // up to 6 painting data URLs (the fridge)
+  t: ms                                 // last save time
+}
+Pet = { id, species, name, age: 'baby'|'grown', fur, fur2, pattern, eyes,
+        hat, face, neck, body, outfit, stats: { food, clean, fun, sleep }, love: number, born: ms }
+```
+
+Stats are 0..100. Transient flags such as `napping` are deleted on load. Migration: if `cuddle-club-v2` is missing but the old key `kitty-cuddle-club` exists, convert its cats (`species: 'cat'`, `kitten -> baby`, `cat -> grown`, keep looks, outfit ids that still exist, stats; `love: 0`) and carry over hearts.
+
+## Core API (`js/core.js`)
+
+Helpers: `PP.$(sel, root=document)`, `PP.$$(sel, root)` (array), `PP.pick(arr)`, `PP.shuffle(arr)` (returns a copy), `PP.rand(lo, hi)` (integer, inclusive), `PP.esc(str)`, `PP.clamp(v, lo=0, hi=100)`.
+
+State: `PP.S`, `PP.save()`, `PP.cur()` (current pet), `PP.bump(pet, statKey, delta)`, `PP.moodOf(pet)` returns `'sleep'` if napping, `'sad'` if any stat < 25, else `'happy'`. `PP.owns(id, cost)` is true when cost is 0 or `S.owned` has the id.
+
+Sound (WebAudio, synthesized, respects `settings.sound`): `PP.sfx.pop() chime() yay() oops() munch() splash() sparkle() note(i)` (i = 0..7, a pentatonic scale, for the music game) and `PP.sfx.voice(speciesId)` (meow, woof, squeak, tweet, soft bear grumble, fox yip). Gentle background music loop when `settings.music` (very quiet, starts on first user tap).
+
+Voice: `PP.speak(text)` uses `speechSynthesis` when `settings.voice`, cancels the previous utterance, strips emoji, friendly rate and pitch. Safe no-op when unsupported.
+
+Rewards and progress:
+
+- `PP.reward(n, x?, y?)` adds hearts, floats hearts toward the header counter, plays a sound, calls `PP.track('hearts', n)`.
+- `PP.love(pet, n)` adds friendship. `PP.level(pet)` is `1 + floor(love / 25)`, max 20. On level up: confetti, sound, speech "<name> loves you even more! Friend level N!".
+- `PP.track(key, n=1)` adds to `S.counts[key]` and awards any sticker whose rule is met. Use exactly these keys: `feed bath brush nap pet dress trick adopt adopt:<species> plant water harvest buy paint daily break win game:<gameId> hearts`.
+- `PP.sticker(id)` awards one directly (popup with the sticker, sound, speech).
+- `PP.STICKERS`: about 30 entries `{ id, emoji, name, hint, key, n }` (hint is how to earn it, e.g. "Give 10 baths"), plus two special rules checked in core: "Zoo Keeper" (pets of 4 different species) and "Best Friends" (any pet at friend level 5).
+- `PP.difficulty(skill)` returns 1..5. `PP.result(skill, ok)` adapts: 3 right in a row moves up, 2 wrong in a row moves down. Starting level from `ageBand`: `3-4` -> 1, `5-6` -> 2, `7-9` -> 3 (applied when ageBand changes, too).
+
+UI helpers:
+
+- `PP.fx(el, x, y, text, extraClass='')` floating particle inside `el` (coordinates relative to `el`), removed with setTimeout, not animationend.
+- `PP.confetti()` full-screen burst.
+- `PP.say(text, speak=true)` shows a speech bubble in the current screen's `#say` element (screens render `<div class="bubble" id="say"></div>` inside their stage) and speaks it.
+- `PP.modal({ html, buttons: [{ label, cls, onClick }], dismissable })` returns a `close()` function. `PP.toast(text)`.
+- Events: `PP.on(name, fn)` returns an unsubscribe function; `PP.emit(name, data)`. Events: `tick` (every 20 s after stat decay), `hearts` (hearts changed).
+
+Routing:
+
+- Screens register `PP.SCREENS[name] = (app, arg) => {}`; `app` is the cleared `<main>` element.
+- `PP.go(name, arg)` runs cleanup, marks the nav tab, renders. `PP.onLeave(fn)` registers cleanup for the current screen (timers, rAF, event unsubscribes); core runs and clears them on every `go`.
+- Bottom nav (core renders): `home` Pets, `care` Care, `dress` Dress Up, `games` Games, `garden` Garden, `shop` Shop, `stickers` Stickers. Routes without a tab: `adopt`, `design` (arg: pet id), `game` (arg: game id).
+- Initial route from `location.hash` only if `Object.hasOwn(PP.SCREENS, name)`, else `home`.
+
+Time and health:
+
+- Every 20 s each pet loses 1 point per stat (not `sleep` while napping), then `emit('tick')`. Offline decay: 0.5 per minute, capped at 30, never pushing a stat below 15.
+- Daily gift: first open of a calendar day shows a wrapped present to tap open: `reward(10)`, `track('daily')`. No streaks.
+- Stretch break: after `breakMins` of visible play (0 = off) show a friendly modal where the current pet leads 4 stretches (reach up high, touch your toes, wiggle like a puppy, take a big breath), about 8 s each, spoken. Then `track('break')`, `reward(5)`, timer resets.
+- Parent corner: gear button in the header opens a grown-up question (multiply two random numbers 6..9, typed answer). Settings: sound, music, read-aloud, age band, break reminder (off/15/20/30 min), play time today, reset everything (two confirmations).
+
+`base.css` provides tokens, layout, header, nav, `.big .opt .pill .sw .bubble .fx .modal .toast .stage`, confetti, the SVG animation classes from the art module (`.breathe .tail .eyes .ears`), trick animations `.trick-spin .trick-jump .trick-dance .trick-roll .trick-wave` (applied to a wrapper around a pet SVG), a wrong-answer `.wobble` and a correct-answer `.bounce`, and `prefers-reduced-motion` handling.
+
+## Art API (`js/art-pets.js`, `js/art-items.js`)
+
+- `PP.SPECIES`: `[{ id, name, baby, emoji, food, foodName, names: [8+ pet names], facts: [4+ short true kid facts] }]` for `cat` (Kitty/Kitten, fish), `dog` (Puppy grown name "Doggy"/baby "Puppy", bone), `bunny` (Bunny/Baby Bunny, carrot), `bird` (Birdie/Chick, seeds), `bear` (Bear/Cub, honey), `fox` (Fox/Kit, berries).
+- Palettes: `PP.FUR` (12, warm, pastel and natural), `PP.EYES` (6), `PP.OUTFIT` (8), `PP.PATTERNS` (`solid stripes spots patches tuxedo`), `PP.PNAME` (display names).
+- `PP.newPet(speciesId)` returns a full Pet with random looks, a name from that species, all stats 80, `love: 0`, all items `'none'`.
+- `PP.petSVG(pet, mood)` returns an SVG string; mood is `happy | sad | sleep | joy | eat`. All species share `viewBox="0 -30 210 240"` and stand on the same baseline, so screens can swap species freely. Unique clipPath ids per call. Class hooks for CSS: `breathe` (whole body group), `tail`, `eyes` (open eyes group, blinks), `ears`. Pure function, no DOM. Escapes the pet name in `aria-label`.
+- Species look: cat pointy ears and long tail; dog floppy ears, snout, short wagging tail; bunny tall ears, round cotton tail, buck teeth; bird round body, wings instead of front paws, beak, head tuft, tail feathers; bear round ears, round muzzle; fox big pointed ears with dark tips, white cheeks, big bushy tail with white tip. Kawaii style: big head, big shiny eyes, blush.
+- `PP.ITEMS = { hat: [], face: [], neck: [], body: [] }`, each entry `{ id, name, cost }`, first entry `{ id: 'none', name: 'None', cost: 0 }`. Every item draws correctly on every species. Include at least: hat: bow (0), flower (0), party (20), crown (30), beanie (25), bunny ears headband (40), witch (40), tiara (50), strawberry hat (60), unicorn horn (80). face: glasses (0), freckles (15), hearts (25), stars (35), butterfly mask (50). neck: collar (0), bandana (20), bowtie (15), scarf (25), pearls (40), flower lei (45). body: sweater (0), overalls (35), tutu (30), cape (40), dress (50), fairy wings (80).
+- `PP.ROOMS`: room themes `{ id, name, cost, wall, floor }` (CSS colors or gradients): pink (0), ocean (30), forest (40), candy (60), space (80), castle (100).
+- `PP.DECOR`: `{ id, name, emoji, cost, slot }`, slots `floorL floorR wallL wallR window shelf`, 2-3 choices per slot, cost 10..60.
+
+## Screens (`js/screens-pets.js`, `js/screens-world.js`)
+
+- `home`: pet cards (SVG, name, species emoji, friend level badge), tap selects and opens `care`, a pencil button opens `design`, a "New pet" card opens `adopt` (max 12 pets). Below: "Our fridge" strip showing `S.art` paintings.
+- `adopt`: one big card per species with a sample pet; tapping creates `PP.newPet`, selects it, `track('adopt')`, `track('adopt:' + species)`, plays its voice, opens `design`.
+- `design`: name input (max 14), baby or grown (labels from species), fur, pattern, pattern color (hidden for solid/tuxedo), eye color, "Surprise me", remove pet (only when more than one, confirm).
+- `dress`: category tabs, item grid with mini previews of the current pet wearing the item; locked items show a lock and price and open `shop` with that item id. Outfit color swatches. Each change `track('dress')`.
+- `care`: the stage is the pet's room (theme plus placed decor). Meters for tummy, clean, happy, energy. Actions: feed (species favorite food first, 3 other basic foods, plus pantry crops with counts), bath and brush (rub over the pet to fill), nap (night sky, Zzz, tap to wake), tricks (unlocked by friend level: 2 spin, 3 jump, 4 dance, 5 roll over, 6 wave; each `track('trick')`). Tap the pet to pet it. Care actions give love. The favorite food gets extra love and "My favorite!"; sometimes the pet shares a fact from its species. When a stat is low the pet says what it needs, aloud.
+- `garden`: 6 plots. Plant a crop (free seeds), water it twice with the watering can, it grows in real minutes through spoken stages seed, sprout, growing, ready. Unwatered plants wait and show a water drop. Harvest gives pantry food (+2) and `reward(2)`. Crops `PP.CROPS = [{ id, name, emoji, growMins }]`: carrot 1, strawberry 2, apple 3, corn 4, sunflower 5, watermelon 6. Butterflies and ladybugs wander; tapping one gives 1 heart (at most once every few seconds).
+- `shop` (arg: item id to highlight): tabs Clothes, Room decor, Room themes. Previews: current pet wearing clothes, decor emoji, theme swatch. Buying shows and speaks the arithmetic: "It costs 30 hearts. You have 45. After you buy it you will have 15." Not enough: "You need 12 more hearts. Play games to earn more!" Bought decor is placed in its slot; owned themes can be switched. `track('buy')`, confetti.
+- `stickers`: sticker book, "12 of 30" progress, earned stickers in color, locked ones as grey silhouettes with their hint; tapping an earned sticker speaks its name.
+
+## Games (`js/games-hub.js`, `js/games-learn.js`, `js/games-studio.js`)
+
+Registry: game files call `PP.addGame({ id, name, emoji, color, skill, learn, play })` at load time. `games-hub.js` defines `PP.GAMES = []` and `PP.addGame` defensively (`PP.GAMES = PP.GAMES || []`) so load order between game files does not matter.
+
+- `skill`: one of the `S.skill` keys, or `null` (chase, paint). `learn`: a short parent-facing label such as "Counting to 10".
+- `play(el, ctx)`: `el` is an empty game area. `ctx = { pet, level, say(text), correct(x, y), wrong(el), end() }`.
+  - `ctx.say(text)` sets the instruction line and speaks it; the hub's speaker button repeats the last one.
+  - `ctx.correct(x, y)` yay sound, sparkle at x, y, `PP.result(skill, true)`, counts toward the reward.
+  - `ctx.wrong(el)` soft sound, wobble on `el`, `PP.result(skill, false)`, "Try again!". Never ends the game.
+  - `ctx.end()` shows the hub's celebration: stars, the pet cheering (joy mood), `reward(3 + correct, capped at 15)`, `PP.love(pet, 5)`, `track('win')`, `track('game:' + id)`, buttons Play again and More games.
+  - Games run about 5 rounds then call `ctx.end()`. Clean up timers and rAF with `PP.onLeave`.
+  - Read `ctx.level` once at start (1 easiest .. 5 hardest) and scale content.
+- `games-hub.js`: `games` hub (cards with emoji, name, learn tag, the current pet cheering), `game` route (header with title, speaker, back button, then the game area), and the games `chase` (drag a toy, the pet chases and pounces; port from the first version), `count` (Snack Count: the pet asks for N snacks, tap snacks into the bowl, each one counted aloud; higher levels: "I have 3, I want 7 in all"), `memory` (Memory Match with animal cards, 2x2 up to 4x4 by level).
+- `games-learn.js`: `letters` (Bubble Letters: level 1 pop the named letter; 2 pop the first letter of a pictured word; 3+ spell 3, 4, 5 letter words letter by letter from floating bubbles), `pattern` (Pattern Beads: make a bead necklace, pick what comes next; AB, AAB, ABC, ABB, AABB by level; the finished necklace shows on the pet), `shapes` (Shape and Color Sort: "tap all the blue toys", "find the triangles", then both at higher levels).
+- `games-studio.js`: `music` (Sing Along: pets on a stage, each with a colored note; repeat the melody, length grows with level; pets sing with `PP.sfx.note`), `math` (Bakery Math: cookies on trays, adding with pictures; numbers grow with level; level 4+ adds taking away; 3 big answer buttons), `paint` (Paint Studio: canvas, colors, brush sizes, eraser, stamps of the current pet and cute emoji; "Hang it on the fridge" saves a small JPEG data URL into `S.art` (max 6, oldest dropped) and `track('paint')`).
+
+## Testing
+
+- `node test.js` renders every species x pattern x item x mood x age through `PP.petSVG` and fails on `NaN`, `undefined`, unbalanced tags or an unescaped name.
+- Every JS file passes `node --check`.
+- A fake-DOM smoke run boots the app, visits every screen, and starts every game for a few frames with zero exceptions.

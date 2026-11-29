@@ -1,0 +1,7 @@
+{
+  "name": "kitty-cuddle-club",
+  "private": true,
+  "scripts": {
+    "test": "node test.js"
+  }
+}

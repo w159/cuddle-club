@@ -1,0 +1,98 @@
+/* Styles for the music, math and paint games. */
+
+.g-music-wrap, .g-math-wrap, .g-paint-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  width: 100%; max-width: 560px; margin: 0 auto; box-sizing: border-box;
+}
+.g-music-wrap button, .g-math-wrap button, .g-paint-wrap button {
+  font-family: inherit; cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+}
+
+/* Sing Along */
+.g-music-dots { display: flex; gap: 8px; min-height: 22px; flex-wrap: wrap; justify-content: center; }
+.g-music-dot { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid #cbb8ee; box-sizing: border-box; }
+.g-music-dot-on { border-color: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, .2); }
+.g-music-stage {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%;
+  padding: 14px 8px; box-sizing: border-box; border-radius: 24px;
+  background: linear-gradient(#4b3a78 0%, #7a5aa8 75%, #c08a58 75%, #a9744a 100%);
+}
+.g-music-singer {
+  flex: 0 1 30%; min-width: 88px; max-width: 130px; padding: 6px 2px;
+  display: flex; flex-direction: column; align-items: center;
+  border: 4px solid var(--note); border-radius: 22px; background: rgba(255, 255, 255, .9);
+  transition: transform .15s, box-shadow .15s, background .15s;
+}
+.g-music-note { font-size: 34px; line-height: 1; color: var(--note); }
+.g-music-pet { display: block; width: 100%; }
+.g-music-pet svg { display: block; width: 100%; height: auto; }
+.g-music-lit { background: var(--note); transform: translateY(-8px) scale(1.07); box-shadow: 0 0 24px var(--note); }
+.g-music-lit .g-music-note { color: #fff; }
+.g-music-hint { animation: g-studio-glow .8s ease-in-out infinite alternate; }
+.g-music-again {
+  min-height: 60px; padding: 10px 28px; border: 0; border-radius: 999px;
+  background: #7a4fd0; color: #fff; font-size: 20px; font-weight: 700;
+}
+.g-music-again:disabled { opacity: .5; }
+
+/* Bakery Math */
+.g-math-baker { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.g-math-pet { display: block; width: 110px; }
+.g-math-pet svg { display: block; width: 100%; height: auto; }
+.g-math-sum {
+  font-size: 36px; font-weight: 800; color: #6b3d1e; background: #fff;
+  padding: 10px 18px; border-radius: 20px; white-space: nowrap;
+}
+.g-math-trays { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+.g-math-tray {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: 100%;
+  padding: 8px; box-sizing: border-box; border-radius: 20px;
+  background: #e8d3b9; border: 4px solid #c99f72;
+}
+.g-math-plus { font-size: 34px; font-weight: 800; color: #6b3d1e; line-height: 1; }
+.g-math-cookie { position: relative; width: 56px; height: 56px; padding: 0; border: 0; background: none; font-size: 42px; line-height: 56px; }
+.g-math-counted::after {
+  content: attr(data-count); position: absolute; right: 0; bottom: 0;
+  min-width: 24px; height: 24px; border-radius: 12px; background: #d6336c; color: #fff;
+  font-size: 15px; font-weight: 800; line-height: 24px;
+}
+.g-math-eaten { opacity: .22; filter: grayscale(1); transform: scale(.7); transition: all .4s; }
+.g-math-help .g-math-cookie:not(:disabled):not(.g-math-counted) { animation: g-studio-glow .8s ease-in-out infinite alternate; border-radius: 50%; }
+.g-math-answers { display: flex; justify-content: center; gap: 12px; width: 100%; }
+.g-math-answer {
+  flex: 1; max-width: 130px; min-height: 88px; border: 0; border-radius: 24px;
+  background: #ff8fb8; color: #3d1530; font-size: 42px; font-weight: 800; box-shadow: 0 6px 0 #d65c89;
+}
+.g-math-tried { opacity: .45; }
+.g-math-right { background: #6fdc9a; box-shadow: 0 6px 0 #37a866; }
+
+/* Paint Studio */
+.g-paint-canvas {
+  width: 100%; max-width: 480px; height: auto; aspect-ratio: 1 / 1; background: #fff;
+  border: 6px solid #ffd36e; border-radius: 18px; box-sizing: border-box;
+  touch-action: none; cursor: crosshair;
+}
+.g-paint-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; width: 100%; }
+.g-paint-btn {
+  width: 56px; height: 56px; padding: 0; display: flex; align-items: center; justify-content: center;
+  border: 4px solid #fff; border-radius: 18px; background: #fff; font-size: 32px;
+  box-shadow: 0 3px 8px rgba(60, 30, 90, .2);
+}
+.g-paint-btn[aria-pressed="true"] { border-color: #4a2a7a; transform: scale(1.12); }
+.g-paint-color { border-radius: 50%; }
+.g-paint-size span { display: block; border-radius: 50%; background: #4a2a7a; }
+.g-paint-stamp svg { width: 100%; height: 100%; }
+.g-paint-helper { display: block; width: 80px; }
+.g-paint-helper svg { display: block; width: 100%; height: auto; }
+.g-paint-wipe, .g-paint-hang { min-height: 60px; padding: 10px 20px; border: 0; border-radius: 999px; font-size: 18px; font-weight: 700; }
+.g-paint-wipe { background: #eee6fa; color: #4a2a7a; }
+.g-paint-hang { background: #1a7a48; color: #fff; }
+
+@keyframes g-studio-glow {
+  from { box-shadow: 0 0 0 0 rgba(255, 200, 0, .4); }
+  to { box-shadow: 0 0 0 8px rgba(255, 200, 0, .9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-music-hint, .g-math-help .g-math-cookie:not(:disabled):not(.g-math-counted) { animation: none; box-shadow: 0 0 0 6px #ffc800; }
+}
