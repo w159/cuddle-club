@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 (installable app)
+
+- Added `manifest.webmanifest`, `sw.js` (offline cache, bump `cuddle-club-vN` on every release), `icons/` (kitten drawn from `PP.petSVG`), iOS home-screen meta tags in `index.html`, service worker registration in `js/boot.js` (skipped on `file://`), safe-area header padding in `css/base.css`, `.gitignore`.
+- Hosted on GitHub Pages: https://w159.github.io/cuddle-club/ (repo `w159/cuddle-club`, branch `main`). Verified: all 22 URLs return 200; served `index.html`, `js/core.js`, `sw.js` byte-identical to local.
+- Removed the earlier claude.ai artifact page.
+
 ## 2026-11-29 (v2: Cuddle Club)
 
 - Rebuilt as a multi-file game (`index.html` shell, `css/`, `js/`; contract in `docs/architecture.md`). Renamed Cuddle Club; v1 cats migrate from the `kitty-cuddle-club` save.
