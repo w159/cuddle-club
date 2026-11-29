@@ -5,7 +5,7 @@ window.PP = window.PP || {};
   const MAX_PETS = 12;
   const SLOTS = [['hat', '🎀', 'Hats'], ['face', '👓', 'Faces'], ['neck', '💎', 'Necks'], ['body', '👕', 'Clothes']];
   const STATS = [['food', '🍎', 'Tummy'], ['clean', '🫧', 'Clean'], ['fun', '🎈', 'Happy'], ['sleep', '⚡', 'Energy']];
-  const ACTS = [['feed', '🍽️', 'Feed'], ['bath', '🛁', 'Bath'], ['brush', '🪮', 'Brush'], ['nap', '🌙', 'Nap'], ['tricks', '🎪', 'Tricks'], ['fact', '💡', 'Fact']];
+  const ACTS = [['feed', '🍽️', 'Feed'], ['bath', '🛁', 'Bath'], ['brush', '🪮', 'Brush'], ['nap', '🌙', 'Nap'], ['tricks', '🎪', 'Tricks'], ['fact', '💡', 'Fact'], ['silly', '🤪', 'Silly'], ['joke', '😂', 'Joke']];
   const TRICKS = [['spin', 2, '🌀', 'Spin'], ['jump', 3, '🦘', 'Jump'], ['dance', 4, '💃', 'Dance'], ['roll', 5, '🤸', 'Roll over'], ['wave', 6, '👋', 'Wave']];
   const BASICS = [['🥛', 'milk'], ['🍪', 'cookie'], ['🧁', 'cupcake'], ['🍌', 'banana'], ['🥪', 'sandwich'], ['🧀', 'cheese']];
   const NEEDS = {
@@ -43,7 +43,7 @@ window.PP = window.PP || {};
       <span class="s-badge" title="Friend level">⭐ ${PP.level(p)}</span>
       <button class="s-pencil" data-edit="${PP.esc(p.id)}" aria-label="Change how ${PP.esc(p.name)} looks">✏️</button></div>`).join('');
     const add = S.pets.length < MAX_PETS ? '<button class="s-card s-add" id="s-add"><b>+</b><span>New pet</span></button>' : '';
-    app.innerHTML = `<h2 class="s-title">🏡 My Pet Family</h2><div class="s-grid">${cards}${add}</div>
+    app.innerHTML = `<div id="s-loveh"></div><div id="s-jobsh"></div><h2 class="s-title">🏡 My Pet Family</h2><div class="s-grid">${cards}${add}</div>
       <section class="s-fridge"><h3>🧲 Our fridge</h3><div class="s-fridge-row">${art.length
         ? art.map((u, i) => `<button class="s-paint" data-art="${i}" aria-label="Painting ${i + 1}"><img src="${PP.esc(u)}" alt="Painting ${i + 1}"></button>`).join('')
         : '<button class="s-paint s-paint-empty" id="s-paint">🎨<span>Paint a picture to hang here!</span></button>'}</div></section>`;
@@ -57,6 +57,8 @@ window.PP = window.PP || {};
     });
     if (add) PP.$('#s-add', app).onclick = () => { PP.sfx.pop(); PP.go('adopt'); };
     if (!art.length) PP.$('#s-paint', app).onclick = () => PP.go('game', 'paint');
+    if (PP.loveHome) PP.loveHome(PP.$('#s-loveh', app));
+    if (PP.jobsHome) PP.jobsHome(PP.$('#s-jobsh', app));
   };
 
   PP.SCREENS.adopt = app => {
@@ -168,7 +170,7 @@ window.PP = window.PP || {};
   PP.SCREENS.care = app => {
     if (needPet(app)) return;
     const p = PP.cur(), sp = species(p), later = timers();
-    let mode = null, needed = false, progress = 0, lastRub = 0, lastPet = 0, lastLove = 0, lastNeed = 0, napT = 0, napGain = 0, calm = 0, tricking = false;
+    let mode = null, needed = false, progress = 0, lastRub = 0, lastPet = 0, lastLove = 0, lastNeed = 0, napT = 0, napGain = 0, calm = 0, tricking = false, stopSilly = null;
     app.innerHTML = `<div class="s-split"><div class="stage s-room" id="s-st">${roomHTML()}
         <div class="s-night" aria-hidden="true"><span>🌙</span><i>✦</i><i>✧</i><i>✦</i></div>
         <div class="bubble" id="say"></div><div class="s-petpos"><div class="s-pet" id="s-pet">${svg(p)}</div></div><div class="s-foam" id="s-foam"></div></div>
@@ -202,10 +204,14 @@ window.PP = window.PP || {};
         const btn = PP.$(`[data-a="${NEEDS[k][1]}"]`, app);
         if (btn) btn.classList.add('s-need');
         lastNeed = Date.now(); PP.say(NEEDS[k][0]);
-      } else if (greet) PP.say(PP.pick(['I love you!', `Hi friend! It's ${p.name}!`, 'Cuddle time!', 'I missed you!']));
+      } else if (greet) {
+        const kid = PP.S.settings.childName || 'friend';
+        PP.say(PP.pick([`Hi ${kid}!`, `Hi ${kid}! I love you!`, 'I love you!', `Hi ${kid}! It's ${p.name}!`, 'Cuddle time!', 'You make me so happy!']));
+      }
     };
 
     function endMode() {
+      if (stopSilly) { stopSilly(); stopSilly = null; draw(p); }
       mode = null; progress = 0; st.classList.remove('s-bath', 's-brushing', 's-rubbing'); foam.innerHTML = '';
       sub.innerHTML = `<p class="s-hint">Tap ${PP.esc(p.name)} to give cuddles! 💕</p>`;
       PP.$$('.s-act', app).forEach(b => b.classList.remove('on'));
@@ -347,8 +353,17 @@ window.PP = window.PP || {};
         sub.innerHTML = `<p class="s-fact">💡 ${PP.esc(fact)}</p>`;
         flash('joy'); PP.say(fact);
       }
+      if (a === 'silly' && PP.silly) {
+        clearTimeout(calm); draw(p);
+        // 'silly' mode keeps cuddles, rubbing and the tick redraw off the pet only while it clowns around
+        stopSilly = PP.silly(p, PP.$('#s-pet', app), st, sub, busy => {
+          mode = busy ? 'silly' : null;
+          if (busy) { clearTimeout(calm); clearNeed(); }
+        });
+      }
+      if (a === 'joke' && PP.joke) PP.joke(p, sub);
     });
-    st.onpointerdown = e => { if (mode === 'nap') wake(); else if (mode) rub(e); else cuddle(e); };
+    st.onpointerdown = e => { if (mode === 'nap') wake(); else if (mode === 'silly') return; else if (mode) rub(e); else cuddle(e); };
     st.onpointermove = e => { if (mode === 'bath' || mode === 'brush') rub(e); };
 
     PP.onLeave(PP.on('tick', () => {

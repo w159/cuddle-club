@@ -20,6 +20,17 @@ A browser pet game for young kids (ages 3-9, adapts by itself): adopt, design, d
 | Stickers | About 30 stickers for doing things | Goals |
 | Games | Snack Count, Bubble Letters, Bakery Math, Pattern Beads, Shape and Color Sort, Memory Match, Sing Along, Paint Studio, Chase the Toy | Counting, letters to spelling, adding and taking away, patterns, shapes and colors, memory, music, art |
 
+## v3 additions
+
+| Area | What kids do | What they learn |
+|---|---|---|
+| Daddy (💌 in the header) | Daily love letter from Daddy, the Briar Briar call-and-response game, Daddy's Hug, photo album, Daddy's recorded voice | Feeling loved, reading, "too" and "two" |
+| Park | Swings, slide, seesaw, bubbles, picnic sharing, hide and seek, dance party | Sharing equally, counting |
+| Giggles | Jokes, silly actions, photo booth | Reading, humor |
+| Helper jobs | Three small jobs a day for bonus hearts | Following a plan |
+
+Add new love notes by appending to `PP.LOVE_NOTES` at the top of `js/love.js`, then bump the cache version in `sw.js`. Photos and voice clips are added in the parent corner on the iPad and never leave it.
+
 ## Healthy by design
 
 - Instructions are read aloud. Difficulty adapts per skill (3 right in a row moves up, 2 misses move down).

@@ -8,7 +8,7 @@ vm.createContext(ctx);
 for (const file of ['js/art-pets.js', 'js/art-items.js']) vm.runInContext(fs.readFileSync(`${__dirname}/${file}`, 'utf8'), ctx, { filename: file });
 const PP = ctx.PP;
 
-const MOODS = ['happy', 'sad', 'sleep', 'joy', 'eat'], AGES = ['baby', 'grown'], SLOTS = ['hat', 'face', 'neck', 'body'];
+const MOODS = ['happy', 'sad', 'sleep', 'joy', 'eat', 'silly'], AGES = ['baby', 'grown'], SLOTS = ['hat', 'face', 'neck', 'body'];
 const NAME = 'T<&>"\'';
 const unique = (list, what) => assert.strictEqual(new Set(list).size, list.length, `duplicate ${what}`);
 

@@ -154,3 +154,34 @@ Registry: game files call `PP.addGame({ id, name, emoji, color, skill, learn, pl
 - `node test.js` renders every species x pattern x item x mood x age through `PP.petSVG` and fails on `NaN`, `undefined`, unbalanced tags or an unescaped name.
 - Every JS file passes `node --check`.
 - A fake-DOM smoke run boots the app, visits every screen, and starts every game for a few frames with zero exceptions.
+
+## v3 additions: park, joy, helper jobs, Daddy's love
+
+The player is Briar; she calls her father Daddy. Their call and response game: Daddy says "Briar, Briar", Briar says "Daddy, Daddy", Daddy says "Love you, love you", Briar says "Love you too" ("too" sounds like "two": everything in this game comes in twos). Variation: after "Daddy, Daddy" Daddy says "What, what", Briar says "Love you, love you" and Daddy gets to say "Love you too". All Daddy wording is timeless: love, pride, encouragement. Never mention being near, away, coming home or missing someone.
+
+New files (classic scripts, same rules as above, each ends with `// END <filename>`):
+
+```
+js/love.js    css/love.css    love owner: Daddy's mailbox, Briar Briar game, Daddy's hug, photos and voice clips
+js/park.js    css/park.css    park owner: the park screen and its activities
+js/fun.js     css/fun.css     fun owner: jokes, silly actions, photo booth, daily helper jobs, plus integration edits
+```
+
+Load order: after `js/games-studio.js`, before `js/boot.js`: `love.js`, `park.js`, `fun.js`. CSS after `games-studio.css` in the same order. Prefixes: `l-`, `p-`, `f-`.
+
+Core changes (fun owner edits core.js):
+
+- `settings.childName` (default `'Briar'`) and `settings.dadName` (default `'Daddy'`), editable in the parent corner.
+- `PP.track(key, n)` also emits `PP.emit('track', { key, n })` after counting.
+- Modules may push stickers into `PP.STICKERS` at load time (same shape). New count keys: `park`, `park:<activity>`, `joke`, `silly`, `photo`, `hug`, `letter`, `briar`, `job`.
+- Nav gets an 8th tab `park` (🛝 Park) after `garden`. The header gets a `#love-btn` button (💌) before the hearts pill that opens route `love`; love.js shows a dot on it when a new letter is waiting via `PP.loveBadge()`.
+- Parent corner calls `PP.parentExtras(el)` when defined, passing an element at the bottom of the panel (love.js fills it with photo and voice controls).
+
+Shared hooks:
+
+- `PP.media` (love.js, IndexedDB database `cuddle-club-media`, device only, never uploaded): `putClip(key, blob)`, `clipURL(key)` (Promise of an object URL or null), `playClip(key)` (Promise of true if a recording played, false otherwise, so callers fall back to `PP.speak`), `addPhoto(blob)` (downscales to 1024px JPEG), `photos()` (Promise of `[{ id, url }]`), `removePhoto(id)`. Clip keys: `briar`, `loveyou`, `lovetoo`, `what`, `goodnight`, `special`. All calls fail soft (no IndexedDB: return null/false/[]).
+- `PP.loveHome(el)` (love.js) renders the home screen mailbox card into `el`. `PP.jobsHome(el)` (fun.js) renders today's helper jobs card. Home screen calls both if defined.
+- `PP.silly(pet, petEl, stageEl)` (fun.js) opens the silly menu for the care screen; `PP.joke(pet, el)` (fun.js) tells one joke inside `el`.
+- New pet mood `silly` in `PP.petSVG` (tongue out, one eye winking); fun owner adds it to art-pets.js and test.js.
+
+Hearts: park activities 2-4 hearts per finished activity, jokes 1 heart per 3 jokes, helper jobs 5 each plus 10 for all three, Briar Briar game 5, opening a letter 2. No streaks anywhere.

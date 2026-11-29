@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-29 (v3: park, giggles, Daddy's love)
+
+- `js/love.js`: love route behind the header 💌 button. Daddy's Mailbox (one new letter per day from `PP.LOVE_NOTES`, 30 timeless notes, re-readable), the Briar Briar call-and-response game (both versions), Daddy's Hug, photo album, and `PP.media` (IndexedDB, device only) for photos and Daddy's recorded voice clips managed in the parent corner.
+- `js/park.js`: park tab with swings, slide, seesaw, bubbles, picnic sharing (early division), hide and seek, dance party; her pets plus visiting friends.
+- `js/fun.js`: 40+ kid jokes, silly actions (tickle, sneeze, hiccups, toot with a parent toggle, tail chase, funny face), photo booth, three daily helper jobs (no streaks).
+- Core: `settings.childName`/`dadName`/`sillySounds`, `track` event, 8th nav tab, parent corner extras. New pet mood `silly`. Service worker cache bumped.
+- Verified headless: `node test.js` ok: 12517 pet renders; syntax on all JS; 186 harness passes, 0 exceptions (findings `v3-checks`). Real iPad check pending (findings `v3`).
+
 ## 2026-11-29 (installable app)
 
 - Added `manifest.webmanifest`, `sw.js` (offline cache, bump `cuddle-club-vN` on every release), `icons/` (kitten drawn from `PP.petSVG`), iOS home-screen meta tags in `index.html`, service worker registration in `js/boot.js` (skipped on `file://`), safe-area header padding in `css/base.css`, `.gitignore`.

@@ -195,9 +195,14 @@ window.PP = window.PP || {};
       return (g.dark ? line(d, '#fff', 7, 'opacity=".75"') : '') + line(d, ink, 4);
     }
     let out = '<g class="eyes">' + both(s => {
+      if (mood === 'silly' && s > 0) return ''; // this eye is winking
       const x = X + s * ex;
       return `<circle cx="${x}" cy="${ey}" r="${er}" fill="${g.eyes}" stroke="${ink}" stroke-width="2.5"/>${oval(x, ey + 1, er * .52, er * .74, '#1d1420')}<circle cx="${x - er * .35}" cy="${ey - er * .38}" r="${er * .34}" fill="#fff"/><circle cx="${x + er * .36}" cy="${ey + er * .38}" r="${er * .16}" fill="#fff"/>`;
     }) + '</g>';
+    if (mood === 'silly') {
+      const wink = `M${X + ex - er} ${ey}Q${X + ex} ${ey - er * 1.15} ${X + ex + er} ${ey}`;
+      out += (g.dark ? line(wink, '#fff', 7, 'opacity=".75"') : '') + line(wink, ink, 4);
+    }
     if (mood === 'sad') {
       out += both(s => line(`M${X + s * (ex + er)} ${ey - er * 1.35}L${X + s * (ex - er * .6)} ${ey - er * 1.95}`, browColor, 3.5));
       const x = X - ex - er * .7, y = ey + er * .8;
@@ -208,9 +213,11 @@ window.PP = window.PP || {};
 
   function muzzle(g, mood) {
     const { X, hr, ny, ink, fur, ln } = g, open = mood === 'joy' || mood === 'eat';
+    const silly = mood === 'silly';
+    const tongue = y => blob(`M${X - 6} ${y}q-2 18 6 18q8 0 6 -18Z`, '#ff8fab', '#d95f82', 1.8) + line(`M${X} ${y + 2}v9`, '#d95f82', 1.5);
     if (g.species === 'bird') {
       const o = '#ffa62b', os = '#d9731a';
-      if (open) return blob(`M${X - 9} ${ny + 4}Q${X} ${ny + 25} ${X + 9} ${ny + 4}Z`, '#ff8a3d', os, 2) + oval(X, ny + 10, 4, 3, '#ff6f91') + blob(`M${X - 13} ${ny + 2}Q${X} ${ny - 14} ${X + 13} ${ny + 2}Q${X} ${ny + 8} ${X - 13} ${ny + 2}Z`, o, os, 2);
+      if (open || silly) return blob(`M${X - 9} ${ny + 4}Q${X} ${ny + 25} ${X + 9} ${ny + 4}Z`, '#ff8a3d', os, 2) + oval(X, ny + 10, 4, 3, '#ff6f91') + blob(`M${X - 13} ${ny + 2}Q${X} ${ny - 14} ${X + 13} ${ny + 2}Q${X} ${ny + 8} ${X - 13} ${ny + 2}Z`, o, os, 2) + (silly ? tongue(ny + 13) : '');
       const droop = mood === 'sad' ? -5 : 0;
       return blob(`M${X - 12} ${ny + 2}Q${X} ${ny - 11} ${X + 12} ${ny + 2}Q${X} ${ny + 18 + droop} ${X - 12} ${ny + 2}Z`, o, os, 2) + line(`M${X - 10} ${ny + 3}Q${X} ${ny + 7 + droop} ${X + 10} ${ny + 3}`, os, 1.8);
     }
@@ -219,7 +226,9 @@ window.PP = window.PP || {};
     if (g.species === 'bunny') s += both(d => oval(X + d * 8, ny + 8, 11, 9, shade(fur, .6)));
     // only a dark cat without a white tuxedo muzzle needs a pale mouth
     const lip = g.dark && g.species === 'cat' && g.pattern !== 'tuxedo' ? '#ffe3ee' : ink;
-    if (open) {
+    if (silly) {
+      s += blob(`M${X - 12} ${ny + 8}Q${X} ${ny + 23} ${X + 12} ${ny + 8}Z`, '#a8365e', ink, 2.5) + tongue(ny + 13);
+    } else if (open) {
       const big = mood === 'joy';
       s += big ? blob(`M${X - 10} ${ny + 6}Q${X} ${ny + 29} ${X + 10} ${ny + 6}Z`, '#a8365e', ink, 2.5) + oval(X, ny + 14, 5, 3.2, '#ff8fab')
         : oval(X, ny + 13, 7, 8, '#a8365e', `stroke="${ink}" stroke-width="2.5"`) + oval(X, ny + 17, 4, 2.8, '#ff8fab') +
@@ -230,7 +239,7 @@ window.PP = window.PP || {};
       if (g.species === 'dog' && mood === 'happy') s += blob(`M${X - 5} ${ny + 10}q0 13 5 13q5 0 5 -13Z`, '#ff8fab', '#d95f82', 1.8);
       s += line(`M${X} ${ny + 5}q-3 7 -10 4M${X} ${ny + 5}q3 7 10 4`, lip, 2.5);
     }
-    if (g.species === 'bunny' && mood !== 'eat') s += `<g fill="#fff" stroke="${ln}" stroke-width="1.4"><rect x="${X - 5}" y="${ny + 9}" width="5" height="8" rx="1.5"/><rect x="${X}" y="${ny + 9}" width="5" height="8" rx="1.5"/></g>`;
+    if (g.species === 'bunny' && mood !== 'eat' && !silly) s += `<g fill="#fff" stroke="${ln}" stroke-width="1.4"><rect x="${X - 5}" y="${ny + 9}" width="5" height="8" rx="1.5"/><rect x="${X}" y="${ny + 9}" width="5" height="8" rx="1.5"/></g>`;
     if (g.species === 'dog' || g.species === 'bear') s += oval(X, ny + 1, hr * .17, hr * .125, '#3a2a40') + oval(X - 3, ny - 1, 2.5, 1.6, '#fff');
     else if (g.species === 'fox') s += blob(`M${X - 6} ${ny - 1}Q${X} ${ny - 4} ${X + 6} ${ny - 1}Q${X + 3} ${ny + 6} ${X} ${ny + 6}Q${X - 3} ${ny + 6} ${X - 6} ${ny - 1}Z`, '#3a2a40', '#3a2a40', 1);
     else if (g.species === 'bunny') s += `<path d="${heart(X, ny + 1, 5.5)}" fill="#ff7fa8"/>`;

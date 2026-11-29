@@ -419,13 +419,18 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
         return;
       }
       hung = true;
+      const celebrate = saved => {
+        if (!saved) { hung = false; return; }
+        PP.track('paint');
+        show(helper, ctx.pet, 'joy');
+        PP.confetti();
+        ctx.say('It is on the fridge! What a beautiful painting!');
+        later(() => ctx.end(), 2200);
+      };
+      if (PP.hangArt) { PP.hangArt(url, celebrate); return; }
       PP.S.art = (PP.S.art || []).concat(url).slice(-KEEP);
       PP.save();
-      PP.track('paint');
-      show(helper, ctx.pet, 'joy');
-      PP.confetti();
-      ctx.say('It is on the fridge! What a beautiful painting!');
-      later(() => ctx.end(), 2200);
+      celebrate(true);
     };
 
     blank();

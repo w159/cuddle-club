@@ -7,8 +7,8 @@ const STAT_KEYS = ['food', 'clean', 'fun', 'sleep'];
 const SLOTS = ['hat', 'face', 'neck', 'body'];
 const AGE_LEVEL = { '3-4': 1, '5-6': 2, '7-9': 3 };
 const SKILLS = ['count', 'letters', 'math', 'memory', 'pattern', 'shapes', 'music'];
-const TABS = [['home', '🏠', 'Pets'], ['care', '🍼', 'Care'], ['dress', '👗', 'Dress Up'], ['games', '🎮', 'Games'], ['garden', '🌻', 'Garden'], ['shop', '🛍️', 'Shop'], ['stickers', '⭐', 'Stickers']];
-const SUB_TAB = { adopt: 'home', design: 'home', game: 'games' };
+const TABS = [['home', '🏠', 'Pets'], ['care', '🍼', 'Care'], ['dress', '👗', 'Dress Up'], ['games', '🎮', 'Games'], ['garden', '🌻', 'Garden'], ['park', '🛝', 'Park'], ['shop', '🛍️', 'Shop'], ['stickers', '⭐', 'Stickers']];
+const SUB_TAB = { adopt: 'home', design: 'home', game: 'games', photo: 'care' };
 
 PP.SCREENS = PP.SCREENS || {};
 
@@ -28,7 +28,7 @@ const levelsFor = band => Object.fromEntries(SKILLS.map(k => [k, AGE_LEVEL[band]
 const fresh = () => ({
   v: 2, pets: [], cur: null, hearts: 0, owned: [], room: { theme: 'pink', decor: {} }, pantry: {},
   garden: Array(6).fill(null), stickers: [], counts: {}, skill: levelsFor('5-6'),
-  settings: { sound: true, music: true, voice: true, ageBand: '5-6', breakMins: 20 },
+  settings: { sound: true, music: true, voice: true, ageBand: '5-6', breakMins: 20, childName: 'Briar', dadName: 'Daddy', sillySounds: true },
   daily: { last: '' }, art: [], t: Date.now(),
 });
 const basicPet = species => ({
@@ -368,6 +368,7 @@ PP.track = (key, n = 1) => {
   PP.STICKERS.forEach(s => { if (s.key === key && total >= s.n) PP.sticker(s.id); });
   specials();
   save();
+  PP.emit('track', { key, n });
 };
 PP.level = pet => Math.min(20, 1 + Math.floor((pet.love || 0) / 25));
 PP.love = (pet, n) => {
@@ -420,6 +421,7 @@ PP.go = (name, arg) => {
     app.innerHTML = '<div class="oops"><b>🚧</b><p>This room is still being built. Try another one!</p></div>';
   }
   app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
+  if (PP.loveBadge) PP.loveBadge();
   if (window.scrollTo) window.scrollTo(0, 0);
   save();
 };
@@ -491,10 +493,12 @@ function parentPanel() {
   const mins = Math.round((PP.S.daily.playSecs || 0) / 60);
   const opts = (key, list) => `<div class="opts">${list.map(([v, label]) => `<button type="button" class="opt${s[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}" aria-pressed="${s[key] === v}">${label}</button>`).join('')}</div>`;
   const toggle = (key, label) => `<div class="setting"><span>${label}</span>${opts(key, [[true, 'On'], [false, 'Off']])}</div>`;
+  const nameField = (key, label) => `<label class="f-name"><span>${label}</span><input type="text" maxlength="14" autocomplete="off" data-name="${key}" value="${PP.esc(s[key])}"></label>`;
   const close = PP.modal({
-    html: `<h2>Parent corner</h2><p>Play time today: <b>${mins} min</b></p>${toggle('sound', 'Sounds')}${toggle('music', 'Music')}${toggle('voice', 'Read aloud')}
+    html: `<h2>Parent corner</h2><p>Play time today: <b>${mins} min</b></p>${toggle('sound', 'Sounds')}${toggle('music', 'Music')}${toggle('voice', 'Read aloud')}${toggle('sillySounds', 'Silly sounds')}
+${nameField('childName', "Child's name")}${nameField('dadName', "Dad's name")}
 <h3>Age (sets game levels)</h3>${opts('ageBand', [['3-4', '3-4'], ['5-6', '5-6'], ['7-9', '7-9']])}
-<h3>Stretch break reminder</h3>${opts('breakMins', [[0, 'Off'], [15, '15 min'], [20, '20 min'], [30, '30 min']])}`,
+<h3>Stretch break reminder</h3>${opts('breakMins', [[0, 'Off'], [15, '15 min'], [20, '20 min'], [30, '30 min']])}<div id="parent-extras"></div>`,
     buttons: [{ label: 'Reset everything', cls: 'ghost', onClick: () => { confirmReset(); } }, { label: 'Done' }],
   });
   PP.$$('[data-k]', close.el).forEach(btn => btn.onclick = () => {
@@ -507,6 +511,12 @@ function parentPanel() {
     if (key === 'voice' && !value && window.speechSynthesis) window.speechSynthesis.cancel();
     save(); PP.music(); PP.sfx.pop();
   });
+  PP.$$('[data-name]', close.el).forEach(input => {
+    const key = input.dataset.name;
+    // a cleared box falls back to the default name
+    input.oninput = () => { s[key] = input.value.trim() || fresh().settings[key]; save(); };
+  });
+  if (PP.parentExtras) PP.parentExtras(PP.$('#parent-extras', close.el));
 }
 function confirmReset() {
   const ask = (title, text, label, next) => PP.modal({ html: `<h2>${title}</h2><p>${text}</p>`, buttons: [{ label: 'Keep my pets', cls: 'ghost' }, { label, onClick: next }] });
@@ -544,6 +554,8 @@ PP.boot = () => {
   PP.$$('#tabs button').forEach(b => b.onclick = () => { PP.sfx.pop(); PP.go(b.dataset.t); });
   const gear = PP.$('#gear');
   if (gear) gear.onclick = () => { PP.sfx.pop(); parentGate(); };
+  const mailbox = PP.$('#love-btn');
+  if (mailbox) mailbox.onclick = () => { PP.sfx.pop(); PP.go('love'); };
   PP.on('hearts', () => { paintHearts(); save(); });
   const unlock = () => { if (settings().sound || settings().music) audio(); PP.music(); };
   // touch browsers only count pointerup/click as the gesture that may start audio
