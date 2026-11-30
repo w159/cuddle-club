@@ -24,6 +24,8 @@ const FILES = [
   'js/games-studio.js',
   'js/paint-engine.js',
   'js/paint-pages.js',
+  'js/paint-store.js',
+  'js/paint-kit.js',
   'js/paint.js',
   'js/love.js',
   'js/park.js',

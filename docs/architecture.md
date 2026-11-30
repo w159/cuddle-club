@@ -28,6 +28,7 @@ css/screens.css       screens owner
 css/games-hub.css     games-hub owner
 css/games-learn.css   games-learn owner
 css/games-studio.css  games-studio owner
+css/paint.css         paint owner: Paint Studio layout and tools
 js/core.js            core owner
 js/art-pets.js        art owner
 js/art-items.js       art owner
@@ -36,6 +37,11 @@ js/screens-world.js   screens owner
 js/games-hub.js       games-hub owner
 js/games-learn.js     games-learn owner
 js/games-studio.js    games-studio owner
+js/paint-engine.js    paint owner: pure pixel engine, no DOM, testable in node
+js/paint-pages.js     paint owner: coloring pages and the pet page, no DOM
+js/paint-store.js     paint owner: PP.paintStore (IndexedDB) and PP.paintImg (PNG/SVG helpers, pet stamp, crayon texture)
+js/paint-kit.js       paint owner: PP.paintKit (palettes, studio markup, one brush segment)
+js/paint.js           paint owner: Paint Studio UI, storage and the paint game
 js/boot.js            core owner: only calls PP.boot()
 test.js               art owner: node test, run with `node test.js` (package.json `npm test`)
 ```
@@ -147,7 +153,7 @@ Registry: game files call `PP.addGame({ id, name, emoji, color, skill, learn, pl
   - Read `ctx.level` once at start (1 easiest .. 5 hardest) and scale content.
 - `games-hub.js`: `games` hub (cards with emoji, name, learn tag, the current pet cheering), `game` route (header with title, speaker, back button, then the game area), and the games `chase` (drag a toy, the pet chases and pounces; port from the first version), `count` (Snack Count: the pet asks for N snacks, tap snacks into the bowl, each one counted aloud; higher levels: "I have 3, I want 7 in all"), `memory` (Memory Match with animal cards, 2x2 up to 4x4 by level).
 - `games-learn.js`: `letters` (Bubble Letters: level 1 pop the named letter; 2 pop the first letter of a pictured word; 3+ spell 3, 4, 5 letter words letter by letter from floating bubbles), `pattern` (Pattern Beads: make a bead necklace, pick what comes next; AB, AAB, ABC, ABB, AABB by level; the finished necklace shows on the pet), `shapes` (Shape and Color Sort: "tap all the blue toys", "find the triangles", then both at higher levels).
-- `games-studio.js`: `music` (Sing Along: pets on a stage, each with a colored note; repeat the melody, length grows with level; pets sing with `PP.sfx.note`), `math` (Bakery Math: cookies on trays, adding with pictures; numbers grow with level; level 4+ adds taking away; 3 big answer buttons), `paint` (Paint Studio: canvas, colors, brush sizes, eraser, stamps of the current pet and cute emoji; "Hang it on the fridge" saves a small JPEG data URL into `S.art` (max 6, oldest dropped) and `track('paint')`).
+- `games-studio.js`: `music` (Sing Along: pets on a stage, each with a colored note; repeat the melody, length grows with level; pets sing with `PP.sfx.note`), `math` (Bakery Math: cookies on trays, adding with pictures; numbers grow with level; level 4+ adds taking away; 3 big answer buttons), `paint` moved to `js/paint.js` in v4 (see the Paint Studio section below).
 
 ## Testing
 
@@ -185,3 +191,35 @@ Shared hooks:
 - New pet mood `silly` in `PP.petSVG` (tongue out, one eye winking); fun owner adds it to art-pets.js and test.js.
 
 Hearts: park activities 2-4 hearts per finished activity, jokes 1 heart per 3 jokes, helper jobs 5 each plus 10 for all three, Briar Briar game 5, opening a letter 2. No streaks anywhere.
+
+## v4 additions: Paint Studio
+
+The `paint` game moved out of `js/games-studio.js` into five files (classic scripts, same rules as above, each ends with `// END <filename>`), plus `css/paint.css`:
+
+```
+js/paint-engine.js  PP.paintEngine: pure pixel helpers on ImageData-shaped images, no DOM (fill, crop, paste, clip, union, history, hash, shapePath, lineArt, colorAt, rgba, hex), so test.js runs it in node
+js/paint-store.js   PP.paintStore (IndexedDB) and PP.paintImg (PNG/SVG helpers, pet stamp, crayon texture)
+js/paint-kit.js     PP.paintKit: palettes, studio markup, one brush segment
+js/paint-pages.js   PP.PAINT_PAGES (6 coloring pages, each an 800 x 800 SVG) and PP.petPage(pet, lineArt) (the current pet as a square 800 x 800 SVG drawn on the whole page)
+js/paint.js         Paint Studio UI: registers the `paint` game via PP.addGame, defines PP.paintOpen
+```
+
+Load order: `paint-engine.js`, `paint-store.js`, `paint-kit.js`, `paint-pages.js`, `paint.js` after `js/games-studio.js` and before `js/love.js` (`index.html`); `css/paint.css` after `css/games-studio.css`.
+
+Storage:
+
+- `S.art` format is unchanged: up to 6 `data:image/jpeg` thumbnails (480px, quality 0.8), oldest dropped. Paintings saved before v4 open as they are.
+- The full-size 800 x 800 PNG of each painting lives in IndexedDB database `cuddle-club-paint`, object store `kv`, under key `'src:' + FNV-1a hash` (8 hex digits, `paintEngine.hash`) of that painting's thumbnail URL. Opening a painting uses the PNG when present and falls back to the thumbnail.
+- The unfinished painting is stored under key `'draft'` (`{ png, editing, t }`): saved about 1.2 s after a change and on leaving the game, restored on open, cleared by "Hang it up", "Save it" and New page.
+- On open, `src:` keys whose thumbnail is no longer in `S.art` are deleted (orphan cleanup).
+- Fails soft: with no IndexedDB (or a hung or failed open, 4 s limit) every `PP.paintStore` call (`get put del keys`) returns null or `[]` and Paint Studio still works from the thumbnails.
+- `PP.save()` now returns `true` when the write reached localStorage and `false` when it did not (`js/core.js`). Paint Studio restores the previous `S.art`, saves again and tells the child the fridge is too full.
+
+Behavior:
+
+- Undo history (`paintEngine.history`) stores only the changed box (before and after pixels) of each step: 40 steps, with a 120 MB cap.
+- Saving a painting that was opened from the fridge replaces it at its own spot in `S.art` ("Save it"); a new one is appended ("Hang it up", through `PP.hangArt` if defined). Both call `track('paint')`.
+- `PP.paintOpen(url)` (js/paint.js) sets `PP.paintEdit` and routes to `game` `paint`; the fridge modal in `js/screens-pets.js` shows a "Paint on it" button when it is defined. Paint Studio opens that painting if it is still in `S.art`.
+- While Paint Studio is open `document.body` has class `p-on`: the tab bar is hidden and page scroll is off (`css/paint.css`). It is removed in `PP.onLeave`.
+- Keyboard: Ctrl/Cmd+Z undo, Shift+Ctrl/Cmd+Z and Ctrl+Y redo.
+- Service worker cache is `cuddle-club-v4` and precaches the three new JS files and `css/paint.css` (`sw.js`).

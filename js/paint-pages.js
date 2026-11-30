@@ -78,11 +78,11 @@ window.PP = window.PP || {};
   ];
 
   /* The current pet as a coloring page: light fur, no clothes and a plain pattern, so its outline reads well.
-     Returns a standalone 700 x 800 SVG; Paint Studio centers it on a white page. */
+     Returns a standalone square 800 x 800 SVG (the pet is 210 wide, 5 to 215, so it sits centered); Paint Studio draws it over the whole page. */
   PP.petPage = (pet, lineArt) => {
     const light = Object.assign({}, pet, { name: 'pet', fur: '#fff6ec', fur2: '#fff6ec', pattern: 'solid', hat: 'none', face: 'none', neck: 'none', body: 'none' });
     return lineArt(PP.petSVG(light, 'happy'))
-      .replace(/<svg\b[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" width="700" height="800" viewBox="0 -30 210 240">');
+      .replace(/<svg\b[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="5 15 220 220">');
   };
 })();
 

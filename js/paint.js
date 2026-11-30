@@ -9,89 +9,10 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
 
   const E = PP.paintEngine;
   const SIDE = 800, THUMB = 480, THUMB_Q = 0.8, KEEP = 6, WHITE = '#ffffff';
-  const COLORS = [
-    ['Red', '#f0445a'], ['Orange', '#ff8c2e'], ['Yellow', '#ffd62e'], ['Lime', '#9bd93a'], ['Green', '#35b86b'],
-    ['Sky blue', '#5cc8f5'], ['Blue', '#3b6cf0'], ['Purple', '#9b5de5'], ['Pink', '#ff7eb6'], ['Light pink', '#ffc4de'],
-    ['Peach', '#ffd2b0'], ['Tan', '#d9a06b'], ['Brown', '#8d5a3b'], ['Gray', '#9a94a6'], ['Black', '#2d2636'], ['White', '#ffffff']
-  ];
-  const SIZES = [['Tiny', 6, 60], ['Small', 14, 100], ['Medium', 28, 150], ['Big', 54, 230]]; // name, brush px, stamp px
-  const BRUSHES = [['marker', '🖊️', 'Marker'], ['crayon', '🖍️', 'Crayon'], ['rainbow', '🌈', 'Rainbow'], ['glitter', '✨', 'Glitter'], ['spray', '💨', 'Spray paint']];
-  const SHAPES = [['circle', '⚫', 'Circle'], ['square', '⬛', 'Square'], ['heart', '❤️', 'Heart'], ['star', '⭐', 'Star'], ['triangle', '🔺', 'Triangle']];
-  const STAMPS = ['⭐', '💖', '🌸', '🌈', '🦋', '☀️', '🎈', '🍓', '🦄', '🐶', '🐱', '🌙', '🍦', '👑', '🎀', '🌻', '🐞', '☁️'];
-  const TOOLS = [
-    ['brush', '🖌️', 'Paint brush', 'Paint with your finger. Try the crayon, rainbow and glitter brushes!'],
-    ['fill', '🪣', 'Fill bucket', 'Fill bucket! Tap a space to fill it with color.'],
-    ['shape', '🔷', 'Shapes', 'Shapes! Slide your finger to make a shape. Tap for a quick one.'],
-    ['stamp', '⭐', 'Stamps', 'Stamps! Pick a stamp, then tap to stamp it.'],
-    ['eraser', '🧽', 'Eraser', 'Eraser! Rub out what you do not want.']
-  ];
-  const FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-
-  /* ---------- device storage: full-size paintings and the unfinished one (IndexedDB, fails soft) ---------- */
-  let dbOpen = null;
-  function database() {
-    if (dbOpen) return dbOpen;
-    dbOpen = new Promise(resolve => {
-      if (!window.indexedDB) return resolve(null);
-      const timer = setTimeout(() => resolve(null), 4000); // iPad Safari can hang on open
-      try {
-        const req = window.indexedDB.open('cuddle-club-paint', 1);
-        req.onupgradeneeded = () => req.result.createObjectStore('kv');
-        req.onsuccess = () => { clearTimeout(timer); req.result.onclose = () => { dbOpen = null; }; resolve(req.result); };
-        req.onerror = () => { clearTimeout(timer); resolve(null); };
-      } catch (e) { clearTimeout(timer); resolve(null); }
-    }).then(db => { if (!db) dbOpen = null; return db; });
-    return dbOpen;
-  }
-  const kv = (mode, op) => database().then(db => !db ? null : new Promise(resolve => {
-    try {
-      const tx = db.transaction('kv', mode), req = op(tx.objectStore('kv'));
-      tx.oncomplete = () => resolve(req.result === undefined ? null : req.result);
-      tx.onerror = tx.onabort = () => resolve(null);
-    } catch (e) { dbOpen = null; resolve(null); }
-  }));
-  const kvGet = key => kv('readonly', s => s.get(key));
-  const kvPut = (key, val) => kv('readwrite', s => s.put(val, key));
-  const kvDel = key => kv('readwrite', s => s.delete(key));
-  const kvKeys = () => kv('readonly', s => s.getAllKeys()).then(k => k || []);
-  PP.paintStore = { get: kvGet, put: kvPut, del: kvDel, keys: kvKeys }; // for tests and the parent corner
-
+  const { COLORS, SIZES, BRUSHES, SHAPES, STAMPS, TOOLS, FONT, btn: b, markup, segment: kit } = PP.paintKit;
+  const { get: kvGet, put: kvPut, del: kvDel, keys: kvKeys } = PP.paintStore;
+  const { toPNG, loadImage, fromPNG, svgURL, petStampURL } = PP.paintImg;
   const srcKey = url => 'src:' + E.hash(url);
-  const toPNG = canvas => new Promise(resolve => {
-    try { canvas.toBlob(b => b ? b.arrayBuffer().then(resolve, () => resolve(null)) : resolve(null), 'image/png'); }
-    catch (e) { resolve(null); }
-  });
-  const loadImage = src => new Promise(resolve => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-  const fromPNG = buf => {
-    const url = URL.createObjectURL(new Blob([buf], { type: 'image/png' }));
-    return loadImage(url).then(img => { URL.revokeObjectURL(url); return img; });
-  };
-  const svgURL = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-
-  /* Standalone SVG image of the pet for the pet stamp. */
-  const petStampURL = pet => svgURL(PP.petSVG(Object.assign({}, pet, { name: 'pet' }), 'joy')
-    .replace(/<svg\b[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="480" viewBox="0 -30 210 240">'));
-
-  /* Crayon texture: the color with grainy holes, tiled across the page so strokes keep the same grain. */
-  const crayons = {};
-  function crayonPattern(g, color) {
-    if (crayons[color]) return crayons[color];
-    const t = document.createElement('canvas');
-    t.width = t.height = 64;
-    const c = t.getContext('2d');
-    c.fillStyle = color;
-    c.fillRect(0, 0, 64, 64);
-    const px = c.getImageData(0, 0, 64, 64);
-    for (let i = 3; i < px.data.length; i += 4) px.data[i] = Math.random() < 0.28 ? 0 : 150 + Math.random() * 105;
-    c.putImageData(px, 0, 0);
-    crayons[color] = g.createPattern(t, 'repeat');
-    return crayons[color];
-  }
 
   function playPaint(el, ctx) {
     const st = {
@@ -101,28 +22,8 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
     const alive = { on: true };
     const timersOut = [];
     const later = (fn, ms) => timersOut.push(setTimeout(() => alive.on && fn(), ms));
-    const b = (cls, attrs, label, inner) =>
-      `<button type="button" class="p-btn ${cls}" ${attrs} aria-label="${label}" title="${label}">${inner}</button>`;
 
-    el.innerHTML = `<div class="p-studio">
-      <div class="p-top">
-        ${b('p-undo', 'disabled', 'Undo', '↩️')}${b('p-redo', 'disabled', 'Redo', '↪️')}
-        ${b('p-gallery', '', 'My paintings', '🖼️')}${b('p-pages', '', 'Coloring pages', '📖')}${b('p-new', '', 'New page', '📄')}
-        <span class="p-helper" aria-hidden="true"></span>
-        <button type="button" class="p-save">🧲 <span>Hang it up</span></button>
-      </div>
-      <div class="p-tools" role="toolbar" aria-label="Tools">${TOOLS.map(t => b('p-tool', `data-tool="${t[0]}"`, t[2], t[1])).join('')}
-        ${b('p-mirror', 'aria-pressed="false"', 'Mirror painting', '🪞')}</div>
-      <div class="p-stage"><div class="p-box">
-        <canvas class="p-canvas" width="${SIDE}" height="${SIDE}" aria-label="Your painting"></canvas>
-        <canvas class="p-overlay" width="${SIDE}" height="${SIDE}" aria-hidden="true"></canvas>
-      </div></div>
-      <div class="p-tray" role="toolbar" aria-label="Tool choices"></div>
-      <div class="p-colors" role="toolbar" aria-label="Colors">${COLORS.map(c => b('p-color', `data-color="${c[1]}" style="--c:${c[1]}"`, c[0], '')).join('')}
-        ${b('p-color p-custom', 'data-custom="1" style="--c:#ffffff"', 'Make my own color', '➕')}
-        ${b('p-picker', '', 'Pick a color from the painting', '💧')}
-        <input type="color" class="p-colorin" value="#ff7eb6" tabindex="-1" aria-hidden="true"></div>
-    </div>`;
+    el.innerHTML = markup(SIDE);
 
     const $ = s => PP.$(s, el);
     const canvas = $('.p-canvas'), over = $('.p-overlay'), studio = $('.p-studio'), stage = $('.p-stage'), box = $('.p-box');
@@ -262,36 +163,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
 
     function segment(s, from, to) {
       const w = SIZES[st.size][1] * (s.kind === 'eraser' ? 1.6 : 1);
-      g.save();
-      g.lineCap = g.lineJoin = 'round';
-      g.lineWidth = w;
-      if (s.kind === 'eraser') g.strokeStyle = WHITE;
-      else if (s.kind === 'crayon') g.strokeStyle = crayonPattern(g, s.color);
-      else if (s.kind === 'rainbow') { s.hue = (s.hue + Math.hypot(to[0] - from[0], to[1] - from[1]) * 0.6) % 360; g.strokeStyle = `hsl(${s.hue},90%,58%)`; }
-      else g.strokeStyle = s.color;
-      if (s.kind === 'spray') {
-        g.fillStyle = s.color;
-        const n = Math.ceil(w * 0.9);
-        for (let i = 0; i < n; i++) {
-          const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * w;
-          g.fillRect(to[0] + Math.cos(a) * d, to[1] + Math.sin(a) * d, 2, 2);
-        }
-      } else {
-        g.beginPath();
-        g.moveTo(from[0], from[1]);
-        g.lineTo(to[0] + 0.01, to[1]); // the nudge makes a single tap leave a dot
-        g.stroke();
-      }
-      if (s.kind === 'glitter' && Math.random() < 0.7) {
-        const a = Math.random() * Math.PI * 2, d = w * (0.3 + Math.random() * 0.6), k = 3 + Math.random() * 5;
-        const x = to[0] + Math.cos(a) * d, y = to[1] + Math.sin(a) * d;
-        g.fillStyle = PP.pick(['#ffffff', '#fff4a8', '#ffd1f0']);
-        g.beginPath();
-        g.moveTo(x, y - k); g.lineTo(x + k / 3, y - k / 3); g.lineTo(x + k, y); g.lineTo(x + k / 3, y + k / 3);
-        g.lineTo(x, y + k); g.lineTo(x - k / 3, y + k / 3); g.lineTo(x - k, y); g.lineTo(x - k / 3, y - k / 3);
-        g.fill();
-      }
-      g.restore();
+      kit(g, s, w, from, to);
       grow(from, w + 12); grow(to, w + 12);
     }
     function strokeTo(s, p) {
@@ -301,7 +173,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
     }
 
     function fillAt(p) {
-      const work = g.getImageData(0, 0, SIDE, SIDE);
+      const work = new ImageData(new Uint8ClampedArray(base.data), SIDE, SIDE); // base equals the canvas between strokes
       let area = null;
       each(p, q => { area = E.union(area, E.fill(work, q[0], q[1], E.rgba(st.color))); });
       if (!area) { PP.sfx.oops(); return; }
@@ -428,7 +300,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       const svg = page.id === 'pet' ? PP.petPage(ctx.pet, E.lineArt) : page.svg();
       return loadImage(svgURL(svg)).then(img => {
         if (!img || !alive.on) return;
-        replacePage(() => page.id === 'pet' ? g.drawImage(img, 50, 0, 700, 800) : g.drawImage(img, 0, 0, SIDE, SIDE));
+        replacePage(() => g.drawImage(img, 0, 0, SIDE, SIDE));
         st.editing = null; st.unsaved = true;
         buttons();
         if (st.tool !== 'fill') pickTool('fill', true);

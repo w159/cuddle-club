@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-30 (v4: Paint Studio)
+
+- `js/paint.js`, `js/paint-engine.js`, `js/paint-store.js`, `js/paint-kit.js`, `js/paint-pages.js`, `css/paint.css`: Paint Studio rebuilt and moved out of `js/games-studio.js`. Full screen, every tool in reach on an iPad (`body.p-on` hides the tab bar and stops scrolling).
+- Tools: fill bucket; brushes (marker, crayon, rainbow, glitter, spray) in 4 sizes; shapes (circle, square, heart, star, triangle; filled or outline; drag or tap); stamps (the pet plus 18 emoji); eraser; 16 colors, a custom color and a color picker that reads the painting; mirror painting.
+- Undo and redo (buttons, Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, Ctrl+Y). History stores only changed boxes, 40 steps.
+- Coloring pages: 6 pages plus the current pet (`PP.PAINT_PAGES`, `PP.petPage`).
+- My paintings gallery in Paint Studio and a "Paint on it" button on the fridge (`js/screens-pets.js`, `PP.paintOpen(url)`) open a saved painting to keep painting; "Save it" replaces it in place. The unfinished painting comes back after leaving.
+- Storage: `S.art` keeps `data:image/jpeg` thumbnails, now 480px (format unchanged, old paintings open as they are). Full-size PNG per painting in IndexedDB `cuddle-club-paint`, store `kv`, key `'src:'` + FNV-1a hash of the thumbnail URL; draft under key `'draft'`; orphans deleted on open; fails soft without IndexedDB.
+- `PP.save()` returns true or false (`js/core.js`); when false, Paint Studio restores `S.art` and tells the child.
+- Service worker cache bumped to `cuddle-club-v4` with the new files (`sw.js`); `index.html` loads the new files after `games-studio`.
+- Fixed: on iPad-size screens the paint tools sat below the canvas under the tab bar; saves that did not fit in storage failed silently.
+
 ## 2026-11-29 (v3: park, giggles, Daddy's love)
 
 - `js/love.js`: love route behind the header 💌 button. Daddy's Mailbox (one new letter per day from `PP.LOVE_NOTES`, 30 timeless notes, re-readable), the Briar Briar call-and-response game (both versions), Daddy's Hug, photo album, and `PP.media` (IndexedDB, device only) for photos and Daddy's recorded voice clips managed in the parent corner.

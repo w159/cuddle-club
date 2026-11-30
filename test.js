@@ -5,7 +5,7 @@ const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const ctx = {};
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const file of ['js/art-pets.js', 'js/art-items.js']) vm.runInContext(fs.readFileSync(`${__dirname}/${file}`, 'utf8'), ctx, { filename: file });
+for (const file of ['js/art-pets.js', 'js/art-items.js', 'js/paint-engine.js', 'js/paint-pages.js']) vm.runInContext(fs.readFileSync(`${__dirname}/${file}`, 'utf8'), ctx, { filename: file });
 const PP = ctx.PP;
 
 const MOODS = ['happy', 'sad', 'sleep', 'joy', 'eat', 'silly'], AGES = ['baby', 'grown'], SLOTS = ['hat', 'face', 'neck', 'body'];
@@ -104,3 +104,198 @@ check({ ...base('dragon', 'grown'), fur: 'red', fur2: '"><x', eyes: '', outfit: 
 assert.notStrictEqual(PP.petSVG(base('cat', 'baby'), 'happy').match(/id="(pp\d+)b"/)[1], PP.petSVG(base('cat', 'baby'), 'happy').match(/id="(pp\d+)b"/)[1], 'clip ids repeat');
 
 console.log(`ok: ${renders} pet renders`);
+
+// ---------- Paint Studio engine and pages ----------
+const PE = PP.paintEngine;
+// the engine runs in a vm realm, so compare by value instead of by prototype
+const eq = (a, b, msg) => assert.strictEqual(JSON.stringify(Array.from(a && a.length !== undefined ? a : [a])), JSON.stringify(Array.from(b && b.length !== undefined ? b : [b])), msg);
+let paintTests = 0;
+const ptest = (name, fn) => { fn(); paintTests++; console.log(`ok: paint ${name}`); };
+const VMU8 = vm.runInContext('Uint8ClampedArray', ctx);
+const blank = (W, H, c = [255, 255, 255, 255]) => {
+  const data = new VMU8(W * H * 4); // built in the engine's own realm: cross-realm typed arrays are ~15x slower
+  for (let i = 0; i < data.length; i += 4) data.set(c, i);
+  return { width: W, height: H, data };
+};
+const setPx = (img, x, y, c) => img.data.set(c, (y * img.width + x) * 4);
+const RED = [255, 0, 0, 255], BLACK = [0, 0, 0, 255], WHITE = [255, 255, 255, 255];
+const at = (img, x, y) => PE.colorAt(img, x, y);
+
+ptest('rgba/hex', () => {
+  eq(PE.rgba('#f0445a'), [240, 68, 90, 255]);
+  eq(PE.rgba('#abc'), [170, 187, 204, 255]);
+  for (const bad of ['', 'zzz', '#12', '#12345', null, undefined, 'red']) eq(PE.rgba(bad), [0, 0, 0, 255], `bad input ${bad}`);
+  assert.strictEqual(PE.hex(240, 68, 90), '#f0445a');
+  assert.strictEqual(PE.hex(0, 0, 0), '#000000');
+});
+
+ptest('fill enclosed ring', () => {
+  const img = blank(200, 200);
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const d = Math.hypot(x - 100, y - 100);
+    if (d >= 57 && d <= 63) setPx(img, x, y, BLACK);
+  }
+  const box = PE.fill(img, 100, 100, RED);
+  assert(box, 'fill returned a box');
+  eq(at(img, 100, 100), RED);
+  eq(at(img, 5, 5), WHITE, 'outside stays white');
+  eq(at(img, 160, 100), BLACK, 'ring middle stays black');
+  eq(at(img, 100, 40), BLACK, 'ring top stays black');
+  assert(box.x <= 50 && box.x + box.w >= 150 && box.y <= 50 && box.y + box.h >= 150, 'box covers inside');
+  assert(box.x >= 36 && box.y >= 36 && box.x + box.w <= 164 && box.y + box.h <= 164, `box within ring bounds +1: ${JSON.stringify(box)}`);
+});
+
+ptest('fill open line leaks', () => {
+  const img = blank(200, 200);
+  for (let y = 0; y < 150; y++) for (let x = 98; x < 102; x++) setPx(img, x, y, BLACK);
+  assert(PE.fill(img, 20, 20, RED));
+  eq(at(img, 20, 20), RED);
+  eq(at(img, 180, 20), RED, 'leaked to the right side');
+  eq(at(img, 100, 50), BLACK, 'line itself stays black');
+});
+
+ptest('fill no-op and out of bounds', () => {
+  const img = blank(200, 200, RED);
+  const before = Uint8ClampedArray.from(img.data);
+  assert.strictEqual(PE.fill(img, 50, 50, RED), null);
+  eq(img.data, before, 'no-op changes nothing');
+  const w = blank(200, 200), wb = Uint8ClampedArray.from(w.data);
+  for (const [x, y] of [[-1, 5], [200, 5], [5, -1], [5, 200]]) assert.strictEqual(PE.fill(w, x, y, RED), null, `${x},${y}`);
+  eq(w.data, wb, 'out of bounds changes nothing');
+});
+
+ptest('fill tolerance with seeded noise', () => {
+  let seed = 12345;
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const img = blank(200, 200);
+  for (let i = 0; i < img.data.length; i += 4) for (let c = 0; c < 3; c++) img.data[i + c] = 235 + Math.floor(rnd() * 41) - 20; // 215..255
+  setPx(img, 100, 100, [235, 235, 235, 255]); // tapped pixel is a mid-noise one: worst case spread from it is 20 per channel
+  assert(PE.fill(img, 100, 100, RED));
+  let left = 0;
+  for (let i = 0; i < img.data.length; i += 4) if (img.data[i] !== 255 || img.data[i + 1] !== 0 || img.data[i + 2] !== 0) left++;
+  assert.strictEqual(left, 0, `${left} noisy pixels left unfilled`);
+});
+
+ptest('fill speed 800x800', () => {
+  // timed in the main realm: global lookups (Math.abs) are ~15x slower inside a vm context, which would measure node, not the engine
+  const nativePP = {};
+  new Function('window', 'PP', fs.readFileSync(`${__dirname}/js/paint-engine.js`, 'utf8'))({ PP: nativePP }, nativePP);
+  const img = { width: 800, height: 800, data: new Uint8ClampedArray(800 * 800 * 4).fill(255) };
+  const t = process.hrtime.bigint();
+  const box = nativePP.paintEngine.fill(img, 400, 400, RED);
+  const ms = Number(process.hrtime.bigint() - t) / 1e6;
+  eq(box, { x: 0, y: 0, w: 800, h: 800 });
+  eq(at(img, 799, 799), RED);
+  console.log(`   fill 800x800 took ${ms.toFixed(1)} ms`);
+  assert(ms < 400, `fill too slow: ${ms.toFixed(1)} ms`);
+});
+
+ptest('crop/paste/clip/union', () => {
+  const mk = () => { const im = blank(50, 40); for (let i = 0; i < im.data.length; i++) im.data[i] = (i * 7 + 3) & 255; return im; };
+  const img = mk(), box = { x: 5, y: 6, w: 20, h: 10 };
+  const part = PE.crop(img, box);
+  assert.strictEqual(part.width, 20); assert.strictEqual(part.height, 10); assert.strictEqual(part.data.length, 800);
+  eq(at(part, 0, 0), at(img, 5, 6));
+  eq(at(part, 19, 9), at(img, 24, 15));
+  const target = blank(50, 40, [0, 0, 0, 0]);
+  PE.paste(target, part, box);
+  eq(at(target, 5, 6), at(img, 5, 6));
+  eq(at(target, 24, 15), at(img, 24, 15));
+  eq(at(target, 4, 6), [0, 0, 0, 0], 'outside box untouched');
+  eq(at(target, 25, 15), [0, 0, 0, 0], 'outside box untouched');
+  // roundtrip: damage the box, paste the saved copy back
+  PE.fill(img, 10, 10, [1, 2, 3, 255], 1000);
+  assert.notStrictEqual(JSON.stringify(Array.from(img.data)), JSON.stringify(Array.from(mk().data)), 'image was changed');
+  PE.paste(img, part, box);
+  eq(PE.crop(img, box).data, part.data, 'box restored');
+  eq(PE.clip({ x: -10, y: -5, w: 30, h: 20 }, 100, 100), { x: 0, y: 0, w: 20, h: 15 });
+  eq(PE.clip({ x: 90, y: 90, w: 50, h: 50 }, 100, 100), { x: 90, y: 90, w: 10, h: 10 });
+  eq(PE.clip({ x: 1.5, y: 2.5, w: 2, h: 2 }, 100, 100), { x: 1, y: 2, w: 3, h: 3 });
+  assert.strictEqual(PE.clip({ x: 100, y: 0, w: 10, h: 10 }, 100, 100), null);
+  assert.strictEqual(PE.clip({ x: -20, y: 0, w: 10, h: 10 }, 100, 100), null);
+  assert.strictEqual(PE.clip({ x: 5, y: 5, w: 0, h: 10 }, 100, 100), null);
+  const a = { x: 10, y: 10, w: 10, h: 10 }, b = { x: 30, y: 5, w: 5, h: 10 };
+  assert.strictEqual(PE.union(null, b), b); assert.strictEqual(PE.union(a, null), a); assert.strictEqual(PE.union(null, null), null);
+  eq(PE.union(a, b), { x: 10, y: 5, w: 25, h: 15 });
+});
+
+ptest('history', () => {
+  const step = n => ({ before: { data: new Uint8ClampedArray(4) }, after: { data: new Uint8ClampedArray(4) }, n });
+  const h = PE.history();
+  assert(!h.canUndo() && !h.canRedo() && h.undo() === null && h.redo() === null);
+  const [s1, s2, s3] = [step(1), step(2), step(3)];
+  h.push(s1); h.push(s2); h.push(s3);
+  assert.strictEqual(h.length, 3); assert(h.canUndo() && !h.canRedo());
+  assert.strictEqual(h.undo(), s3); assert(h.canRedo()); assert.strictEqual(h.length, 2);
+  assert.strictEqual(h.redo(), s3); assert(!h.canRedo());
+  assert.strictEqual(h.undo(), s3); assert.strictEqual(h.undo(), s2);
+  h.push(step(4));
+  assert(!h.canRedo(), 'push after undo clears redo'); assert.strictEqual(h.redo(), null);
+  const h2 = PE.history(2);
+  h2.push(s1); h2.push(s2); h2.push(s3);
+  assert.strictEqual(h2.length, 2);
+  assert.strictEqual(h2.undo(), s3); assert.strictEqual(h2.undo(), s2); assert.strictEqual(h2.undo(), null);
+  h2.push(s1); h2.undo(); h2.clear();
+  assert(!h2.canUndo() && !h2.canRedo() && h2.length === 0);
+});
+
+ptest('hash', () => {
+  assert.strictEqual(PE.hash('hello'), PE.hash('hello'));
+  for (const s of ['', 'a', 'hello world', 'x'.repeat(5000)]) assert(/^[0-9a-f]{8}$/.test(PE.hash(s)), `format of ${s.slice(0, 5)}`);
+  assert.notStrictEqual(PE.hash('a'), PE.hash('b'));
+  assert.strictEqual(PE.hash('a'), 'e40c292c', 'FNV-1a reference value');
+});
+
+ptest('shapePath stays in box', () => {
+  for (const kind of ['circle', 'square', 'heart', 'star', 'triangle']) {
+    const pts = PE.shapePath(kind, 100, 100, 300, 260);
+    assert(pts.length >= 3, `${kind} has points`);
+    for (const [x, y] of pts) assert(Number.isFinite(x) && Number.isFinite(y) && x >= 98 && x <= 302 && y >= 98 && y <= 262, `${kind} point ${x},${y} outside box`);
+    assert.strictEqual(PE.shapePath(kind, 300, 260, 100, 100).length, pts.length, `${kind} dragged backwards`);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    assert(Math.max(...xs) - Math.min(...xs) > 150 && Math.max(...ys) - Math.min(...ys) > 120, `${kind} fills box`);
+  }
+});
+
+ptest('lineArt', () => {
+  const src = '<svg><ellipse cx="1" cy="2" rx="3" ry="4" fill="#000" opacity=".12"/>' +
+    '<path fill="#ffd2b0" stroke="#8d5a3b" opacity=".9"/><path fill="#2d2636" stroke="#ffffff"/><path fill="#fff" stroke="#fff"/></svg>';
+  const out = PE.lineArt(src);
+  assert(!/<ellipse/.test(out), 'shadow ellipse removed');
+  assert(!/opacity/.test(out), 'no opacity left');
+  assert(out.includes('<path fill="#ffffff" stroke="#2d2636"/>'), 'light fill white, brown stroke dark');
+  assert(out.includes('<path fill="#2d2636" stroke="#ffffff"/>'), 'dark fill stays dark, white stroke stays white');
+  assert(out.includes('<path fill="#ffffff" stroke="#ffffff"/>'), '#fff short form');
+});
+
+ptest('pages', () => {
+  const wellFormed = (s, label) => {
+    const stack = [];
+    const rest = s.replace(/<(\/?)([a-zA-Z]+)((?:\s+[\w:-]+="[^"<>]*")*)\s*(\/?)>/g, (...[, closing, tag, , self]) => {
+      if (closing) assert.strictEqual(stack.pop(), tag, `unbalanced </${tag}> in ${label}`);
+      else if (!self) stack.push(tag);
+      return '';
+    });
+    assert(!stack.length && !/[<>]/.test(rest), `malformed XML in ${label}`);
+  };
+  assert.strictEqual(PP.PAINT_PAGES.length, 6);
+  unique(PP.PAINT_PAGES.map(p => p.id), 'page id');
+  for (const p of PP.PAINT_PAGES) {
+    assert(p.name && p.emoji, `${p.id} name/emoji`);
+    const s = p.svg();
+    assert(s.startsWith('<svg') && s.endsWith('</svg>'), `${p.id} svg envelope`);
+    assert(s.includes('width="800" height="800"'), `${p.id} size`);
+    assert(!/NaN|undefined|Infinity/.test(s), `${p.id} bad number`);
+    wellFormed(s, p.id);
+  }
+  const pet = { ...base('cat', 'grown'), pattern: 'stripes', hat: PP.ITEMS.hat[1].id, body: PP.ITEMS.body[1].id };
+  const page = PP.petPage(pet, PE.lineArt);
+  assert(page.startsWith('<svg') && page.endsWith('</svg>'));
+  assert(page.includes('width="800"') && page.includes('height="800"') && page.includes('viewBox="5 15 220 220"'));
+  wellFormed(page, 'petPage');
+  const fills = new Set([...page.matchAll(/fill="([^"]*)"/g)].map(m => m[1]));
+  console.log(`   petPage fill values: ${[...fills].join(' ')}`);
+  for (const f of fills) assert(['#ffffff', '#fff', '#2d2636', 'none'].includes(f) || /^url\(#/.test(f), `unexpected fill ${f}`);
+});
+
+console.log(`ok: ${paintTests} paint tests`);
