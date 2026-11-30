@@ -166,6 +166,12 @@ PP.sfx = {
   munch: () => [0, 0.15, 0.3].forEach(d => tone(260, 170, 0.07, 'square', 0.04, d)),
   splash: () => [0, 0.05, 0.1, 0.17].forEach(d => tone(PP.rand(500, 900), PP.rand(1200, 1800), 0.07, 'sine', 0.06, d)),
   sparkle: () => [4, 5, 7].forEach((n, i) => tone(NOTES[n] * 2, NOTES[n] * 2, 0.12, 'sine', 0.05, i * 0.06)),
+  // Paint Studio: a paint pour, a springy stamp, a rubber squeak, a crayon scratch, a whoosh
+  glug: () => [0, 0.09, 0.19].forEach((d, i) => tone(260 + i * 60, 520 + i * 90, 0.1, 'sine', 0.09, d)),
+  boing: () => { tone(180, 640, 0.18, 'sine', 0.1); tone(640, 330, 0.16, 'sine', 0.06, 0.17); },
+  squeak: () => { tone(1500, 2300, 0.07, 'square', 0.025); tone(2300, 1700, 0.07, 'square', 0.02, 0.07); },
+  scratch: () => [0, 0.04, 0.08, 0.12].forEach((d, i) => tone(i % 2 ? 340 : 280, i % 2 ? 250 : 330, 0.04, 'sawtooth', 0.03, d)),
+  swoosh: () => { tone(260, 1300, 0.28, 'sine', 0.05); tone(500, 2000, 0.2, 'triangle', 0.025, 0.04); },
   note: i => { const f = NOTES[PP.clamp(Math.round(i) || 0, 0, 7)]; tone(f, f, 0.45, 'triangle', 0.14); },
   voice: species => (VOICES[species] || VOICES.cat)(),
 };

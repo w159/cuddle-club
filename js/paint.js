@@ -9,10 +9,12 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
 
   const E = PP.paintEngine;
   const SIDE = 800, THUMB = 480, THUMB_Q = 0.8, KEEP = 6, WHITE = '#ffffff';
-  const { COLORS, SIZES, BRUSHES, SHAPES, STAMPS, TOOLS, FONT, btn: b, markup, segment: kit } = PP.paintKit;
+  const { COLORS, SIZES, BRUSHES, SHAPES, STAMPS, TOOLS, FONT, btn: b, markup, segment: kit, step: kitStep, tail: kitTail, reach, preview, shapeIcon, hollowIcon } = PP.paintKit;
   const { get: kvGet, put: kvPut, del: kvDel, keys: kvKeys } = PP.paintStore;
   const { toPNG, loadImage, fromPNG, svgURL, petStampURL } = PP.paintImg;
   const srcKey = url => 'src:' + E.hash(url);
+  const PAD_X = 24, PAD_Y = 44; // the clipboard around the paper (padding of .p-board in paint.css)
+  const calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function playPaint(el, ctx) {
     const st = {
@@ -26,7 +28,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
     el.innerHTML = markup(SIDE);
 
     const $ = s => PP.$(s, el);
-    const canvas = $('.p-canvas'), over = $('.p-overlay'), studio = $('.p-studio'), stage = $('.p-stage'), box = $('.p-box');
+    const canvas = $('.p-canvas'), over = $('.p-overlay'), studio = $('.p-studio'), stage = $('.p-stage'), box = $('.p-box'), board = $('.p-board'), fx = $('.p-fx');
     const g = canvas.getContext && canvas.getContext('2d', { willReadFrequently: true });
     const og = over.getContext && over.getContext('2d');
     if (!g || !og) { ctx.say('Painting does not work on this device.'); return; }
@@ -42,6 +44,40 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       later(() => { helper.innerHTML = PP.petSVG(ctx.pet, 'happy'); }, 900);
     };
     helper.innerHTML = PP.petSVG(ctx.pet, 'happy');
+    // the pet sits beside the say line, which paint.css turns into its speech bubble
+    const app = el.closest && el.closest('#app'), sayLine = app && PP.$('.g-hub-line', app);
+    if (sayLine && sayLine.parentNode === app) app.insertBefore(helper, sayLine);
+
+    /* ---------- animations: one at a time, and settle() finishes the running one at once ---------- */
+    let pending = null;
+    const settle = () => { if (pending) pending(); };
+    function animate(ms, draw, done) {
+      let id = 0, ended = false;
+      const t0 = performance.now();
+      const end = () => { if (ended) return; ended = true; cancelAnimationFrame(id); pending = null; done(); };
+      const frame = () => {
+        if (ended) return;
+        const t = Math.min(1, (performance.now() - t0) / ms);
+        draw(t);
+        if (t >= 1 || !alive.on) end(); else id = requestAnimationFrame(frame);
+      };
+      pending = end;
+      draw(0);
+      id = requestAnimationFrame(frame);
+    }
+    /* a DOM bit (ripple, sparkle) over the paper at page point p; it removes itself */
+    function bit(cls, p, vars = {}, ms = 700) {
+      const n = document.createElement('i');
+      n.className = cls;
+      n.style.left = p[0] / SIDE * 100 + '%'; n.style.top = p[1] / SIDE * 100 + '%';
+      Object.keys(vars).forEach(k => n.style.setProperty(k, vars[k]));
+      fx.appendChild(n);
+      setTimeout(() => n.remove(), ms);
+    }
+    function wobble() {
+      if (calm()) return;
+      board.classList.remove('p-wob'); void board.offsetWidth; board.classList.add('p-wob');
+    }
 
     /* ---------- the page and its history ---------- */
     function snapshot() { base = g.getImageData(0, 0, SIDE, SIDE); }
@@ -65,13 +101,15 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       buttons();
       saveDraftSoon();
       PP.sfx.pop();
+      wobble();
     }
-    const undo = () => { if (!drawing()) apply(hist.undo(), 'before'); };
-    const redo = () => { if (!drawing()) apply(hist.redo(), 'after'); };
+    const undo = () => { if (!drawing()) { settle(); apply(hist.undo(), 'before'); } };
+    const redo = () => { if (!drawing()) { settle(); apply(hist.redo(), 'after'); } };
     function buttons() {
       $('.p-undo').disabled = !hist.canUndo();
       $('.p-redo').disabled = !hist.canRedo();
       PP.$('span', saveBtn).textContent = st.editing ? 'Save it' : 'Hang it up';
+      saveBtn.classList.toggle('p-dirty', st.unsaved && st.hasArt); // the gold frame bounces once when there is something to save
     }
     /* Replace the whole page (new page, coloring page, saved painting) as one step that undo can bring back. */
     function replacePage(draw) {
@@ -92,25 +130,31 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
         o.setAttribute('aria-pressed', String(k === 'hollow' ? st.hollow : String(st[k]) === v));
       });
       studio.dataset.tool = st.tool;
+      studio.style.setProperty('--cur', st.color); // the supplies and drawer previews wear the picked color
     }
+    const drawPreviews = () => PP.$$('canvas.p-prev', tray).forEach(c => preview(c, c.dataset.kind, st.color));
     function renderTray() {
       const opt = (k, v, label, inner, extra = '') => b('p-opt ' + extra, `data-opt="${k}:${v}"`, label, inner);
-      const sizes = SIZES.map((s, i) => opt('size', i, s[0] + ' size', `<i style="width:${8 + i * 9}px;height:${8 + i * 9}px"></i>`, 'p-size')).join('');
+      const dot = i => { const d = Math.round(8 + (SIZES[i][1] - 6) * 0.64); return `<i style="width:${d}px;height:${d}px"></i>`; }; // real relative sizes
+      const sizes = SIZES.map((s, i) => opt('size', i, s[0] + ' size', dot(i), 'p-size')).join('');
       let html = '';
-      if (st.tool === 'brush') html = BRUSHES.map(x => opt('brush', x[0], x[2], x[1])).join('') + '<span class="p-gap"></span>' + sizes;
+      if (st.tool === 'brush') html = BRUSHES.map(x => opt('brush', x[0], x[2], `<canvas class="p-prev" width="112" height="64" data-kind="${x[0]}"></canvas>`, 'p-brushopt')).join('') + '<span class="p-gap"></span>' + sizes;
       else if (st.tool === 'eraser') html = sizes;
-      else if (st.tool === 'shape') html = SHAPES.map(x => opt('shape', x[0], x[2], x[1])).join('') + opt('hollow', 1, 'Outline only', '⭕');
-      else if (st.tool === 'stamp') html = opt('stamp', 'pet', ctx.pet.name + ' stamp', PP.petSVG(ctx.pet, 'joy'), 'p-petstamp') +
-        STAMPS.map(s => opt('stamp', s, s + ' stamp', s)).join('') + '<span class="p-gap"></span>' + sizes;
+      else if (st.tool === 'shape') html = SHAPES.map(x => opt('shape', x[0], x[2], shapeIcon(x[0]))).join('') + opt('hollow', 1, 'Outline only', hollowIcon);
+      else if (st.tool === 'stamp') html = opt('stamp', 'pet', ctx.pet.name + ' stamp', PP.petSVG(ctx.pet, 'joy'), 'p-chip p-petstamp') +
+        STAMPS.map(s => opt('stamp', s, s + ' stamp', s, 'p-chip')).join('') + '<span class="p-gap"></span>' + sizes;
       else if (st.tool === 'fill') html = '<span class="p-note">🪣 Tap inside a shape to fill it</span>';
       else html = '<span class="p-note">💧 Tap your painting to pick its color</span>';
       tray.innerHTML = html;
+      tray.classList.remove('p-open'); void tray.offsetWidth; tray.classList.add('p-open'); // the drawer slides in
+      drawPreviews();
       PP.$$('[data-opt]', tray).forEach(o => o.onclick = () => {
         const [k, v] = o.dataset.opt.split(':');
         if (k === 'hollow') st.hollow = !st.hollow;
         else st[k] = k === 'size' ? Number(v) : v;
         if (k === 'brush') PP.speak(o.getAttribute('aria-label'));
-        PP.sfx.pop(); mark();
+        if (k === 'brush' && v === 'crayon') PP.sfx.scratch(); else PP.sfx.pop();
+        mark();
       });
       mark();
     }
@@ -119,7 +163,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       st.tool = tool;
       if (tool !== 'picker') lastDrawTool = tool;
       renderTray();
-      PP.sfx.pop();
+      if (tool === 'eraser') PP.sfx.squeak(); else PP.sfx.pop();
       const t = TOOLS.find(x => x[0] === tool);
       if (t && !quiet) ctx.say(t[3]);
     }
@@ -132,7 +176,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       st.color = color;
       if (st.tool === 'eraser' || st.tool === 'picker') pickTool(lastDrawTool === 'eraser' ? 'brush' : lastDrawTool, true);
       if (name) PP.speak(name);
-      PP.sfx.pop(); mark();
+      PP.sfx.pop(); mark(); drawPreviews();
     }
     colorIn.oninput = colorIn.onchange = () => {
       const custom = $('.p-custom');
@@ -161,25 +205,48 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       return [(e.clientX - r.left) * SIDE / r.width, (e.clientY - r.top) * SIDE / r.height];
     }
 
-    function segment(s, from, to) {
-      const w = SIZES[st.size][1] * (s.kind === 'eraser' ? 1.6 : 1);
-      kit(g, s, w, from, to);
-      grow(from, w + 12); grow(to, w + 12);
+    /* One piece of a stroke (from, to and an optional curve control point), mirrored when mirror is on. */
+    function segment(s, [from, to, ctrl]) {
+      const w = SIZES[st.size][1] * (s.kind === 'eraser' ? 1.6 : 1) * s.pf, r = w * reach(s.kind) + 12;
+      const draw = (a, b2, c) => { kit(g, s, w, a, b2, c); grow(a, r); grow(b2, r); if (c) grow(c, r); };
+      draw(from, to, ctrl);
+      if (st.mirror) draw(twin(from), twin(to), ctrl && twin(ctrl));
     }
-    function strokeTo(s, p) {
-      segment(s, s.last, p);
-      if (st.mirror) segment(s, twin(s.last), twin(p));
-      s.last = p;
+    function strokeTo(s, p, pf) {
+      if (pf) s.pf = s.pf * 0.6 + pf * 0.4; // pen pressure eases in, so the line width does not jump
+      segment(s, kitStep(s, p));
     }
+    /* Apple Pencil pressure scales the width from half to a bit more than normal; fingers and mice draw at normal width. */
+    const pressure = e => e.pointerType === 'pen' ? 0.5 + 0.8 * Math.min(1, Math.max(0, e.pressure || 0)) : 1;
 
+    /* The fill bucket pours: the new color grows from the tap as a circle, then lands exactly as one step. */
     function fillAt(p) {
       const work = new ImageData(new Uint8ClampedArray(base.data), SIDE, SIDE); // base equals the canvas between strokes
       let area = null;
-      each(p, q => { area = E.union(area, E.fill(work, q[0], q[1], E.rgba(st.color))); });
+      const seeds = st.mirror ? [p, twin(p)] : [p];
+      seeds.forEach(q => { area = E.union(area, E.fill(work, q[0], q[1], E.rgba(st.color))); });
       if (!area) { PP.sfx.oops(); return; }
-      g.putImageData(work, 0, 0, area.x, area.y, area.w, area.h);
-      action = E.union(action, area);
-      PP.sfx.splash(); cheer();
+      const land = () => {
+        og.clearRect(0, 0, SIDE, SIDE);
+        g.putImageData(work, 0, 0, area.x, area.y, area.w, area.h);
+        action = E.union(action, area);
+        finish();
+      };
+      PP.sfx.glug(); cheer();
+      if (calm()) { land(); return; }
+      const paint = document.createElement('canvas');
+      paint.width = area.w; paint.height = area.h;
+      paint.getContext('2d').putImageData(work, -area.x, -area.y, area.x, area.y, area.w, area.h);
+      const far = Math.max.apply(null, seeds.map(q => Math.hypot(Math.max(q[0] - area.x, area.x + area.w - q[0]), Math.max(q[1] - area.y, area.y + area.h - q[1]))));
+      animate(300, t => {
+        og.clearRect(0, 0, SIDE, SIDE);
+        og.save();
+        og.beginPath();
+        seeds.forEach(q => { const r = far * (1 - (1 - t) * (1 - t)) + 0.5; og.moveTo(q[0] + r, q[1]); og.arc(q[0], q[1], r, 0, Math.PI * 2); });
+        og.clip();
+        og.drawImage(paint, area.x, area.y);
+        og.restore();
+      }, land);
     }
     function shapeOn(c, s, to) {
       let x1 = to[0], y1 = to[1];
@@ -199,20 +266,39 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       if (st.mirror) area = E.union(area, draw(twin(s.start), twin([x1, y1])));
       return area;
     }
+    /* Stamps pop in (small, a bit too big, then right), with a burst of sparkles, then land as one step. */
     function stampAt(p) {
       const size = SIZES[st.size][2];
-      each(p, q => {
-        if (st.stamp === 'pet') {
-          if (!petImg.complete || !petImg.naturalWidth) return;
-          g.drawImage(petImg, q[0] - size * 0.4375, q[1] - size / 2, size * 0.875, size);
-        } else {
-          g.font = size * 0.8 + 'px ' + FONT;
-          g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000';
-          g.fillText(st.stamp, q[0], q[1]);
+      const centers = st.mirror ? [p, twin(p)] : [p];
+      const ready = st.stamp !== 'pet' || (petImg.complete && petImg.naturalWidth);
+      const put = (c, q, k) => { // the stamp drawn around q, scaled by k
+        if (st.stamp === 'pet') c.drawImage(petImg, q[0] - size * 0.4375 * k, q[1] - size / 2 * k, size * 0.875 * k, size * k);
+        else {
+          c.font = size * 0.8 * k + 'px ' + FONT;
+          c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
+          c.fillText(st.stamp, q[0], q[1]);
         }
-        grow(q, size * 0.6);
+      };
+      const land = () => {
+        og.clearRect(0, 0, SIDE, SIDE);
+        centers.forEach(q => { put(g, q, 1); grow(q, size * 0.6); });
+        finish();
+      };
+      PP.sfx.boing(); later(PP.sfx.sparkle, 120); cheer();
+      if (!ready) return; // the pet picture is still loading: nothing to stamp yet
+      if (calm()) { land(); return; }
+      centers.forEach(q => {
+        const n = 6 + Math.floor(Math.random() * 5);
+        for (let i = 0; i < n; i++) {
+          const a = Math.random() * Math.PI * 2, d = 36 + Math.random() * 30; // distance in px
+          bit('p-spark', q, { '--dx': Math.round(Math.cos(a) * d) + 'px', '--dy': Math.round(Math.sin(a) * d) + 'px', '--hue': Math.round(Math.random() * 360) }, 800);
+        }
       });
-      PP.sfx.sparkle(); cheer();
+      animate(220, t => {
+        const k = t < 0.6 ? 0.3 + 0.8 * (t / 0.6) : 1.1 - 0.1 * ((t - 0.6) / 0.4);
+        og.clearRect(0, 0, SIDE, SIDE);
+        centers.forEach(q => put(og, q, k));
+      }, land);
     }
     function pickAt(p) {
       const c = E.colorAt(base, p[0], p[1]);
@@ -232,12 +318,14 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
     }
     canvas.addEventListener('pointerdown', e => {
       e.preventDefault();
+      settle(); // a pour or pop still running lands first
       const p = point(e);
+      if (!calm()) bit('p-ripple', p); // a soft ring where the finger touched
       if (st.tool === 'picker') { pickAt(p); return; }
-      if (st.tool === 'fill') { if (!drawing()) { fillAt(p); finish(); } return; }
-      if (st.tool === 'stamp') { if (!drawing()) { stampAt(p); finish(); } return; }
+      if (st.tool === 'fill') { if (!drawing()) fillAt(p); return; }
+      if (st.tool === 'stamp') { if (!drawing()) stampAt(p); return; }
       if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ } }
-      const s = { kind: st.tool === 'eraser' ? 'eraser' : st.tool === 'shape' ? 'shape' : st.brush, color: st.color, hue: Math.random() * 360, last: p, start: p };
+      const s = { kind: st.tool === 'eraser' ? 'eraser' : st.tool === 'shape' ? 'shape' : st.brush, color: st.color, hue: Math.random() * 360, last: p, start: p, pf: pressure(e) };
       strokes.set(e.pointerId, s);
       if (s.kind === 'shape') { og.clearRect(0, 0, SIDE, SIDE); shapeOn(og, Object.assign({}, s), p); return; }
       strokeTo(s, p);
@@ -249,7 +337,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       if (s.kind === 'shape') { og.clearRect(0, 0, SIDE, SIDE); shapeOn(og, Object.assign({}, s), point(e)); s.end = point(e); return; }
       // coalesced events keep fast strokes smooth on iPad
       const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-      (list.length ? list : [e]).forEach(ev => strokeTo(s, point(ev)));
+      (list.length ? list : [e]).forEach(ev => strokeTo(s, point(ev), pressure(ev)));
     });
     const lift = e => {
       const s = strokes.get(e.pointerId);
@@ -258,6 +346,9 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       if (s.kind === 'shape') {
         action = E.union(action, shapeOn(g, s, e.type === 'pointercancel' && s.end ? s.end : point(e)));
         PP.sfx.sparkle(); cheer();
+      } else {
+        const rest = kitTail(s); // a curved stroke still owes its last stretch up to the lifting point
+        if (rest) segment(s, rest);
       }
       finish();
     };
@@ -278,6 +369,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
 
     /* ---------- open, new page, coloring pages ---------- */
     function openSaved(url) {
+      settle();
       return kvGet(srcKey(url)).then(rec => rec && rec.png ? fromPNG(rec.png) : null)
         .then(img => img || loadImage(url))
         .then(img => {
@@ -291,6 +383,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
     }
     function newPage() {
       if (drawing()) return;
+      settle();
       replacePage();
       st.editing = null; st.unsaved = false; st.hasArt = false;
       buttons(); clearDraft(); PP.sfx.splash();
@@ -300,6 +393,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       const svg = page.id === 'pet' ? PP.petPage(ctx.pet, E.lineArt) : page.svg();
       return loadImage(svgURL(svg)).then(img => {
         if (!img || !alive.on) return;
+        settle();
         replacePage(() => g.drawImage(img, 0, 0, SIDE, SIDE));
         st.editing = null; st.unsaved = true;
         buttons();
@@ -308,26 +402,39 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       });
     }
     $('.p-new').onclick = newPage;
+    /* The gallery wall: a full-screen overlay inside the studio. items is the HTML of the frames on the wall. */
+    let wallEl = null;
+    function closeWall() { if (wallEl) { wallEl.remove(); wallEl = null; } }
+    function openWall(kind, title, items) {
+      closeWall(); settle();
+      wallEl = document.createElement('div');
+      wallEl.className = 'p-wall p-wall-' + kind;
+      wallEl.setAttribute('role', 'dialog');
+      wallEl.setAttribute('aria-label', title);
+      wallEl.innerHTML = `<div class="p-wallbar"><h2>${title}</h2>` +
+        `<button type="button" class="p-wallclose" aria-label="Close"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7l18 18M25 7L7 25" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></button></div>` +
+        `<div class="p-wallgrid">${items}</div>`;
+      studio.appendChild(wallEl);
+      PP.$('.p-wallclose', wallEl).onclick = () => { PP.sfx.pop(); closeWall(); };
+      PP.sfx.swoosh();
+      return wallEl;
+    }
+    const TILT = [-1.8, 1.2, -0.8, 1.9, -1.3, 0.9, 1.6];
     $('.p-pages').onclick = () => {
       const pages = [{ id: 'pet', name: ctx.pet.name, emoji: '🐾' }].concat(PP.PAINT_PAGES);
-      const close = PP.modal({
-        html: `<h2>📖 Pick a page to color</h2><div class="p-pick">${pages.map((pg, i) =>
-          `<button type="button" class="p-pickpage" data-page="${i}"><img alt="" src="${PP.esc(svgURL(pg.id === 'pet' ? PP.petPage(ctx.pet, E.lineArt) : pg.svg()))}"><span>${pg.emoji} ${PP.esc(pg.name)}</span></button>`).join('')}</div>`,
-        dismissable: true, buttons: [{ label: 'Not now' }]
-      });
-      PP.$$('[data-page]', close.el).forEach(x => x.onclick = () => { close(); PP.sfx.pop(); openPage(pages[x.dataset.page]); });
+      const wall = openWall('pages', '📖 Pick a page to color', pages.map((pg, i) =>
+        `<button type="button" class="p-sheet" data-page="${i}" style="--tilt:${TILT[i % TILT.length]}deg"><img alt="" src="${PP.esc(svgURL(pg.id === 'pet' ? PP.petPage(ctx.pet, E.lineArt) : pg.svg()))}"><span>${pg.emoji} ${PP.esc(pg.name)}</span></button>`).join(''));
+      PP.$$('[data-page]', wall).forEach(x => x.onclick = () => { closeWall(); PP.sfx.pop(); openPage(pages[x.dataset.page]); });
       PP.speak('Pick a page to color.');
     };
     $('.p-gallery').onclick = () => {
       const art = (PP.S.art || []).filter(u => /^data:image\//.test(u));
       if (!art.length) { ctx.say('No paintings yet. Paint one and hang it up!'); return; }
-      const close = PP.modal({
-        html: `<h2>🖼️ My paintings</h2><p class="modal-lead">Tap one to paint more on it.</p><div class="p-pick">${art.map((u, i) =>
-          `<button type="button" class="p-pickpage" data-art="${i}" aria-label="Painting ${i + 1}"><img alt="" src="${PP.esc(u)}"></button>`).join('')}</div>`,
-        dismissable: true, buttons: [{ label: 'Not now' }]
-      });
-      PP.$$('[data-art]', close.el).forEach(x => x.onclick = () => {
-        close(); PP.sfx.pop();
+      const wall = openWall('art', '🖼️ My paintings', `<button type="button" class="p-pic p-pic-new p-pf0" data-new="1" aria-label="New painting" style="--tilt:${TILT[0]}deg"><span><b>+</b>New painting</span></button>` +
+        art.map((u, i) => `<button type="button" class="p-pic p-pf${(i + 1) % 3}" data-art="${i}" aria-label="Painting ${i + 1}" style="--tilt:${TILT[(i + 1) % TILT.length]}deg"><img alt="" src="${PP.esc(u)}"></button>`).join(''));
+      PP.$('[data-new]', wall).onclick = () => { closeWall(); newPage(); };
+      PP.$$('[data-art]', wall).forEach(x => x.onclick = () => {
+        closeWall(); PP.sfx.pop();
         openSaved(art[x.dataset.art]).then(ok => ok && ctx.say('Here it is! Paint more on it, then tap Save it.'));
       });
       PP.speak('Tap a painting to paint more on it.');
@@ -342,23 +449,57 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       s.drawImage(canvas, 0, 0, THUMB, THUMB);
       return small.toDataURL('image/jpeg', THUMB_Q);
     }
+    /* The snapshot flies up and shrinks into a gold frame; then show() runs (at once when motion is turned down). */
+    let flying = null;
+    function fly(url, show) {
+      if (calm() || !canvas.animate) { show(); return; }
+      const r = canvas.getBoundingClientRect();
+      const node = document.createElement('div');
+      node.className = 'p-fly';
+      node.innerHTML = `<img alt="" src="${PP.esc(url)}">`;
+      Object.assign(node.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+      document.body.appendChild(node);
+      const k = Math.min(1, Math.max(120, Math.min(window.innerWidth, window.innerHeight) * 0.34) / r.width);
+      const dx = window.innerWidth / 2 - (r.left + r.width / 2), dy = window.innerHeight * 0.34 - (r.top + r.height / 2);
+      const gone = () => { if (node.parentNode) node.remove(); if (flying === node) flying = null; };
+      flying = node;
+      PP.sfx.swoosh();
+      let shown = false;
+      const land = () => {
+        if (shown) return;
+        shown = true;
+        if (alive.on) show();
+        setTimeout(gone, 450);
+      };
+      const a = node.animate([
+        { transform: 'translate(0,0) scale(1) rotate(0deg)' },
+        { transform: `translate(${dx}px,${dy - 16}px) scale(${k * 1.12}) rotate(-5deg)`, offset: 0.7 },
+        { transform: `translate(${dx}px,${dy}px) scale(${k}) rotate(2deg)` }
+      ], { duration: 850, easing: 'cubic-bezier(.3,.8,.35,1)', fill: 'forwards' });
+      a.onfinish = land;
+      setTimeout(land, 1100); // a safety net if the browser never reports the finish
+    }
     function saved(url, old) {
+      settle();
       st.editing = { url }; st.unsaved = false;
       buttons();
       clearDraft();
       toPNG(canvas).then(png => png && kvPut(srcKey(url), { png })).then(() => old && old !== url && kvDel(srcKey(old)));
       PP.track('paint');
-      PP.confetti(); PP.sfx.yay(); cheer();
-      const close = PP.modal({
-        html: `<div class="p-done">${PP.petSVG(ctx.pet, 'joy')}</div><h2>${old ? 'Saved!' : 'It is on the fridge!'}</h2>`,
-        dismissable: false,
-        buttons: [{ label: '🎨 Keep painting' }, { label: '🏁 All done', cls: 'opt', onClick: () => { later(() => ctx.end(), 50); } }]
-      });
+      cheer();
       ctx.say(old ? 'Saved! What a beautiful painting!' : 'It is on the fridge! What a beautiful painting!');
-      return close;
+      fly(url, () => {
+        PP.confetti(); PP.sfx.yay();
+        PP.modal({
+          html: `<div class="p-done">${PP.petSVG(ctx.pet, 'joy')}</div><h2>${old ? 'Saved!' : 'It is on the fridge!'}</h2>`,
+          dismissable: false,
+          buttons: [{ label: '🎨 Keep painting' }, { label: '🏁 All done', cls: 'opt', onClick: () => { later(() => ctx.end(), 50); } }]
+        });
+      });
     }
     saveBtn.onclick = () => {
-      if (drawing()) return;
+      if (drawing() || flying) return;
+      settle();
       if (!st.hasArt) { ctx.say('Paint something first, then hang it up!'); cheer('happy'); return; }
       let url = '';
       try { url = thumb(); } catch (err) { ctx.say('Oh, this picture could not be saved. You can keep painting.'); return; }
@@ -385,10 +526,11 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       if (!alive.on) return;
       const top = studio.getBoundingClientRect().top;
       studio.style.height = Math.max(320, window.innerHeight - top - 8) + 'px';
-      const side = Math.max(160, Math.floor(Math.min(stage.clientWidth, stage.clientHeight)));
+      const side = Math.max(160, Math.floor(Math.min(stage.clientWidth - PAD_X, stage.clientHeight - PAD_Y)));
       box.style.width = box.style.height = side + 'px';
     }
     const onKey = e => {
+      if (e.key === 'Escape' && wallEl) { closeWall(); return; }
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const k = e.key.toLowerCase();
       if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
@@ -400,10 +542,13 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
     window.addEventListener('keydown', onKey);
     document.addEventListener('gesturestart', noZoom); // iPad Safari pinch zoom
     PP.onLeave(() => {
+      settle();
       saveDraftNow();
       alive.on = false;
       timersOut.forEach(clearTimeout);
       document.body.classList.remove('p-on');
+      closeWall();
+      if (flying) flying.remove();
       window.removeEventListener('resize', layout);
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('gesturestart', noZoom);
