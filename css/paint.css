@@ -1,0 +1,109 @@
+/* Paint Studio: full-screen painting layout. Markup comes from js/paint.js. */
+
+/* nothing scrolls or rubber-bands while painting */
+body.p-on { overflow: hidden; overscroll-behavior: none; }
+body.p-on #tabs { display: none; }
+body.p-on #app { padding-bottom: 8px; }
+
+/* portrait: one column, rows top / stage / tray / tools / colors */
+.p-studio {
+  display: grid; gap: 8px; width: 100%; min-height: 0; overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.p-top { grid-column: 1; grid-row: 1; }
+.p-stage { grid-column: 1; grid-row: 2; }
+.p-tray { grid-column: 1; grid-row: 3; }
+.p-tools { grid-column: 1; grid-row: 4; }
+.p-colors { grid-column: 1; grid-row: 5; }
+
+/* landscape: tools on the left, colors on the right */
+@media (orientation: landscape) {
+  .p-studio { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .p-tools { grid-column: 1; grid-row: 1 / 4; flex-direction: column; justify-content: flex-start; flex-wrap: nowrap; overflow-y: auto; }
+  .p-top { grid-column: 2; grid-row: 1; }
+  .p-stage { grid-column: 2; grid-row: 2; }
+  .p-tray { grid-column: 2; grid-row: 3; }
+  .p-colors {
+    grid-column: 3; grid-row: 1 / 4; display: grid; grid-template-columns: repeat(2, 52px); grid-auto-rows: 52px;
+    align-content: start; justify-items: center; max-height: none; overflow-y: auto;
+  }
+}
+
+/* rows of controls */
+.p-top, .p-tools, .p-tray, .p-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.p-top { justify-content: center; }
+.p-tray { justify-content: center; min-height: 56px; }
+.p-tools { justify-content: center; }
+.p-colors { justify-content: center; max-height: 116px; overflow-y: auto; overscroll-behavior: contain; }
+
+/* big kid tap targets */
+.p-btn, .p-save, .p-color, .p-picker {
+  font-family: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none; color: var(--ink);
+}
+.p-btn {
+  flex: 0 0 auto; min-width: 52px; min-height: 52px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
+  border: 4px solid #fff; border-radius: 18px; background: #fff; font-size: 28px; line-height: 1;
+  box-shadow: 0 3px 8px rgba(60, 30, 90, .2); transition: transform .12s;
+}
+.p-btn:active { transform: scale(.94); }
+.p-btn[aria-pressed=true] { border-color: var(--purple-deep); background: var(--soft); transform: scale(1.1); box-shadow: 0 0 0 3px #fff, 0 3px 8px rgba(60, 30, 90, .3); }
+.p-btn:disabled { opacity: .35; filter: grayscale(.6); cursor: default; transform: none; }
+
+/* pet helper and the save pill */
+.p-helper { display: block; flex: 0 0 auto; width: 54px; height: 54px; }
+.p-helper svg { display: block; width: 100%; height: 100%; }
+.p-helper.bounce { animation: p-bounce .6s ease-out; }
+@keyframes p-bounce { 30% { transform: scale(1.3) translateY(-6px); } 55% { transform: scale(.92); } 75% { transform: scale(1.1); } }
+.p-save {
+  flex: 0 0 auto; min-height: 56px; padding: 0 22px; border: 0; border-radius: 999px;
+  background: linear-gradient(#52d98d, #1a9e5c); color: #fff; font-size: 20px; font-weight: 800; white-space: nowrap;
+  box-shadow: 0 5px 0 #11703f, 0 8px 16px rgba(20, 100, 60, .25);
+}
+.p-save:active { transform: translateY(3px); box-shadow: 0 2px 0 #11703f; }
+.p-mirror { font-size: 26px; }
+
+/* the page */
+.p-stage { display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; overflow: hidden; }
+.p-box {
+  position: relative; flex: 0 0 auto; background: #fff; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 0 0 5px #ffd36e, 0 8px 22px rgba(60, 30, 90, .25);
+}
+.p-canvas, .p-overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.p-overlay { pointer-events: none; }
+.p-canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+
+/* tool choices */
+.p-size i { display: block; border-radius: 50%; background: var(--ink); }
+.p-petstamp { padding: 0; overflow: hidden; }
+.p-petstamp svg { display: block; width: 100%; height: 100%; }
+.p-gap { flex: 0 0 auto; width: 4px; height: 36px; margin: 0 4px; border-radius: 2px; background: var(--edge); }
+.p-note { padding: 8px 14px; border-radius: 18px; background: #fffc; font-size: 18px; font-weight: bold; text-align: center; }
+
+/* colors: --c is the swatch color */
+.p-color {
+  flex: 0 0 auto; width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; border-radius: 50%;
+  border: 4px solid #fff; background: var(--c, #fff); font-size: 24px; font-weight: 800;
+  box-shadow: 0 0 0 2px #b9a4d6, 0 3px 6px rgba(60, 30, 90, .25);
+}
+.p-color[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--purple-deep); transform: scale(1.12); }
+.p-picker { width: 48px; height: 48px; border-radius: 50%; border: 4px solid #fff; background: #e8f6ff; font-size: 24px; box-shadow: 0 0 0 2px #b9a4d6; padding: 0; }
+.p-picker[aria-pressed=true] { border-color: var(--ink); transform: scale(1.12); }
+.p-colorin { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
+
+/* pickers in the modal */
+.p-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-height: 60vh; overflow: auto; padding: 4px; margin-top: 12px; overscroll-behavior: contain; }
+@media (max-width: 480px) { .p-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.p-pickpage {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 52px; padding: 6px; font-family: inherit; color: var(--ink);
+  border: 0; border-radius: 16px; background: #fff; box-shadow: 0 3px 8px rgba(60, 30, 90, .2); cursor: pointer; touch-action: manipulation;
+}
+.p-pickpage:active { transform: scale(.96); }
+.p-pickpage img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #fff; border-radius: 12px; }
+.p-pickpage span { font-size: 15px; font-weight: bold; }
+.p-done { width: 120px; margin: 0 auto; }
+.p-done svg { display: block; width: 120px; height: auto; margin: 0 auto; }
+
+@media (prefers-reduced-motion: reduce) { .p-helper.bounce { animation: none; } .p-btn, .p-color { transition: none; } }

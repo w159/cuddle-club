@@ -53,7 +53,9 @@ window.PP = window.PP || {};
     PP.$$('[data-edit]', app).forEach(b => b.onclick = () => { PP.sfx.pop(); PP.go('design', b.dataset.edit); });
     PP.$$('[data-art]', app).forEach(b => b.onclick = () => {
       PP.sfx.sparkle(); PP.speak('What a beautiful painting!');
-      PP.modal({ html: `<img class="s-bigpaint" src="${PP.esc(art[b.dataset.art])}" alt="Painting">`, dismissable: true, buttons: [{ label: 'So pretty! 💖' }] });
+      const url = art[b.dataset.art], buttons = [{ label: 'So pretty! 💖' }];
+      if (PP.paintOpen) buttons.unshift({ label: '🎨 Paint on it', cls: 'opt', onClick: () => { PP.paintOpen(url); } });
+      PP.modal({ html: `<img class="s-bigpaint" src="${PP.esc(url)}" alt="Painting">`, dismissable: true, buttons });
     });
     if (add) PP.$('#s-add', app).onclick = () => { PP.sfx.pop(); PP.go('adopt'); };
     if (!art.length) PP.$('#s-paint', app).onclick = () => PP.go('game', 'paint');

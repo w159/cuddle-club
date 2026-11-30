@@ -108,11 +108,14 @@ function paintHearts() {
   const el = PP.$('#hearts-n');
   if (el && PP.S) el.textContent = PP.S.hearts;
 }
+// Returns true when the save reached localStorage, so callers can undo a change that did not fit.
 function save() {
-  if (blockSave || !PP.S) return;
+  if (blockSave || !PP.S) return false;
   PP.S.t = Date.now();
-  try { localStorage.setItem(KEY, JSON.stringify(PP.S)); } catch (e) { console.warn('Cuddle Club could not save', e); }
+  let ok = true;
+  try { localStorage.setItem(KEY, JSON.stringify(PP.S)); } catch (e) { ok = false; console.warn('Cuddle Club could not save', e); }
   paintHearts();
+  return ok;
 }
 PP.save = save;
 PP.cur = () => PP.S.pets.find(p => p.id === PP.S.cur) || PP.S.pets[0];

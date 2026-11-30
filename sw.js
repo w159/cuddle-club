@@ -1,6 +1,6 @@
 // Offline support: precache the whole game, answer from the cache first.
 // BUMP THE VERSION ON EVERY RELEASE, otherwise installed copies keep running the old files.
-const CACHE = 'cuddle-club-v3';
+const CACHE = 'cuddle-club-v4';
 const FILES = [
   './',
   'index.html',
@@ -10,6 +10,7 @@ const FILES = [
   'css/games-hub.css',
   'css/games-learn.css',
   'css/games-studio.css',
+  'css/paint.css',
   'css/love.css',
   'css/park.css',
   'css/fun.css',
@@ -21,6 +22,9 @@ const FILES = [
   'js/games-hub.js',
   'js/games-learn.js',
   'js/games-studio.js',
+  'js/paint-engine.js',
+  'js/paint-pages.js',
+  'js/paint.js',
   'js/love.js',
   'js/park.js',
   'js/fun.js',
