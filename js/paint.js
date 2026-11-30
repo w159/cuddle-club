@@ -13,7 +13,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
   const { get: kvGet, put: kvPut, del: kvDel, keys: kvKeys } = PP.paintStore;
   const { toPNG, loadImage, fromPNG, svgURL, petStampURL } = PP.paintImg;
   const srcKey = url => 'src:' + E.hash(url);
-  const PAD_X = 24, PAD_Y = 44; // the clipboard around the paper (padding of .p-board in paint.css)
+  const PAD_X = 24, PAD_Y = 42; // fallback for the clipboard around the paper (layout() reads the real padding of .p-board)
   const calm = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function playPaint(el, ctx) {
@@ -72,7 +72,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       n.style.left = p[0] / SIDE * 100 + '%'; n.style.top = p[1] / SIDE * 100 + '%';
       Object.keys(vars).forEach(k => n.style.setProperty(k, vars[k]));
       fx.appendChild(n);
-      setTimeout(() => n.remove(), ms);
+      later(() => n.remove(), ms);
     }
     function wobble() {
       if (calm()) return;
@@ -130,6 +130,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
         o.setAttribute('aria-pressed', String(k === 'hollow' ? st.hollow : String(st[k]) === v));
       });
       studio.dataset.tool = st.tool;
+      tray.dataset.hollow = String(st.hollow); // the shape icons draw as outlines while outline mode is on
       studio.style.setProperty('--cur', st.color); // the supplies and drawer previews wear the picked color
     }
     const drawPreviews = () => PP.$$('canvas.p-prev', tray).forEach(c => preview(c, c.dataset.kind, st.color));
@@ -208,9 +209,9 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
     /* One piece of a stroke (from, to and an optional curve control point), mirrored when mirror is on. */
     function segment(s, [from, to, ctrl]) {
       const w = SIZES[st.size][1] * (s.kind === 'eraser' ? 1.6 : 1) * s.pf, r = w * reach(s.kind) + 12;
-      const draw = (a, b2, c) => { kit(g, s, w, a, b2, c); grow(a, r); grow(b2, r); if (c) grow(c, r); };
+      const draw = (a, b2, c, side) => { kit(g, s, w, a, b2, c, side); grow(a, r); grow(b2, r); if (c) grow(c, r); };
       draw(from, to, ctrl);
-      if (st.mirror) draw(twin(from), twin(to), ctrl && twin(ctrl));
+      if (st.mirror) draw(twin(from), twin(to), ctrl && twin(ctrl), 1);
     }
     function strokeTo(s, p, pf) {
       if (pf) s.pf = s.pf * 0.6 + pf * 0.4; // pen pressure eases in, so the line width does not jump
@@ -429,15 +430,15 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
     };
     $('.p-gallery').onclick = () => {
       const art = (PP.S.art || []).filter(u => /^data:image\//.test(u));
-      if (!art.length) { ctx.say('No paintings yet. Paint one and hang it up!'); return; }
-      const wall = openWall('art', '🖼️ My paintings', `<button type="button" class="p-pic p-pic-new p-pf0" data-new="1" aria-label="New painting" style="--tilt:${TILT[0]}deg"><span><b>+</b>New painting</span></button>` +
+      const none = art.length ? '' : '<p class="p-wallnone">No paintings yet. Paint one and hang it up!</p>';
+      const wall = openWall('art', '🖼️ My paintings', `<button type="button" class="p-pic p-pic-new p-pf0" data-new="1" aria-label="New painting" style="--tilt:${TILT[0]}deg"><span><b>+</b>New painting</span></button>` + none +
         art.map((u, i) => `<button type="button" class="p-pic p-pf${(i + 1) % 3}" data-art="${i}" aria-label="Painting ${i + 1}" style="--tilt:${TILT[(i + 1) % TILT.length]}deg"><img alt="" src="${PP.esc(u)}"></button>`).join(''));
       PP.$('[data-new]', wall).onclick = () => { closeWall(); newPage(); };
       PP.$$('[data-art]', wall).forEach(x => x.onclick = () => {
         closeWall(); PP.sfx.pop();
         openSaved(art[x.dataset.art]).then(ok => ok && ctx.say('Here it is! Paint more on it, then tap Save it.'));
       });
-      PP.speak('Tap a painting to paint more on it.');
+      if (art.length) PP.speak('Tap a painting to paint more on it.'); else PP.speak('No paintings yet. Paint one and hang it up!');
     };
 
     /* ---------- saving to the fridge ---------- */
@@ -450,7 +451,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       return small.toDataURL('image/jpeg', THUMB_Q);
     }
     /* The snapshot flies up and shrinks into a gold frame; then show() runs (at once when motion is turned down). */
-    let flying = null;
+    let flying = null, hang = null;
     function fly(url, show) {
       if (calm() || !canvas.animate) { show(); return; }
       const r = canvas.getBoundingClientRect();
@@ -461,14 +462,22 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       document.body.appendChild(node);
       const k = Math.min(1, Math.max(120, Math.min(window.innerWidth, window.innerHeight) * 0.34) / r.width);
       const dx = window.innerWidth / 2 - (r.left + r.width / 2), dy = window.innerHeight * 0.34 - (r.top + r.height / 2);
-      const gone = () => { if (node.parentNode) node.remove(); if (flying === node) flying = null; };
+      const gone = () => { if (node.parentNode) node.remove(); if (flying === node) flying = null; if (hang) { hang.remove(); hang = null; } };
       flying = node;
+      /* the gold frame the snapshot settles into; it fades out once the modal opens */
+      hang = document.createElement('div');
+      hang.className = 'p-hang';
+      const hs = Math.round(r.width * k) + 36;
+      hang.innerHTML = '<div class="p-hangframe"></div>';
+      Object.assign(hang.firstChild.style, { width: hs + 'px', height: hs + 'px', left: window.innerWidth / 2 - hs / 2 + 'px', top: window.innerHeight * 0.34 - hs / 2 + 'px' });
+      document.body.appendChild(hang);
       PP.sfx.swoosh();
       let shown = false;
       const land = () => {
         if (shown) return;
         shown = true;
         if (alive.on) show();
+        if (hang) hang.classList.add('p-hangout');
         setTimeout(gone, 450);
       };
       const a = node.animate([
@@ -526,7 +535,10 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       if (!alive.on) return;
       const top = studio.getBoundingClientRect().top;
       studio.style.height = Math.max(320, window.innerHeight - top - 8) + 'px';
-      const side = Math.max(160, Math.floor(Math.min(stage.clientWidth - PAD_X, stage.clientHeight - PAD_Y)));
+      const cs = getComputedStyle(board), num = (v, d) => Number.isFinite(v) ? v : d;
+      const padX = num(parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), PAD_X);
+      const padY = num(parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), PAD_Y);
+      const side = Math.max(160, Math.floor(Math.min(stage.clientWidth - padX, stage.clientHeight - padY)));
       box.style.width = box.style.height = side + 'px';
     }
     const onKey = e => {
@@ -549,6 +561,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       document.body.classList.remove('p-on');
       closeWall();
       if (flying) flying.remove();
+      if (hang) { hang.remove(); hang = null; }
       window.removeEventListener('resize', layout);
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('gesturestart', noZoom);

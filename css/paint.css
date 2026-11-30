@@ -73,6 +73,21 @@ body.p-on .g-hub-line::before {
   .p-tool svg, .p-mirror svg { height: 58px; }
 }
 
+/* portrait phones: cap the drawer and palette so the paper keeps its room */
+@media (orientation: portrait) {
+  .p-tray { max-height: 142px; overflow-y: auto; overscroll-behavior: contain; }
+  .p-colors { max-height: 130px; overflow-y: auto; }
+}
+@media (orientation: portrait) and (max-height: 760px) {
+  .p-tools { padding-top: 14px; }
+  .p-studio .p-tool, .p-studio .p-mirror { height: 56px; }
+  .p-tool svg, .p-mirror svg { height: 50px; }
+  .p-studio .p-tool[aria-pressed=true], .p-studio .p-mirror[aria-pressed=true] { transform: translateY(-12px) scale(1.07); }
+  .p-colors { grid-template-columns: repeat(auto-fill, 52px); grid-auto-rows: 48px; padding: 8px 12px 16px; }
+  .p-studio .p-color { height: 48px; }
+  .p-color::before { inset: 4px 7px; }
+}
+
 /* ---------- rows of controls ---------- */
 .p-studio .p-top, .p-tray { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
 .p-studio .p-btn, .p-save, .p-picker {
@@ -133,8 +148,10 @@ body.p-on .g-hub-line::before {
   background: repeating-linear-gradient(92deg, rgba(120, 70, 20, .06) 0 5px, rgba(255, 255, 255, .06) 5px 11px), linear-gradient(#ffe8c4, #f6cf98);
   box-shadow: inset 0 -9px 0 rgba(170, 105, 40, .32), 0 6px 16px rgba(120, 70, 20, .2);
 }
-@media (orientation: landscape) { .p-tools { box-shadow: inset -9px 0 0 rgba(170, 105, 40, .32), 0 6px 16px rgba(120, 70, 20, .2); align-items: center; gap: 2px; } }
-@media (min-width: 480px) { .p-tools { gap: 10px; } }
+@media (orientation: landscape) { .p-tools { box-shadow: inset -9px 0 0 rgba(170, 105, 40, .32), 0 6px 16px rgba(120, 70, 20, .2); align-items: center; gap: 2px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; } }
+@media (min-width: 480px) and (orientation: portrait) { .p-tools { gap: 10px; } }
+@media (min-width: 480px) and (orientation: landscape) { .p-tools { gap: 3px; } }
+@media (min-width: 480px) and (orientation: landscape) and (min-height: 700px) { .p-tools { gap: 10px; } }
 .p-studio .p-tool, .p-studio .p-mirror {
   position: relative; width: 52px; min-width: 52px; height: 78px; padding: 0 0 4px; border-radius: 14px;
   align-items: flex-end; color: var(--cur);
@@ -145,26 +162,27 @@ body.p-on .g-hub-line::before {
 .p-studio .p-tool[aria-pressed=true], .p-studio .p-mirror[aria-pressed=true] { transform: translateY(-17px) scale(1.07); }
 .p-tool[aria-pressed=true] svg, .p-mirror[aria-pressed=true] svg { filter: drop-shadow(0 9px 5px rgba(80, 40, 10, .3)); }
 @media (orientation: landscape) {
-  .p-studio .p-tool, .p-studio .p-mirror { width: 60px; height: 74px; align-items: center; padding: 0; }
+  .p-studio .p-tool, .p-studio .p-mirror { width: 60px; height: clamp(54px, 11vh, 74px); align-items: center; padding: 0; }
+  .p-tool svg, .p-mirror svg { height: clamp(46px, 9.5vh, 68px); }
   .p-studio .p-tool[aria-pressed=true], .p-studio .p-mirror[aria-pressed=true] { transform: translateX(17px) scale(1.07); }
 }
 
 /* ---------- the page: paper on a clipboard ---------- */
 .p-stage { display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; }
-/* the board is 30px / 12px of frame: keep PAD_X and PAD_Y in js/paint.js in step */
+/* the board is 30px / 12px of frame: layout() in js/paint.js reads its computed padding */
 .p-board {
   position: relative; flex: 0 0 auto; padding: 30px 12px 12px; border-radius: 20px;
   background: repeating-linear-gradient(96deg, rgba(110, 60, 20, .08) 0 6px, rgba(255, 255, 255, .06) 6px 13px), linear-gradient(145deg, #eebd7c, #cf9150);
   box-shadow: 0 14px 26px rgba(90, 50, 20, .3), 0 4px 0 #a9692c, inset 0 0 0 2px rgba(255, 255, 255, .35);
 }
 .p-board::before { /* the chunky colorful clip */
-  content: ''; position: absolute; left: 50%; top: -6px; width: 92px; height: 32px; margin-left: -46px; z-index: 2;
+  content: ''; position: absolute; pointer-events: none; left: 50%; top: -6px; width: 92px; height: 32px; margin-left: -46px; z-index: 2;
   border-radius: 12px 12px 8px 8px; border: 3px solid #fff;
   background: linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 55%), linear-gradient(90deg, #ff5e86 0 33%, #ffc83a 33% 66%, #46cf8f 66%);
   box-shadow: 0 4px 0 rgba(120, 30, 60, .45), 0 8px 10px rgba(90, 50, 20, .25);
 }
 .p-board::after { /* its silver spring bar */
-  content: ''; position: absolute; left: 50%; top: 14px; width: 54px; height: 10px; margin-left: -27px; z-index: 3;
+  content: ''; position: absolute; pointer-events: none; left: 50%; top: 14px; width: 54px; height: 10px; margin-left: -27px; z-index: 3;
   border-radius: 5px; background: linear-gradient(#f4f6fa, #aeb6c6); box-shadow: 0 2px 0 #7e879a;
 }
 .p-box {
@@ -175,8 +193,12 @@ body.p-on .g-hub-line::before {
 .p-overlay, .p-fx { pointer-events: none; }
 .p-fx { overflow: hidden; }
 .p-canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
-.p-wob { animation: p-wob .34s ease-out; } /* undo and redo shake the board a little (never rotated: the canvas must stay square) */
-@keyframes p-wob { 25% { transform: translate(-4px, 1px) scale(1.006); } 55% { transform: translate(3px, -1px); } 80% { transform: translate(-1px, 0); } }
+/* undo and redo swing the clip and pulse the board shadow; the board, box and canvas are never transformed */
+.p-wob { animation: p-wobglow .4s ease-out; }
+.p-wob::before { animation: p-clip .4s ease-out; transform-origin: 50% 0; }
+.p-wob::after { animation: p-clip .4s ease-out; transform-origin: 50% 0; }
+@keyframes p-clip { 25% { transform: rotate(-7deg); } 55% { transform: rotate(5deg); } 80% { transform: rotate(-2deg); } }
+@keyframes p-wobglow { 40% { box-shadow: 0 14px 26px rgba(90, 50, 20, .3), 0 4px 0 #a9692c, inset 0 0 0 2px rgba(255, 255, 255, .35), 0 0 0 5px rgba(255, 255, 255, .55); } }
 
 /* a soft ring where a finger first touches, and sparkles when a stamp pops in */
 .p-ripple {
@@ -211,6 +233,8 @@ body.p-on .g-hub-line::before {
 .p-prev { display: block; width: 62px; height: 36px; }
 .p-size i { display: block; border-radius: 50%; background: var(--cur); box-shadow: inset 0 0 0 2px rgba(90, 61, 107, .3); }
 .p-shapeico { display: block; width: 34px; height: 34px; color: var(--cur); }
+.p-shapepoly polygon { fill: currentColor; stroke: rgba(90, 61, 107, .55); stroke-width: 2; }
+.p-tray[data-hollow=true] .p-shapepoly polygon { fill: none; stroke: currentColor; stroke-width: 3.5; }
 .p-studio .p-chip { width: 52px; padding: 0; border-radius: 50%; font-size: 30px; background: #fffdf5; box-shadow: 0 0 0 2px #ffd36e, 0 4px 6px rgba(120, 70, 20, .25); overflow: hidden; }
 .p-studio .p-chip[aria-pressed=true] { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--purple-deep), 0 6px 8px rgba(120, 70, 20, .3); }
 .p-petstamp svg { display: block; width: 100%; height: 100%; }
@@ -225,6 +249,7 @@ body.p-on .g-hub-line::before {
   background: radial-gradient(circle at 28% 18%, #fff0cf, #f6d59f 70%);
   box-shadow: 0 6px 0 #c58a46, 0 12px 20px rgba(90, 50, 20, .25), inset 0 0 12px rgba(160, 100, 40, .25);
 }
+@media (orientation: portrait) { .p-colors { max-height: 130px; } }
 @media (orientation: landscape) { .p-colors { max-height: none; padding: 18px 14px 30px; } }
 .p-hole { position: absolute; right: 22px; bottom: 6px; width: 20px; height: 20px; border-radius: 50%; background: #c58a46; box-shadow: inset 0 3px 4px rgba(90, 50, 10, .55), 0 1px 0 rgba(255, 255, 255, .6); }
 /* each color is a glossy blob of paint; --c is its color and --br its own wobbly outline */
@@ -295,6 +320,9 @@ body.p-on .g-hub-line::before {
 .p-sheet img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #fff; border: 1px solid #e9e1d6; }
 .p-sheet span { font-size: 16px; font-weight: 800; text-align: center; }
 
+.p-wallnone { grid-column: 1 / -1; order: 2; margin: 0; padding: 10px 16px; border-radius: 16px; background: #fffbe9; color: var(--ink); font-size: 18px; font-weight: 800; text-align: center; align-self: center; }
+.p-wallgrid .p-pic-new { order: 1; }
+
 /* the saved painting flies up and shrinks into a gold frame */
 .p-fly { position: fixed; z-index: 45; pointer-events: none; transform-origin: 50% 50%; box-shadow: 0 16px 30px rgba(0, 0, 0, .35); }
 .p-fly::before {
@@ -302,6 +330,16 @@ body.p-on .g-hub-line::before {
   background: linear-gradient(135deg, #fff1a6, #dfa21b 40%, #fff0a0 58%, #b27410); box-shadow: 0 0 0 3px #8a5a08;
 }
 .p-fly img { display: block; width: 100%; height: 100%; background: #fff; }
+/* the gold frame the snapshot settles into; it fades out as the modal opens */
+.p-hang { position: fixed; inset: 0; z-index: 44; pointer-events: none; transition: opacity .35s; }
+.p-hang.p-hangout { opacity: 0; }
+.p-hangframe {
+  position: absolute; box-sizing: border-box; border-radius: 6px;
+  background: linear-gradient(135deg, #fff1a6, #dfa21b 40%, #fff0a0 58%, #b27410);
+  box-shadow: 0 0 0 3px #8a5a08, 0 16px 30px rgba(70, 40, 10, .35), inset 0 0 0 2px rgba(255, 255, 255, .45);
+  animation: p-hangin .5s ease-out both;
+}
+@keyframes p-hangin { from { opacity: 0; transform: scale(.8); } }
 .p-done { width: 120px; margin: 0 auto; }
 .p-done svg { display: block; width: 120px; height: auto; margin: 0 auto; }
 
@@ -315,6 +353,6 @@ body.p-on .g-hub-line::before {
 
 /* motion off: no slide, wobble, pour, pop or bounce (js/paint.js also commits fills and stamps at once) */
 @media (prefers-reduced-motion: reduce) {
-  .p-helper.bounce, .p-save.p-dirty, .p-wob, .p-tray.p-open, .p-ripple, .p-spark, .p-wall { animation: none; }
+  .p-helper.bounce, .p-save.p-dirty, .p-wob, .p-tray.p-open, .p-ripple, .p-spark, .p-wall, .p-wob::before, .p-wob::after, .p-hangframe { animation: none; }
   .p-studio .p-btn, .p-studio .p-tool, .p-studio .p-mirror, .p-color::before, .p-color::after, .p-pic, .p-sheet, .p-studio .p-opt { transition: none; }
 }

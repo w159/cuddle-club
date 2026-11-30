@@ -223,3 +223,15 @@ Behavior:
 - While Paint Studio is open `document.body` has class `p-on`: the tab bar is hidden and page scroll is off (`css/paint.css`). It is removed in `PP.onLeave`.
 - Keyboard: Ctrl/Cmd+Z undo, Shift+Ctrl/Cmd+Z and Ctrl+Y redo.
 - Service worker cache is `cuddle-club-v4` and precaches the three new JS files and `css/paint.css` (`sw.js`).
+
+### Paint Studio look and motion (redesign)
+
+- Every paint selector in `css/paint.css` is scoped under `.p-studio`, because `css/park.css` loads later and has unscoped `.p-btn` and `.p-frame` rules that would otherwise win.
+- Layout: craft-table ground; the canvas sits on `.p-board` (clipboard paper, clip drawn by `::before`/`::after` with `pointer-events: none`). `layout()` in `js/paint.js` reads the board's computed padding to size the biggest square that fits. The canvas, `.p-box` and `.p-board` are never transformed (pointer mapping uses `getBoundingClientRect`); the undo/redo wobble swings only the clip and pulses the board shadow.
+- Tool rack: inline SVG art supplies from `PP.paintKit` (brush, eraser, bucket, shapes block, stamp, mirror). The colored parts use `currentColor` / `--cur`, set from the selected color. Palette: paint blobs on a cream palette panel. The options drawer `.p-tray` shows live brush previews drawn with `paintKit.segment`; shape icons switch to outlines when `data-hollow="true"`.
+- Brushes added: `neon` and `watercolor` (per-side dab under mirror). Strokes use quadratic smoothing; pen pressure scales width 0.5x to 1.3x.
+- Animations: fill pours through a growing circular clip on the overlay (about 300 ms) and stamps pop (about 220 ms), then commit once through `commit()`, so pixels and undo steps match the instant path (checked by the harness `motion.js`: 0 pixels different, same undo count). `settle()` finishes any running pour or pop before a new stroke, undo/redo, save, new page, the gallery wall or leaving. Touch ripple and stamp sparks are DOM elements removed after their animation. All timers go through `later()` and are cleared in `PP.onLeave`.
+- `prefers-reduced-motion: reduce` turns off slide, wobble, pour and pop; fills and stamps commit at once.
+- Gallery wall: My paintings and Coloring pages open a full-screen wall of framed pictures (`.p-wall`, `.p-pic`), "New painting" first; it opens even with no saved paintings.
+- Saving: a framed snapshot flies into a gold frame (`.p-hang`, `.p-hangframe`) before the celebration modal; a `flying` guard blocks a double save.
+- New sounds in `PP.sfx` (`js/core.js`): glug, boing, squeak, scratch, swoosh.

@@ -87,13 +87,13 @@ window.PP = window.PP || {};
     add: svg('0 0 32 32', '<path d="M9 4h10l6 6v18H9z" fill="none" stroke="#fff" stroke-width="3.500" stroke-linejoin="round"/><path d="M16 14v9M11.500 18.500h9" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>'),
     drop: svg('0 0 32 32', `<path d="M21 4l7 7-4 4-7-7zM16 10l8 8-12 12H4v-8z" fill="#fff" ${LINE}/><path d="M8 24l6-6" stroke="${INK}" stroke-width="2.500" stroke-linecap="round"/>`),
     frame: svg('0 0 32 32', '<rect x="3" y="3" width="26" height="26" rx="4" fill="#fff6d8" stroke="#a9690f" stroke-width="3"/><rect x="8" y="8" width="16" height="16" rx="1.500" fill="#bfe8ff"/><circle cx="13" cy="13" r="2.200" fill="#ffd95a"/><path d="M8 24l6-6 4 4 3-3 3 5z" fill="#4cc37f"/>', 'p-saveico'),
-    hollow: svg('0 0 32 32', '<circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="5"/>', 'p-shapeico')
+    hollow: svg('0 0 32 32', '<circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="5"/>', 'p-shapeico p-hollowico')
   };
 
   /* An SVG polygon of a shape in the current color (the points come from the same engine the page uses). */
   const shapeIcon = id => {
     const pts = E.shapePath(id, 4, 4, 36, 36).map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-    return svg('0 0 40 40', `<polygon points="${pts}" fill="currentColor" stroke="${INK}" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>`, 'p-shapeico');
+    return svg('0 0 40 40', `<polygon points="${pts}" stroke-linejoin="round"/>`, 'p-shapeico p-shapepoly');
   };
 
   /* Irregular blob outlines, one per swatch so the paint blobs do not look stamped from one mold. */
@@ -158,8 +158,8 @@ window.PP = window.PP || {};
   const quadAt = (a, c, b, t) => [(1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]];
 
   /* Draw one stroke segment from -> to with line width w on g (kind and color come from stroke s).
-     ctrl, when given, bends the segment into a quadratic curve. */
-  function segment(g, s, w, from, to, ctrl) {
+     ctrl, when given, bends the segment into a quadratic curve. side (0 or 1, the mirrored twin) keeps each side's first-tap dab apart. */
+  function segment(g, s, w, from, to, ctrl, side) {
     g.save();
     g.lineCap = g.lineJoin = 'round';
     g.lineWidth = w;
@@ -173,12 +173,14 @@ window.PP = window.PP || {};
       s.rgb = s.rgb || E.rgba(s.color);
       const len = Math.hypot(to[0] - from[0], to[1] - from[1]), gap = Math.max(2, w * 0.16);
       const n = Math.max(1, Math.ceil(len / gap));
-      for (let i = s.dabbed ? 1 : 0; i <= n; i++) {
+      const sk = side ? 1 : 0;
+      s.dabbed = s.dabbed || [false, false];
+      for (let i = s.dabbed[sk] ? 1 : 0; i <= n; i++) {
         const q = ctrl ? quadAt(from, ctrl, to, i / n) : [from[0] + (to[0] - from[0]) * i / n, from[1] + (to[1] - from[1]) * i / n];
         dab(g, q[0], q[1], w * 0.7 * (0.9 + Math.random() * 0.2), s.rgb);
-        if (!s.dabbed && len < 0.5) for (let k = 0; k < 3; k++) dab(g, q[0], q[1], w * 0.7 * (0.9 + Math.random() * 0.2), s.rgb); // a tap needs a few
+        if (!s.dabbed[sk] && len < 0.5) for (let k = 0; k < 3; k++) dab(g, q[0], q[1], w * 0.7 * (0.9 + Math.random() * 0.2), s.rgb); // a tap needs a few
       }
-      s.dabbed = true;
+      s.dabbed[sk] = true;
       g.restore();
       return;
     }

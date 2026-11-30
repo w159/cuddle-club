@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 (v4: Paint Studio redesign)
+
+- `css/paint.css`, `js/paint-kit.js`, `js/paint.js`, `js/core.js`: Paint Studio redrawn as a craft table. Paper on a clipboard, hand-drawn art supplies (brush, eraser, bucket, shapes block, stamp, mirror) that take on the chosen color, glossy paint blobs on a palette, an options drawer with live brush previews, candy buttons and a gold "Hang it up" frame.
+- Painting feels richer: smoother strokes, Apple Pencil pressure, two new brushes (Neon, Watercolor), the bucket pours in, stamps pop with sparkles, a ripple where a finger lands, a paper wobble on undo and redo, new sounds (glug, boing, squeak, scratch, swoosh). Reduced-motion setting turns the animations off.
+- My paintings and Coloring pages open a gallery wall of framed pictures, "New painting" first, also when nothing is saved yet. Saving flies the painting into a gold frame before the celebration.
+- Fixed in review: paper too small on portrait phones (tray and palette now capped), landscape tool rack clipped on short screens, wobble moved the canvas box, a stray timer survived leaving, board padding hard-coded, mirrored watercolor lighter on one side, outline shapes drawn filled in the drawer.
+- Storage, saved paintings, undo history and the committed pixels are unchanged. Verified headless (jsdom + node-canvas): `npm test` ok; harness 133 of 134 (the one miss is the informational fill-speed budget in node-canvas), 0 console errors, old paintings open; `motion.js` shows the animated fill and stamp end in the same pixels and undo steps as the instant path. Not yet checked in a real browser.
+
 ## 2026-11-30 (v4: Paint Studio)
 
 - `js/paint.js`, `js/paint-engine.js`, `js/paint-store.js`, `js/paint-kit.js`, `js/paint-pages.js`, `css/paint.css`: Paint Studio rebuilt and moved out of `js/games-studio.js`. Full screen, every tool in reach on an iPad (`body.p-on` hides the tab bar and stops scrolling).
