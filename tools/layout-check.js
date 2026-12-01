@@ -393,6 +393,7 @@
     win.scrollTo(0, 0);
   }
 
+  let groupLines = [];
   function render() {
     const tb = $id('report').tBodies[0];
     tb.innerHTML = '';
@@ -403,7 +404,22 @@
         const td = tr.insertCell(); td.textContent = t; if (i === 3) td.className = 'path';
       });
     });
+    // grouped failures: one line per (kind, path) across all sizes
+    const gm = new Map();
+    failures.forEach(f => {
+      const k = f.kind + '\u0000' + f.path;
+      const g = gm.get(k) || { kind: f.kind, path: f.path, detail: f.detail, sizes: [], screens: [] };
+      if (!g.sizes.includes(f.size)) g.sizes.push(f.size);
+      (f.screens && f.screens.length ? f.screens : [f.screen]).forEach(sc => { if (!g.screens.includes(sc)) g.screens.push(sc); });
+      gm.set(k, g);
+    });
+    groupLines = Array.from(gm.values()).map(g => `${g.kind} | ${g.path} | ${g.sizes.join(' ')} | ${g.screens.slice(0, 5).join(' ')}${g.screens.length > 5 ? ` +${g.screens.length - 5}` : ''} | ${g.detail}`);
+    let pre = $id('groups');
+    if (!pre) { pre = document.createElement('pre'); pre.id = 'groups'; $id('report').parentNode.insertBefore(pre, $id('report')); }
+    pre.textContent = groupLines.join('\n');
+    if (params.get('compact') === '1') $id('report').style.display = 'none';
     const s = $id('summary');
+    s.dataset.groups = groupLines.length;
     s.dataset.failures = failures.length; s.dataset.warnings = warnings.length;
     s.textContent = failures.length ? `FAIL ${failures.length}` : 'PASS';
     s.className = failures.length ? 'fail' : 'pass';
@@ -470,7 +486,7 @@
       if (!params.get('show')) { if (frame) { frame.remove(); frame = null; } restoreStorage(); }
       render();
       $id('status').textContent = params.get('show') ? $id('status').textContent : `done: ${screens.length} screen checks`;
-      window.__layout = { done: true, failures, warnings, screens, routes: ROUTES.map(r => ({ id: r.id, src: r.src })) };
+      window.__layout = { done: true, failures, warnings, screens, groups: groupLines, routes: ROUTES.map(r => ({ id: r.id, src: r.src })) };
     }
   }
   window.__layoutRoutes = ROUTES;

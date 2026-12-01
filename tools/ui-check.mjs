@@ -46,6 +46,7 @@ async function layoutScan(type, name, base) {
     await page.goto(`${base}/tools/layout-check.html?${q}`);
     await page.waitForFunction(() => window.__layout && window.__layout.done, null, { timeout: 30 * 60 * 1000, polling: 1000 });
     const result = await page.evaluate(() => JSON.parse(JSON.stringify(window.__layout)));
+    emitGroupNotices(name, result.groups);
     return { browser: name, ...result };
   } finally { await browser.close(); }
 }
@@ -127,6 +128,32 @@ async function fillTest(type, name, base) {
 
 // ---------------------------------------------------------------- reporting
 const esc = s => String(s).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+// window.__layout.groups -> ::notice lines, <= 3500 chars of message and <= 8 notices per browser
+function emitGroupNotices(browser, lines) {
+  lines = Array.isArray(lines) ? lines.map(String) : [];
+  const MAX_CHARS = 3500, MAX_NOTICES = 8;
+  const chunks = [];
+  let i = 0;
+  while (i < lines.length && chunks.length < MAX_NOTICES) {
+    const cur = [];
+    let len = 0;
+    while (i < lines.length) {
+      let l = lines[i];
+      if (l.length > MAX_CHARS) l = l.slice(0, MAX_CHARS - 3) + '...';
+      const add = l.length + (cur.length ? 1 : 0);
+      if (cur.length && len + add > MAX_CHARS) break;
+      cur.push(l); len += add; i++;
+    }
+    chunks.push(cur);
+  }
+  if (i < lines.length) {
+    const note = `+${lines.length - i} more groups`;
+    const last = chunks[chunks.length - 1];
+    while (last.length > 1 && last.join('\n').length + 1 + note.length > MAX_CHARS) { last.pop(); i--; }
+    last.push(`+${lines.length - i} more groups`);
+  }
+  chunks.forEach((c, n) => console.log(`::notice title=layout-groups-${browser}-${n}::${esc(c.join('\n'))}`));
+}
 function groupFindings(results) {
   const groups = new Map();
   for (const r of results) for (const f of r.failures || []) {
