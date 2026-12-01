@@ -324,8 +324,10 @@
         if (h || v) { vpOut.set(e, true); add('viewport-out', 'fail', e, `outside viewport ${vw}x${vh} (${h ? 'horizontal' : ''}${h && v ? '+' : ''}${v ? 'vertical' : ''})`, [vb.l, vb.t, vb.r, vb.b], [0, 0, vw, vh]); }
       }
       // tiny-target (warning)
-      if (isInter && !inf.aria && !vb.empty && e.getAttribute('tabindex') !== '-1' && cs.display !== 'inline' && !(e.localName === 'input' && /^(hidden|file)$/.test(e.type)) && (vb.r - vb.l < 40 || vb.b - vb.t < 40)) {
-        add('tiny-target', 'warn', e, `target ${r1(vb.r - vb.l)}x${r1(vb.b - vb.t)} < 40px`, [vb.l, vb.t, vb.r, vb.b], [0, 0, 40, 40]);
+      // judged on the element's own box (not the ancestor-clipped one: a swatch scrolled half out of a list is still a full-size target),
+      // and only for real targets: an inner canvas/img-like child of a button is judged through the button itself
+      if (isInter && !inf.aria && !vb.empty && e.getAttribute('tabindex') !== '-1' && cs.display !== 'inline' && !(e.localName === 'input' && /^(hidden|file)$/.test(e.type)) && !(e.parentElement && e.parentElement.closest('button,a[href],[role="button"],summary')) && (r.width < 40 || r.height < 40)) {
+        add('tiny-target', 'warn', e, `target ${r1(r.width)}x${r1(r.height)} < 40px`, [r.left, r.top, r.right, r.bottom], [0, 0, 40, 40]);
       }
     });
     // report only the topmost offender of a nested chain

@@ -85,7 +85,7 @@ async function fillTest(type, name, base) {
     await ctx.addInitScript(() => {
       const d = new Date(), p = n => String(n).padStart(2, '0');
       if (!localStorage.getItem('cuddle-club-v2')) {
-        localStorage.setItem('cuddle-club-v2', JSON.stringify({ v: 2, settings: { sound: false, music: false, voice: false, breakMins: 0 }, daily: { last: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` } }));
+        localStorage.setItem('cuddle-club-v2', JSON.stringify({ v: 2, pets: [], settings: { sound: false, music: false, voice: false, breakMins: 0 }, daily: { last: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` } }));
       }
     });
     const page = await ctx.newPage();

@@ -167,10 +167,14 @@ body > header .header-tools #love-btn.l-new::after { top: 6px; right: 6px; }
   white-space: nowrap;
 }
 .opts { display: flex; flex-wrap: wrap; gap: 10px; }
+.opts > .opt { flex: 0 0 auto; min-height: 56px; }
 .sw { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px; }
 .sw button {
+  flex: 0 0 auto;
   width: 56px;
   height: 56px;
+  min-width: 44px;
+  min-height: 44px;
   border: 4px solid #fff;
   border-radius: 50%;
   box-shadow: 0 0 0 2px #e6cfe9, 0 5px 8px #7a4b9026;

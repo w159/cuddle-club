@@ -50,7 +50,7 @@ body.p-on .g-hub-line::before {
   --cur: #f0445a;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
-.p-studio .p-top { grid-column: 1; grid-row: 1; }
+.p-studio .p-top { grid-column: 1; grid-row: 1; position: relative; z-index: 4; } /* above the board: a tall board can never cover undo / redo */
 .p-stage { grid-column: 1; grid-row: 2; }
 .p-tray { grid-column: 1; grid-row: 3; }
 .p-tools { grid-column: 1; grid-row: 4; }
@@ -140,7 +140,7 @@ body.p-on .g-hub-line::before {
 }
 
 /* ---------- the page: paper on a clipboard ---------- */
-.p-stage { display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; }
+.p-stage { display: flex; align-items: safe center; justify-content: center; min-height: 0; min-width: 0; }
 /* the board is 30px / 12px of frame: layout() in js/paint.js reads its computed padding */
 .p-board {
   position: relative; flex: 0 0 auto; padding: 30px 12px 12px; border-radius: 20px;
