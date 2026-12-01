@@ -56,37 +56,8 @@ body.p-on .g-hub-line::before {
 .p-tools { grid-column: 1; grid-row: 4; }
 .p-colors { grid-column: 1; grid-row: 5; }
 
-/* landscape: the rack of supplies on the left, the paint palette on the right */
-@media (orientation: landscape) {
-  .p-studio { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; }
-  .p-tools { grid-column: 1; grid-row: 1 / 4; align-self: center; flex-direction: column; flex-wrap: nowrap; padding: 10px 22px 10px 8px; }
-  .p-studio .p-top { grid-column: 2; grid-row: 1; }
-  .p-stage { grid-column: 2; grid-row: 2; }
-  .p-tray { grid-column: 2; grid-row: 3; }
-  .p-colors { grid-column: 3; grid-row: 1 / 4; grid-template-columns: repeat(2, 52px); align-content: start; min-height: 0; }
-}
-/* short landscape screens (phones): two columns so the rack and palette still fit */
-@media (orientation: landscape) and (max-height: 560px) {
-  .p-tools { display: grid; grid-template-columns: repeat(2, 62px); }
-  .p-colors { grid-template-columns: repeat(3, 52px); }
-  .p-studio .p-tool, .p-studio .p-mirror { width: 62px; min-width: 62px; height: 76px; }
-  .p-tool svg, .p-mirror svg { height: 52px; }
-}
-
-/* portrait phones: cap the drawer and palette so the paper keeps its room */
-@media (orientation: portrait) {
-  .p-tray { max-height: 142px; overflow-y: auto; overscroll-behavior: contain; }
-  .p-colors { max-height: 130px; overflow-y: auto; }
-}
-@media (orientation: portrait) and (max-height: 760px) {
-  .p-tools { padding-top: 14px; }
-  .p-studio .p-tool, .p-studio .p-mirror { height: 78px; }
-  .p-tool svg, .p-mirror svg { height: 52px; }
-  .p-studio .p-tool[aria-pressed=true], .p-studio .p-mirror[aria-pressed=true] { transform: translateY(-12px) scale(1.07); }
-  .p-colors { grid-template-columns: repeat(auto-fill, 52px); grid-auto-rows: 48px; padding: 8px 12px 16px; }
-  .p-studio .p-color { height: 48px; }
-  .p-color::before { inset: 4px 7px; }
-}
+/* the landscape / portrait / phone placements of the rack, tray and palette live in "studio placement" below the palette rules,
+   so they win over the base rules (same specificity, later in the file) */
 
 /* ---------- rows of controls ---------- */
 .p-studio .p-top, .p-tray { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
@@ -148,7 +119,7 @@ body.p-on .g-hub-line::before {
   background: repeating-linear-gradient(92deg, rgba(120, 70, 20, .06) 0 5px, rgba(255, 255, 255, .06) 5px 11px), linear-gradient(#ffe8c4, #f6cf98);
   box-shadow: inset 0 -9px 0 rgba(170, 105, 40, .32), 0 6px 16px rgba(120, 70, 20, .2);
 }
-@media (orientation: landscape) { .p-tools { box-shadow: inset -9px 0 0 rgba(170, 105, 40, .32), 0 6px 16px rgba(120, 70, 20, .2); align-items: center; gap: 2px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; } }
+@media (orientation: landscape) { .p-tools { box-shadow: inset -9px 0 0 rgba(170, 105, 40, .32), 0 6px 16px rgba(120, 70, 20, .2); align-items: center; gap: 2px; } }
 @media (min-width: 480px) and (orientation: portrait) { .p-tools { gap: 10px; } }
 @media (min-width: 480px) and (orientation: landscape) { .p-tools { gap: 3px; } }
 @media (min-width: 480px) and (orientation: landscape) and (min-height: 700px) { .p-tools { gap: 10px; } }
@@ -252,14 +223,12 @@ body.p-on .g-hub-line::before {
 /* ---------- the paint palette ---------- */
 .p-colors {
   position: relative; display: grid; grid-template-columns: repeat(auto-fill, 52px); grid-auto-rows: 52px; justify-content: center; align-content: start; gap: 0;
-  max-height: 200px; padding: 14px 16px 24px; overflow-y: auto; overscroll-behavior: contain;
+  padding: 14px 16px 24px;
   border-radius: 46px 38px 52px 34px / 40px 44px 36px 48px; border: 4px solid #d9a45f;
   background: radial-gradient(circle at 28% 18%, #fff0cf, #f6d59f 70%);
   box-shadow: 0 6px 0 #c58a46, 0 12px 20px rgba(90, 50, 20, .25), inset 0 0 12px rgba(160, 100, 40, .25);
 }
-@media (orientation: portrait) { .p-colors { max-height: 130px; } }
-@media (orientation: landscape) { .p-colors { max-height: none; padding: 18px 14px 30px; } }
-.p-hole { position: absolute; right: 22px; bottom: 6px; width: 20px; height: 20px; border-radius: 50%; background: #c58a46; box-shadow: inset 0 3px 4px rgba(90, 50, 10, .55), 0 1px 0 rgba(255, 255, 255, .6); }
+.p-hole { position: absolute; pointer-events: none; right: 22px; bottom: 6px; width: 20px; height: 20px; border-radius: 50%; background: #c58a46; box-shadow: inset 0 3px 4px rgba(90, 50, 10, .55), 0 1px 0 rgba(255, 255, 255, .6); }
 /* each color is a glossy blob of paint; --c is its color and --br its own wobbly outline */
 .p-studio .p-color {
   position: relative; width: 52px; height: 52px; padding: 0; border-radius: 50%; color: #fff; font-size: 30px; font-weight: 800;
@@ -286,15 +255,66 @@ body.p-on .g-hub-line::before {
 .p-studio .p-picker[aria-pressed=true] svg { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink), 0 5px 6px rgba(60, 30, 10, .3); }
 .p-colorin { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
 
+/* ---------- studio placement: rack, drawer and palette per orientation (no scrollbars, every control visible) ---------- */
+/* portrait: top / paper / drawer / rack / palette. The palette is 9 x 2 swatches (6 x 3 on phones), the rack never wraps */
+.p-colors { grid-template-columns: repeat(9, 52px); grid-auto-rows: 52px; padding: 12px 14px 20px; }
+.p-studio .p-tool, .p-studio .p-mirror { flex: 0 1 62px; min-width: 0; }
+@media (orientation: portrait) and (max-height: 760px) {
+  .p-tools { padding-top: 14px; }
+  .p-studio .p-tool, .p-studio .p-mirror { height: 78px; }
+  .p-tool svg, .p-mirror svg { height: 52px; }
+  .p-studio .p-tool[aria-pressed=true], .p-studio .p-mirror[aria-pressed=true] { transform: translateY(-12px) scale(1.07); }
+}
+/* landscape: the rack of supplies on the left, the paint palette on the right; swatch rows shrink with the screen height */
+@media (orientation: landscape) {
+  .p-studio { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .p-studio .p-top { grid-column: 2; grid-row: 1; }
+  .p-stage { grid-column: 2; grid-row: 2; }
+  .p-tray { grid-column: 2; grid-row: 3; }
+  .p-tools { grid-column: 1; grid-row: 1 / 4; align-self: center; flex-direction: column; flex-wrap: nowrap; padding: 10px 26px 10px 8px; }
+  .p-studio .p-tool, .p-studio .p-mirror { flex: 0 0 auto; min-width: 66px; }
+  .p-colors {
+    --rows: 9; grid-column: 3; grid-row: 1 / 4; align-self: stretch; min-height: 0; padding: 14px 12px 24px;
+    grid-template-columns: repeat(2, 52px); grid-template-rows: repeat(var(--rows), minmax(0, 52px)); grid-auto-rows: minmax(0, 52px); align-content: center;
+  }
+  .p-studio .p-color, .p-studio .p-picker { height: 100%; max-height: 52px; }
+}
+/* short landscape screens (phones): two columns of supplies and three of colors so both still fit */
+@media (orientation: landscape) and (max-height: 560px) {
+  .p-tools { display: grid; grid-template-columns: repeat(2, 62px); padding-right: 22px; }
+  .p-colors { --rows: 6; grid-template-columns: repeat(3, 52px); }
+  .p-studio .p-tool, .p-studio .p-mirror { width: 62px; min-width: 62px; height: 76px; }
+  .p-tool svg, .p-mirror svg { height: 52px; }
+}
+/* phones in portrait: six swatches per row, a one-row drawer that slides sideways (fade edges), a compact rack */
+@media (orientation: portrait) and (max-width: 480px) {
+  .p-colors { grid-template-columns: repeat(6, 52px); grid-auto-rows: 44px; padding: 10px 8px 16px; }
+  .p-studio .p-color, .p-studio .p-picker { height: 44px; }
+  .p-color::before { inset: 3px 7px; }
+  .p-tools { padding: 16px 6px 8px; gap: 2px; }
+  .p-studio .p-tool, .p-studio .p-mirror { height: 82px; }
+  .p-tool svg, .p-mirror svg { height: 50px; max-width: 100%; }
+  .p-lab { font-size: 12px; }
+  .p-tray {
+    flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 5px 14px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  }
+  .p-tray > * { scroll-snap-align: center; }
+  .p-studio .p-size { min-height: 70px; }
+  .p-pour { flex-wrap: nowrap; }
+  .p-pour .p-note { max-width: 220px; font-size: 15px; padding: 4px 8px; }
+  .p-pourico { width: 70px; height: 54px; }
+}
+
 /* ---------- gallery wall and coloring-page wall ---------- */
 .p-wall {
-  position: fixed; inset: 0; z-index: 40; padding: max(14px, env(safe-area-inset-top)) 14px 24px; overflow-y: auto; overscroll-behavior: contain;
+  position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)); overflow: hidden;
   background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .22) 0 24px, rgba(255, 255, 255, 0) 24px 48px), linear-gradient(#fdebd4, #f6cfb4);
   animation: p-wallin .3s ease-out;
 }
 .p-wall-pages { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .2) 0 24px, rgba(255, 255, 255, 0) 24px 48px), linear-gradient(#e3f2ff, #cfe6fb); }
 @keyframes p-wallin { from { opacity: 0; transform: scale(1.03); } }
-.p-wallbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 920px; margin: 0 auto; }
+.p-wallbar { flex: 0 0 auto; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 920px; margin: 0 auto; }
 .p-wallbar h2 { margin: 0; padding: 8px 20px; border-radius: 16px; background: #fffbe9; color: var(--ink); font-size: clamp(20px, 5vw, 30px); box-shadow: 0 4px 0 #e9d2a6, 0 8px 14px rgba(90, 50, 20, .15); }
 .p-wallclose {
   flex: 0 0 auto; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; touch-action: manipulation;
@@ -302,7 +322,8 @@ body.p-on .g-hub-line::before {
 }
 .p-wallclose:active { translate: 0 4px; box-shadow: 0 1px 0 #b82a52; scale: 1; }
 .p-wallclose svg { display: block; width: 30px; height: 30px; margin: auto; }
-.p-wallgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 26px 20px; max-width: 920px; margin: 22px auto 10px; padding: 8px; }
+.p-wallgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 26px 20px; width: 100%; max-width: 920px; margin: 14px auto 0; padding: 18px 8px 14px; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent); }
 .p-pic, .p-sheet {
   position: relative; display: flex; flex-direction: column; align-items: stretch; min-height: 52px; padding: 0; border: 0; font-family: inherit; color: var(--ink);
   cursor: pointer; touch-action: manipulation; transform: rotate(var(--tilt, 0deg)); transition: transform .18s;

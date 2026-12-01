@@ -53,9 +53,9 @@
 @keyframes f-toot { from { transform: scale(.2); } to { transform: translate(-70px, -50px) scale(1.3); opacity: 0; } }
 
 /* ---------- photo booth ---------- */
-.f-title { margin: 8px 0 14px; color: var(--pink-deep); text-shadow: 2px 2px 0 #fff; }
-.f-photo { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; justify-content: center; }
-.f-viewer { position: relative; flex: 1 1 320px; max-width: min(520px, 62vh); overflow: hidden; border-radius: 24px; box-shadow: var(--shadow); }
+.f-title { margin: 4px 0 8px; color: var(--pink-deep); text-shadow: 2px 2px 0 #fff; }
+.f-photo { --f-avail: var(--fit-h, calc(100dvh - 90px - var(--nav-h) - env(safe-area-inset-bottom))); display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-start; justify-content: center; }
+.f-viewer { position: relative; flex: 1 1 320px; max-width: min(520px, calc(var(--f-avail) - 56px)); overflow: hidden; border-radius: 24px; box-shadow: var(--shadow); }
 .f-viewer canvas { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: pointer; }
 .f-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 180px; font-weight: bold; color: #fff; text-shadow: 0 6px 0 var(--pink-deep), 0 0 30px #0008; pointer-events: none; }
 .f-count.f-tick { animation: f-popin .5s; }
@@ -63,13 +63,15 @@
 .f-flash.f-go { animation: f-flash .8s ease-out; }
 @keyframes f-flash { 0%, 20% { opacity: 1; } 100% { opacity: 0; } }
 .f-panel { flex: 1 1 280px; min-width: 0; }
-.f-panel h3 { margin: 6px 0 8px; }
-.f-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.f-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 60px; min-height: 60px; padding: 4px 6px; font-size: 30px; line-height: 1.15; background: #fff; border: 3px solid #fff; border-radius: 20px; box-shadow: 0 4px 0 var(--edge); }
+.f-panel h3 { margin: 4px 0 6px; font-size: 20px; line-height: 1.2; }
+.f-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.f-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 54px; min-height: 54px; padding: 2px 6px; font-size: 28px; line-height: 1.15; background: #fff; border: 3px solid #fff; border-radius: 20px; box-shadow: 0 4px 0 var(--edge); }
 .f-pick small { font-size: 13px; font-weight: bold; }
 .f-pick.on { background: var(--soft); border-color: var(--pink); }
-.f-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
-.f-row .big { min-height: 68px; }
+.f-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.f-row .big { min-height: 60px; }
+/* phones: the photo shrinks with the screen height so the stickers and buttons stay above the nav */
+@media (max-width: 560px) { .f-viewer { max-width: min(520px, 34dvh); } }
 
 /* ---------- helper jobs ---------- */
 .f-jobs { margin-bottom: 18px; padding: 8px 16px 16px; background: linear-gradient(135deg, #fff, #fff3d6); border-radius: 28px; box-shadow: inset 0 0 0 4px #fff, 0 5px 0 #f0d9a0; }

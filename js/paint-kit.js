@@ -131,7 +131,7 @@ window.PP = window.PP || {};
       <canvas class="p-overlay" width="${SIDE}" height="${SIDE}" aria-hidden="true"></canvas>
       <div class="p-fx" aria-hidden="true"></div>
     </div></div></div>
-    <div class="p-tray" role="toolbar" aria-label="Tool choices"></div>
+    <div class="p-tray" role="toolbar" aria-label="Tool choices" data-scroll-ok></div>
     <div class="p-colors" role="toolbar" aria-label="Colors"><span class="p-hole" aria-hidden="true"></span>${swatches}
       ${btn('p-color p-custom', `data-custom="1" style="--c:#ffffff;--br:${BLOBS[3]}"`, 'Make my own color', '<b class="p-plus" aria-hidden="true">+</b>')}
       ${btn('p-picker', '', 'Pick a color from the painting', ICON.drop)}

@@ -416,7 +416,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       wallEl.setAttribute('aria-label', title);
       wallEl.innerHTML = `<div class="p-wallbar"><h2>${title}</h2>` +
         `<button type="button" class="p-wallclose" aria-label="Close"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7l18 18M25 7L7 25" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></button></div>` +
-        `<div class="p-wallgrid">${items}</div>`;
+        `<div class="p-wallgrid" data-scroll-ok>${items}</div>`;
       studio.appendChild(wallEl);
       PP.$('.p-wallclose', wallEl).onclick = () => { PP.sfx.pop(); closeWall(); };
       PP.sfx.swoosh();

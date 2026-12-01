@@ -199,10 +199,13 @@ async function main() {
   fs.writeFileSync(path.join(ROOT, 'ui-check-report.json'), JSON.stringify(report, null, 2));
 
   // GitHub annotations (harmless noise outside Actions)
+  // fill-test lines come first: GitHub keeps only 10 errors per step and the layout groups could use them all up
+  fills.filter(f => !f.ok).forEach(f => console.log(`::error title=fill-test::${esc(`${f.browser}: ` + f.checks.filter(c => !c.ok).map(c => `${c.label} (${c.detail})`).join('; '))}`));
+  // all fill tests passed: one notice naming each browser and each check
+  if (fills.length && fills.every(f => f.ok)) console.log(`::notice title=fill-test::${esc('PASS ' + fills.map(f => `${f.browser} [${f.checks.map(c => c.label).join('; ')}]`).join(' | '))}`);
   const groups = groupFindings(layout);
   groups.slice(0, 10).forEach(g => console.log(`::error title=layout::${esc(`${g.kind} ${g.path} - ${g.detail} [${g.sizes.size} sizes: ${[...g.sizes].slice(0, 4).join(' ')}; ${[...g.browsers].join('+')}; screens: ${[...g.screens].slice(0, 3).join(' ')}]`)}`));
   if (groups.length > 10) console.log(`::error title=layout::${esc(`...and ${groups.length - 10} more layout problem groups, see layout-report notice`)}`);
-  fills.filter(f => !f.ok).forEach(f => console.log(`::error title=fill-test::${esc(`${f.browser}: ` + f.checks.filter(c => !c.ok).map(c => `${c.label} (${c.detail})`).join('; '))}`));
   let compact = JSON.stringify({ layout: layout.map(r => ({ b: r.browser, f: r.failures, w: r.warnings })), fill: fills });
   if (compact.length > 60000) compact = compact.slice(0, 60000) + '...TRUNCATED';
   console.log(`::notice title=layout-report::${esc(compact)}`);

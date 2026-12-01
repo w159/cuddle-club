@@ -334,9 +334,11 @@
     const dialogs = Array.from(doc.querySelectorAll('.modal'));
     const scopeEl = ctx.scope ? doc.querySelector(ctx.scope) : (dialogs.length ? dialogs[dialogs.length - 1] : (doc.querySelector('.p-wall') || null));
     const cands = Array.from((scopeEl || doc.body).querySelectorAll(INTERACTIVE)).filter(e => info.get(e) && !info.get(e).skip);
-    const seen = new Set();
+    // an element is reported only when it is covered at EVERY tested scroll position where its centre is on screen
+    // (so it can never be tapped); one clear position means the page can scroll it out from under the cover
     const maxY = Math.max(0, de.scrollHeight - vh), ys = [0];
     if (!scopeEl) for (let y = Math.round(vh * 0.8); y < maxY + vh * 0.8 && ys.length < 8; y += Math.round(vh * 0.8)) ys.push(Math.min(y, maxY));
+    const coverState = new Map(); // element -> { clear: true when tappable somewhere, first: first cover info }
     ys.forEach(y => {
       win.scrollTo(0, y);
       cands.forEach(e => {
@@ -348,15 +350,22 @@
         if (vb.empty) return;
         const cx = (vb.l + vb.r) / 2, cy = (vb.t + vb.b) / 2;
         if (cx < 0 || cy < 0 || cx >= vw || cy >= vh) return;
+        let st = coverState.get(e);
+        if (!st) { st = { clear: false, first: null }; coverState.set(e, st); }
         const hit = doc.elementFromPoint(cx, cy);
-        if (!hit || hit === e || e.contains(hit) || hit.contains(e)) return;
-        if (e.labels && Array.from(e.labels).some(l => l === hit || l.contains(hit))) return;
-        const key = pathOf(e);
-        if (seen.has(key)) return;
-        seen.add(key);
-        add('covered', 'fail', e, `centre (${Math.round(cx)},${Math.round(cy)}) at scrollY ${Math.round(win.scrollY)} is covered by ${pathOf(hit)}`, [vb.l, vb.t, vb.r, vb.b], null);
-        final.push(out[out.length - 1]);
+        if (!hit || hit === e || e.contains(hit) || hit.contains(e) || (e.labels && Array.from(e.labels).some(l => l === hit || l.contains(hit)))) { st.clear = true; return; }
+        if (!st.first) st.first = { vb, cx, cy, hit, y: Math.round(win.scrollY) };
       });
+    });
+    const seen = new Set();
+    coverState.forEach((st, e) => {
+      if (st.clear || !st.first) return;
+      const key = pathOf(e);
+      if (seen.has(key)) return;
+      seen.add(key);
+      const f = st.first, vb = f.vb;
+      add('covered', 'fail', e, `centre (${Math.round(f.cx)},${Math.round(f.cy)}) at scrollY ${f.y} is covered by ${pathOf(f.hit)}`, [vb.l, vb.t, vb.r, vb.b], null);
+      final.push(out[out.length - 1]);
     });
     win.scrollTo(0, 0);
     return final;

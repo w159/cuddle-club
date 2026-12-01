@@ -37,13 +37,15 @@
 .l-room {
   position: relative;
   overflow: hidden;
-  padding: 6px 12px 12px;
+  padding: 6px 12px 28px; /* room under the pet for the big heart that hangs below it and pulses */
   text-align: center;
   background: radial-gradient(circle at 50% 65%, #fff 0, #ffe3f0 55%, #ffcbe2 100%);
   border-radius: 34px;
   box-shadow: inset 0 -14px 0 #ffbcd9, 0 8px 24px #b98fd033;
 }
 .l-room h2 { position: relative; color: var(--pink-deep); }
+/* the floating hearts rise from below the room: their own box clips them so they never add to the room's scroll height */
+.l-floaters { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .l-floaters i {
   position: absolute;
   bottom: -40px;
@@ -245,6 +247,19 @@
 @media (max-width: 560px) {
   .l-choices { grid-template-columns: 1fr; }
   .l-choice { flex-direction: row; justify-content: flex-start; gap: 18px; min-height: 92px; padding: 10px 22px; }
+  /* the call-and-response game fits between header and nav: shorter speech bubble and pet, answers side by side */
+  .l-speech { min-height: clamp(150px, 20dvh, 230px); }
+  .l-speech div { padding-bottom: 28px; }
+  .l-speech b { font-size: clamp(24px, 7vw, 32px); }
+  .l-gamepet { padding-top: 30px; }
+  .l-petart { width: min(200px, 46%, 15dvh); }
+  .l-twos { min-height: 28px; font-size: 22px; }
+  .l-answers { flex-wrap: nowrap; gap: 8px; min-height: 0; }
+  .l-answer { flex: 1 1 0; min-width: 0; max-width: none; min-height: 100px; padding: 6px; border-width: 4px; border-radius: 26px; }
+  .l-answer span { font-size: 36px; }
+  .l-answer b { font-size: 16px; line-height: 1.15; overflow-wrap: anywhere; }
+  .l-game .l-row { gap: 8px; margin-top: 8px; }
+  .l-game .l-row .opt { min-width: 0; padding-left: 10px; padding-right: 10px; }
 }
 
 /* ---------- iPad held sideways: keep the big buttons on screen ---------- */
