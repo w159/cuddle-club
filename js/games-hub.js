@@ -38,16 +38,27 @@ PP.SCREENS = PP.SCREENS || {};
 
   PP.SCREENS.games = app => {
     const pet = curPet();
-    app.innerHTML = `<div class="g-hub-top"><div class="g-hub-pet bounce">${PP.petSVG(pet, 'joy')}</div>
-      <div class="bubble" id="say"></div></div><div class="g-hub-grid"></div>`;
-    const grid = PP.$('.g-hub-grid', app);
+    app.innerHTML = `<div class="g-hub-top"><button type="button" class="g-hub-pet" aria-label="Tap ${PP.esc(pet.name)}">
+      <span class="g-hub-shadow" aria-hidden="true"></span><span class="g-hub-petart">${PP.petSVG(pet, 'joy')}</span></button>
+      <div class="bubble" id="say" aria-live="polite"></div></div><div class="g-hub-grid"></div>`;
+    const grid = PP.$('.g-hub-grid', app), pBtn = PP.$('.g-hub-pet', app), pArt = PP.$('.g-hub-petart', app);
+    const LINES = ['Hee hee! That tickles!', 'Yay! Let us play!', 'I love games with you!', 'Pick one! Pick one!'];
+    pBtn.onclick = () => {
+      restart(pArt, 'g-hub-hop');
+      PP.sfx.voice(pet.species);
+      pArt.innerHTML = PP.petSVG(pet, 'joy');
+      PP.say(PP.pick(LINES));
+    };
     PP.GAMES.forEach(g => {
       const card = node('button', 'g-hub-card');
       card.type = 'button';
-      card.style.background = g.color;
+      card.style.setProperty('--c', g.color);
       const lv = g.skill ? PP.difficulty(g.skill) : 0;
-      card.innerHTML = `<span class="g-hub-emoji">${g.emoji}</span><b>${PP.esc(g.name)}</b><small>${PP.esc(g.learn)}</small>` +
-        (lv ? `<span class="g-hub-stars" aria-label="Level ${lv} of 5">${'&#9733;'.repeat(lv)}<i>${'&#9733;'.repeat(5 - lv)}</i></span>` : '');
+      let stars = '';
+      for (let i = 1; i <= 5; i++) stars += `<svg class="g-hub-star${i <= lv ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2 6.2 20.4l1.2-6.5L2.6 9.4l6.5-.8z"/></svg>`;
+      card.innerHTML = `${lv ? '' : '<span class="g-hub-ribbon" aria-hidden="true">Play!</span>'}` +
+        `<span class="g-hub-badge" aria-hidden="true"><span class="g-hub-emoji">${g.emoji}</span></span><b>${PP.esc(g.name)}</b>` +
+        `<small>${PP.esc(g.learn)}</small><span class="g-hub-stars"${lv ? ` role="img" aria-label="Level ${lv} of 5"` : ' aria-hidden="true"'}>${stars}</span>`;
       card.onclick = () => { PP.sfx.pop(); PP.go('game', g.id); };
       grid.appendChild(card);
     });

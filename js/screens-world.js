@@ -105,14 +105,17 @@ window.PP = window.PP || {};
     });
 
     const bugs = PP.$$('[data-bug]', app);
-    const wander = () => bugs.forEach(b => { b.style.left = PP.rand(2, 80) + '%'; b.style.top = PP.rand(4, 52) + '%'; });
+    // each bug flies in its own third of the sky, so two never sit on top of each other
+    const BAND = [[2, 12], [35, 45], [68, 78]];
+    const flyTo = b => { const [lo, hi] = BAND[Number(b.dataset.bug)] || BAND[0]; b.style.left = PP.rand(lo, hi) + '%'; b.style.top = PP.rand(4, 52) + '%'; };
+    const wander = () => bugs.forEach(flyTo);
     bugs.forEach(b => b.onclick = () => {
       const now = Date.now(), sky = PP.$('#s-sky', app);
       PP.fx(sky, b.offsetLeft + 28, b.offsetTop + 28, '✨');
       if (now - lastBug >= BUG_GAP) {
         lastBug = now; PP.say(b.dataset.bug === '1' ? 'A ladybug says hello!' : 'A butterfly kiss!'); PP.reward(1, ...centerOf(b));
       } else PP.sfx.pop();
-      b.style.left = PP.rand(2, 80) + '%'; b.style.top = PP.rand(4, 52) + '%';
+      flyTo(b);
     });
 
     S.garden.forEach((_, i) => paint(i));

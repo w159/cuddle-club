@@ -104,9 +104,19 @@ function load() {
   save();
 }
 
+// Short form for the header pill so a big heart count never widens the page: 999, 1.2k, 100k, 1.5m.
+function shortCount(n) {
+  if (n < 1000) return String(n);
+  const [div, unit] = n < 1e6 ? [1e3, 'k'] : [1e6, 'm'];
+  const v = Math.floor(n / div * 10) / 10;
+  return (v >= 100 ? Math.floor(v) : v) + unit;
+}
 function paintHearts() {
   const el = PP.$('#hearts-n');
-  if (el && PP.S) el.textContent = PP.S.hearts;
+  if (!el || !PP.S) return;
+  el.textContent = shortCount(PP.S.hearts);
+  const pill = PP.$('#hearts');
+  if (pill) pill.title = 'Hearts: ' + PP.S.hearts;
 }
 // Returns true when the save reached localStorage, so callers can undo a change that did not fit.
 function save() {
@@ -263,7 +273,9 @@ PP.modal = ({ html = '', buttons = [], dismissable = true } = {}) => {
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
   box.setAttribute('tabindex', '-1');
-  box.innerHTML = html;
+  const body = add(box, 'div', 'modal-body');
+  body.setAttribute('data-scroll-ok', '');
+  body.innerHTML = html;
   let open = true;
   const close = () => {
     if (!open) return;

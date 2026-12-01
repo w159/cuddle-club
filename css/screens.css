@@ -25,13 +25,13 @@
 
 /* fridge */
 .s-fridge { margin-top: 24px; background: linear-gradient(135deg, #fff, #e3f4ff); border-radius: 28px; padding: 8px 16px 18px; box-shadow: inset 0 0 0 4px #fff, 0 5px 0 #c4def0; }
-.s-fridge-row { display: flex; gap: 14px; overflow-x: auto; padding: 8px 4px; }
-.s-paint { position: relative; flex: 0 0 auto; width: 132px; min-height: 108px; background: #fff; border: 0; border-radius: 12px; padding: 7px; box-shadow: 0 4px 10px #8aa6c055; transform: rotate(-3deg); transition: transform .2s; }
+.s-fridge-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px 14px; padding: 12px 8px; }
+.s-paint { position: relative; min-width: 0; width: auto; min-height: 108px; background: #fff; border: 0; border-radius: 12px; padding: 7px; box-shadow: 0 4px 10px #8aa6c055; transform: rotate(-3deg); transition: transform .2s; }
 .s-paint:nth-child(even) { transform: rotate(3deg); }
 .s-paint:hover { transform: scale(1.07); }
 .s-paint::before { content: ""; position: absolute; top: -7px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: #ff8fc8; box-shadow: inset -3px -3px 0 #00000022; }
 .s-paint img { width: 100%; display: block; border-radius: 6px; }
-.s-paint-empty { width: 190px; font-size: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.s-paint-empty { grid-column: 1 / -1; width: auto; font-size: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .s-paint-empty span { font-size: 15px; }
 .s-bigpaint { max-width: 100%; max-height: 55vh; border-radius: 16px; }
 
@@ -169,10 +169,27 @@
 @keyframes s-pour { 0% { transform: translate(-50%, -20px); opacity: 0; } 25%, 80% { transform: translate(-50%, 0) rotate(-18deg); opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 0); } }
 @keyframes s-rain { to { transform: translateY(16px); opacity: .2; } }
 
+/* tablet and desktop: stage + panel fit between header and nav; only the panel may scroll, with soft edge shadows */
+@media (min-width: 701px) {
+  .s-split { --split-h: calc(100dvh - 84px - var(--nav-h) - env(safe-area-inset-bottom) - 8px); height: var(--split-h); grid-template-rows: minmax(0, 1fr); align-items: center; }
+  .s-split > .stage { width: min(100%, var(--split-h)); justify-self: center; }
+  .s-split > .s-panel {
+    align-self: stretch;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background:
+      linear-gradient(#fff 30%, #fff0) 0 0 / 100% 28px no-repeat local,
+      linear-gradient(#fff0, #fff 70%) 0 100% / 100% 28px no-repeat local,
+      linear-gradient(#e4c2dc, #e4c2dc00) 0 0 / 100% 10px no-repeat scroll,
+      linear-gradient(#e4c2dc00, #e4c2dc) 0 100% / 100% 10px no-repeat scroll,
+      #fffd;
+  }
+  #app:has(> .s-split) { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); }
+}
 @media (max-width: 700px) {
   .s-split { grid-template-columns: minmax(0, 1fr); }
-  /* keep the pet in sight while picking looks and clothes */
-  .s-split > .s-preview { position: sticky; top: 4px; z-index: 5; width: min(100%, 38vh); margin: 0 auto; }
+  /* the pet preview sits in normal flow above the panel, so it never covers the buttons */
+  .s-split > .s-preview { width: min(100%, 38vh); margin: 0 auto; }
   .s-split > .s-room { width: min(100%, 56vh); margin: 0 auto; }
   .s-plots { gap: 8px; }
   .s-soil { padding: 10px; }

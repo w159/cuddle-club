@@ -84,7 +84,7 @@ window.PP = window.PP || {};
     const p = PP.S.pets.find(x => x.id === id) || PP.cur(), sp = species(p);
     PP.S.cur = p.id; PP.save();
     const plain = () => p.pattern === 'solid' || p.pattern === 'tuxedo';
-    app.innerHTML = `<div class="s-split">${stage(p, 'happy')}<div class="s-panel">
+    app.innerHTML = `<div class="s-split">${stage(p, 'happy')}<div class="s-panel" data-scroll-ok>
       <h3>📛 Name</h3><input id="s-nm" maxlength="14" autocomplete="off" value="${PP.esc(p.name)}" aria-label="Pet name">
       <h3>🎂 Age</h3><div class="opts">${opt('age', 'baby', '🍼 ' + PP.esc(sp.baby), p.age === 'baby')}${opt('age', 'grown', sp.emoji + ' ' + PP.esc(sp.name), p.age === 'grown')}</div>
       <h3>🎨 Fur color</h3>${swatches('fur', PP.FUR, p.fur)}
@@ -124,7 +124,7 @@ window.PP = window.PP || {};
   PP.SCREENS.dress = app => {
     if (needPet(app)) return;
     const p = PP.cur(), later = timers();
-    app.innerHTML = `<div class="s-split">${stage(p)}<div class="s-panel">
+    app.innerHTML = `<div class="s-split">${stage(p)}<div class="s-panel" data-scroll-ok>
       <div class="opts s-tabs">${SLOTS.map(([k, e, l]) => `<button class="opt" data-tab="${k}">${e} ${l}</button>`).join('')}</div>
       <div class="s-items" id="s-items"></div><h3>🌈 Outfit color</h3>${swatches('outfit', PP.OUTFIT, p.outfit)}
       <button class="big" id="s-rd">✨ Surprise outfit</button></div></div>`;
@@ -176,7 +176,7 @@ window.PP = window.PP || {};
     app.innerHTML = `<div class="s-split"><div class="stage s-room" id="s-st">${roomHTML()}
         <div class="s-night" aria-hidden="true"><span>🌙</span><i>✦</i><i>✧</i><i>✦</i></div>
         <div class="bubble" id="say"></div><div class="s-petpos"><div class="s-pet" id="s-pet">${svg(p)}</div></div><div class="s-foam" id="s-foam"></div></div>
-      <div class="s-panel"><div class="s-who"><h2>${sp.emoji} ${PP.esc(p.name)}</h2><span class="s-level" id="s-level"></span></div>
+      <div class="s-panel" data-scroll-ok><div class="s-who"><h2>${sp.emoji} ${PP.esc(p.name)}</h2><span class="s-level" id="s-level"></span></div>
         <div class="s-bar s-lovebar"><i id="s-love"></i></div>
         <div class="s-meters">${STATS.map(([k, e, l]) => `<div class="s-meter"><span>${e} ${l}</span><div class="s-bar"><i id="s-m-${k}"></i></div></div>`).join('')}</div>
         <div class="s-acts">${ACTS.map(([k, e, l]) => `<button class="s-act" data-a="${k}"><b>${e}</b><span>${l}</span></button>`).join('')}</div>

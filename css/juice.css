@@ -1,0 +1,24 @@
+/* Juice: pressed state, squash and particles. Loaded after base.css. */
+
+.juice-layer { position: fixed; inset: 0; z-index: 9999; pointer-events: none; overflow: hidden; }
+.juice-p { position: absolute; line-height: 1; text-shadow: 0 1px 0 rgba(255, 255, 255, .7); pointer-events: none;
+  will-change: transform, opacity; animation: juice-fly .85s cubic-bezier(.2, .8, .3, 1) forwards; }
+@keyframes juice-fly {
+  0% { transform: translate(-50%, -50%) scale(.3) rotate(0); opacity: 1; }
+  25% { transform: translate(calc(-50% + var(--dx) * .6), calc(-50% + var(--dy) * .6)) scale(1.15) rotate(calc(var(--rot) * .5)); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 18px)) scale(.6) rotate(var(--rot)); opacity: 0; }
+}
+
+button, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button.is-pressed, [role="button"].is-pressed { transform: translateY(4px) scale(.97); filter: brightness(.97); }
+button.juice-pop, [role="button"].juice-pop { animation: juice-squash .38s ease-out; }
+@keyframes juice-squash {
+  0% { transform: scale(1.12, .88); }
+  45% { transform: scale(.95, 1.05); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .juice-layer { display: none; }
+  button.juice-pop, [role="button"].juice-pop { animation: none; }
+}

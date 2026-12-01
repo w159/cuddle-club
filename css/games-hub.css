@@ -1,17 +1,51 @@
 /* Games hub, game shell, chase, snack count, memory match. */
 
-.g-hub-top { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 14px; }
-.g-hub-pet { width: 130px; flex: none; }
+/* ---------- games hub: the game shelf ---------- */
+.g-hub-top { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 auto 16px; max-width: 640px; min-width: 0; }
+.g-hub-pet { position: relative; flex: none; width: clamp(92px, 16vw, 140px); min-height: 64px; padding: 0 0 8px; border: 0; background: none;
+  cursor: pointer; font: inherit; }
+.g-hub-petart { display: block; transform-origin: 50% 100%; animation: g-hub-breathe 2.4s ease-in-out infinite; }
+.g-hub-petart.g-hub-hop { animation: g-hub-hop .55s ease-out; }
+.g-hub-shadow { position: absolute; left: 14%; right: 14%; bottom: 2px; height: 12px; border-radius: 50%; background: rgba(75, 53, 87, .18); }
 .g-hub-pet svg, .g-hub-winpet svg, .g-count-pet svg, .g-memory-pet svg { width: 100%; height: auto; display: block; }
-.g-hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
-.g-hub-card { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 156px; padding: 14px 8px;
-  border: 4px solid #fff; border-radius: 28px; box-shadow: 0 6px 0 rgba(90, 61, 107, .18); color: #5a3d6b;
-  font: inherit; font-size: 18px; text-align: center; cursor: pointer; touch-action: manipulation; }
-.g-hub-card:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(90, 61, 107, .18); }
-.g-hub-card small { font-size: 13px; }
-.g-hub-emoji { font-size: 52px; line-height: 1.15; }
-.g-hub-stars { color: #f29b00; font-size: 18px; letter-spacing: 1px; }
-.g-hub-stars i { font-style: normal; color: rgba(90, 61, 107, .25); }
+@keyframes g-hub-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes g-hub-hop { 0% { transform: scale(1.1, .88); } 35% { transform: translateY(-22px) scale(.95, 1.06); } 70% { transform: scale(1.06, .94); } 100% { transform: none; } }
+/* the shared bubble is absolute elsewhere; here it sits in flow and grows with its text */
+.g-hub-top .bubble { position: relative; top: auto; left: auto; flex: 1 1 auto; min-width: 0; width: auto; max-width: 420px; min-height: 56px;
+  display: flex; align-items: center; justify-content: center; margin: 0; padding: 12px 20px; font-size: clamp(17px, 2.4vw, 22px);
+  overflow-wrap: anywhere; transform: scale(.4); transform-origin: 0 60%; }
+.g-hub-top .bubble.show { transform: scale(1); }
+.g-hub-top .bubble::after { bottom: auto; left: -9px; top: calc(50% - 10px); border: 10px solid transparent; border-left: 0; border-right-color: #fff; }
+
+.g-hub-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 0 auto; padding-bottom: 12px; max-width: 1100px; min-width: 0; }
+.g-hub-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
+  flex: 0 0 calc((100% - 32px) / 3); min-width: 0; height: 196px; min-height: 140px; padding: 14px 10px 12px;
+  border: 4px solid #fff; border-radius: var(--radius, 28px); color: var(--ink, #5a3d6b);
+  background: linear-gradient(165deg, rgba(255, 255, 255, .85) 0, var(--c, #ffd1e8) 62%);
+  box-shadow: 0 6px 0 rgba(90, 61, 107, .18), 0 10px 18px rgba(90, 61, 107, .10), inset 0 -8px 0 rgba(90, 61, 107, .07);
+  font: inherit; font-size: 18px; text-align: center; cursor: pointer; touch-action: manipulation;
+  transition: transform .12s, box-shadow .12s; }
+.g-hub-card:active, .g-hub-card.is-pressed { transform: translateY(4px); box-shadow: 0 2px 0 rgba(90, 61, 107, .18), inset 0 -8px 0 rgba(90, 61, 107, .07); filter: none; }
+.g-hub-card b { font-size: 18px; line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; }
+.g-hub-card small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.25; opacity: .8; }
+.g-hub-badge { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 68px; height: 68px;
+  border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0, rgba(255, 255, 255, .85) 45%, rgba(255, 255, 255, .55) 100%);
+  box-shadow: 0 3px 0 rgba(90, 61, 107, .16), inset 0 -5px 0 rgba(90, 61, 107, .08); }
+.g-hub-badge::after { content: ""; position: absolute; top: 9px; left: 14px; width: 18px; height: 9px; border-radius: 50%;
+  background: rgba(255, 255, 255, .9); transform: rotate(-30deg); }
+.g-hub-emoji { font-size: 38px; line-height: 1; }
+.g-hub-stars { display: flex; justify-content: center; gap: 2px; margin-top: auto; }
+.g-hub-star { width: 20px; height: 20px; fill: none; stroke: rgba(90, 61, 107, .35); stroke-width: 1.8; stroke-linejoin: round; }
+.g-hub-star.on { fill: #ffc21a; stroke: #e08a00; filter: drop-shadow(0 0 4px rgba(255, 194, 26, .85)); }
+.g-hub-ribbon { position: absolute; top: 8px; right: 8px; padding: 3px 10px; border-radius: 99px; background: var(--pink-deep, #ff5fa8); color: #fff;
+  font-size: 12px; font-weight: 800; letter-spacing: .3px; box-shadow: 0 2px 0 rgba(90, 61, 107, .2); }
+@media (min-width: 1000px) { .g-hub-card { flex-basis: calc((100% - 48px) / 4); } }
+@media (max-width: 600px) {
+  .g-hub-grid { gap: 12px; }
+  .g-hub-card { flex-basis: calc((100% - 12px) / 2); height: 184px; }
+  .g-hub-top { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .g-hub-petart, .g-hub-petart.g-hub-hop { animation: none; } }
 
 .g-hub-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .g-hub-bar h2 { margin: 0; font-size: 22px; text-align: center; color: #5a3d6b; }
