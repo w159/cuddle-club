@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-01 (round 3, branch feature/polish-layout-fill, not yet merged to main: layout, fill bucket, park, tooling)
+
+17 commits since `df70586`.
+
+- Layout on every screen at 8 sizes (1280x800, 1440x900, 1920x1080, 1024x768, 768x1024, 1180x820, 820x1180, 390x844): shell, games hub, care, love room, paint studio, paint top bar in Safari, paint tray in one row on tablets, page labels, picnic above the bottom bar.
+- Fill bucket like MS Paint: floods the area bounded by line edges, fills under anti-aliased edges with no halo, closes small gaps, refills filled areas, pour animation. True-scale size picker; labeled tools.
+- Park redesign: layered SVG landscape and equipment, illustrated activity tiles, tap feedback. Picnic sizing: bigger pets on small picnics, the 15-snack worst case fits. Hide-and-seek trees stand on the ground.
+- Tooling: `tools/layout-check.html` real-browser checker (every route at 8 sizes; overflow, clipping, never-tappable covers, scene-under-nav rule, `park-picnic-15` route); `tools/ui-check.mjs` Playwright gate in chromium and webkit with a fill-bucket check; `.github/workflows/ui-check.yml` CI.
+- Service worker cache bumped to `cuddle-club-v5` (`sw.js`).
+
 ## 2026-12-01 (v5: fill bucket and paint polish)
 
 - `js/paint-engine.js`: the fill bucket rewritten to behave like the classic MS Paint bucket on a child's own lines. Anti-aliased edges and soft glows are re-mixed, so no halo of the old color is left and the line keeps its shape (before: a faint white or grey ramp stayed between fill and line; a refill left the old color's tint there). Tiny holes in a line (up to about 2 CSS px: crayon grain, a skipped marker pixel) no longer leak; wider openings still pour out. Refilling a filled area replaces the old color up to the line. New `paintEngine.toCanvas` maps pointer positions to canvas pixels and clamps them (devicePixelRatio 2 touch maps like a mouse; no mapping bug was reproduced, this is hardening).

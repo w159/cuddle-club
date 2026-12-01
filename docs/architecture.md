@@ -161,6 +161,13 @@ Registry: game files call `PP.addGame({ id, name, emoji, color, skill, learn, pl
 - Every JS file passes `node --check`.
 - A fake-DOM smoke run boots the app, visits every screen, and starts every game for a few frames with zero exceptions.
 
+### UI check tools (real browser)
+
+- `tools/layout-check.html` with `tools/layout-check.js`: loads the app in frames and visits every route at 8 sizes (1280x800, 1440x900, 1920x1080, 1024x768, 768x1024, 1180x820, 820x1180, 390x844), plus the `park-picnic-15` route. It reports overflow, clipping, covers that can never be tapped, and breaks of the scene-under-nav rule. Run it by opening `tools/layout-check.html?compact=1` on any static host (`compact=1` hides the raw report and keeps the summary).
+- `tools/ui-check.mjs`: Playwright gate that runs the layout check in chromium and webkit, plus a fill-bucket check; writes `ui-check-report.json`. Run with `node tools/ui-check.mjs` (needs Playwright installed, which is not in `package.json`).
+- `.github/workflows/ui-check.yml`: CI runs `tools/ui-check.mjs` on pushes to `feature/**`, pull requests and manual dispatch, and uploads the report.
+- `npm test` (`node test.js`) is the headless pet-render and paint-engine suite above; it does not need a browser.
+
 ## v3 additions: park, joy, helper jobs, Daddy's love
 
 The player is Briar; she calls her father Daddy. Their call and response game: Daddy says "Briar, Briar", Briar says "Daddy, Daddy", Daddy says "Love you, love you", Briar says "Love you too" ("too" sounds like "two": everything in this game comes in twos). Variation: after "Daddy, Daddy" Daddy says "What, what", Briar says "Love you, love you" and Daddy gets to say "Love you too". All Daddy wording is timeless: love, pride, encouragement. Never mention being near, away, coming home or missing someone.
