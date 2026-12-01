@@ -306,6 +306,16 @@ body.p-on .g-hub-line::before {
   .p-pourico { width: 70px; height: 54px; }
 }
 
+/* tablets and narrower: the drawer is always ONE row (7 brushes, divider, 4 sizes fit down to ~760px); narrower than that it slides sideways */
+@media (max-width: 900px) {
+  .p-tray { flex-wrap: nowrap; justify-content: safe center; gap: 6px; padding: 7px 10px; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .p-tray > * { flex-shrink: 0; }
+  .p-brushopt { width: 60px; }
+  .p-prev { width: 50px; }
+  .p-studio .p-size { min-width: 56px; padding: 4px 4px 5px; }
+  .p-gap { margin: 0 2px; }
+}
+
 /* ---------- gallery wall and coloring-page wall ---------- */
 .p-wall {
   position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)); overflow: hidden;
