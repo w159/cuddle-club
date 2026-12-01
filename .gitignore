@@ -2,3 +2,4 @@
 .claude/
 node_modules/
 .DS_Store
+ui-check-report.json

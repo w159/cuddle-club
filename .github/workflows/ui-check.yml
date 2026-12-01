@@ -1,0 +1,27 @@
+name: ui-check
+on:
+  push:
+    branches: ['feature/**']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  ui-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright (not saved to package.json)
+        run: npm i --no-save playwright@1.49.1
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium webkit
+      - name: Layout + fill-bucket check (chromium and webkit)
+        run: node tools/ui-check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-check-report
+          path: ui-check-report.json
+          if-no-files-found: ignore

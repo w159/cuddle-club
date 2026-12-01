@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuddle Club layout check</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 12px; background: #fafafa; color: #222; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  #summary { display: inline-block; padding: 4px 12px; border-radius: 6px; font-weight: 700; background: #ddd; }
+  #summary.pass { background: #bdf0c4; } #summary.fail { background: #ffb8b8; }
+  #status { margin: 6px 0; color: #555; }
+  #stage { margin: 8px 0; border: 1px dashed #aaa; overflow: hidden; background: #fff; }
+  #stage iframe { border: 0; transform-origin: 0 0; background: #fff; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { border: 1px solid #ccc; padding: 2px 6px; text-align: left; vertical-align: top; }
+  tr.warn td { background: #fff8d6; } tr.fail td { background: #ffe3e3; }
+  td.path { font-family: ui-monospace, monospace; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Cuddle Club layout check</h1>
+<p>Params: <code>?sizes=1024x768,390x844</code> <code>?screens=paint,home</code> (substring match on route id)
+<code>?show=paint-pages@1180x820</code> (display only) <code>?anim=1</code> (keep CSS animations running).
+Opt-outs: <code>data-layout-ok</code> (skip element + subtree), <code>data-scroll-ok</code> (allow scrolling).</p>
+<div id="summary">RUNNING</div>
+<div id="status">starting...</div>
+<div id="stage"></div>
+<table id="report"><thead><tr><th>size</th><th>screen</th><th>kind</th><th>selector path</th><th>box / limit</th><th>sev</th></tr></thead><tbody></tbody></table>
+<script src="layout-check.js"></script>
+</body>
+</html>

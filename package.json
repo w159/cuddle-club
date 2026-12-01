@@ -2,6 +2,7 @@
   "name": "kitty-cuddle-club",
   "private": true,
   "scripts": {
-    "test": "node test.js"
+    "test": "node test.js",
+    "check:ui": "node tools/ui-check.mjs"
   }
 }
