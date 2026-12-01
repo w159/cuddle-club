@@ -10,12 +10,13 @@
 }
 
 button, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-button.is-pressed, [role="button"].is-pressed { transform: translateY(4px) scale(.97); filter: brightness(.97); }
+button.is-pressed, [role="button"].is-pressed { scale: .96; filter: brightness(.97); } /* scale only: transform/translate may position the button */
 button.juice-pop, [role="button"].juice-pop { animation: juice-squash .38s ease-out; }
 @keyframes juice-squash {
-  0% { transform: scale(1.12, .88); }
-  45% { transform: scale(.95, 1.05); }
-  100% { transform: scale(1); }
+  0% { scale: 1; }
+  30% { scale: 1.06 .92; }
+  60% { scale: .96 1.04; }
+  100% { scale: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

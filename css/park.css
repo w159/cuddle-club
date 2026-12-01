@@ -77,9 +77,8 @@
 .p-pet { position: absolute; z-index: 3; display: block; width: var(--pw); margin: 0; padding: 0; border: 0; background: none; transform: translate(-50%, -100%); transform-origin: 50% 100%; }
 .p-pet::before { content: ""; position: absolute; left: 50%; bottom: -3%; width: 74%; height: 11%; translate: -50% 0; border-radius: 50%; background: rgba(59, 42, 90, .24); z-index: -1; }
 .p-onseat::before, .p-plank .p-pet::before { display: none; }
-/* juice.css button.is-pressed / .juice-pop set `transform`, which would drop the anchor translate and slide the button out from under the finger */
-.p-pet.is-pressed, .p-spot.is-pressed { transform: translate(-50%, -100%); }
-.p-friend .p-pet.is-pressed { transform: none; }
+/* park's own squash() animates `scale` via el.animate; skip juice.css's squash so they don't double up */
+/* (juice.css press/squash use `scale` only, so the anchor transform is safe) */
 .p-pet.juice-pop, .p-spot.juice-pop { animation: none; }
 .p-art { display: block; transform-origin: 50% 90%; }
 .p-pet svg { display: block; width: 100%; height: auto; overflow: visible; }
