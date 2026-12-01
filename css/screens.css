@@ -117,8 +117,8 @@
 .s-progress i { background: linear-gradient(90deg, #8fd8ff, #b48cff); }
 .s-foods { display: flex; flex-wrap: wrap; gap: 10px; }
 .s-food { position: relative; width: 66px; height: 66px; font-size: 36px; }
-.s-food em { position: absolute; right: -6px; top: -6px; min-width: 24px; border-radius: 99px; background: #7c5cd6; color: #fff; font-size: 14px; font-style: normal; font-weight: bold; line-height: 24px; }
-.s-food small { position: absolute; left: -6px; top: -8px; font-size: 18px; }
+.s-food em { position: absolute; right: 2px; top: 2px; min-width: 22px; border-radius: 99px; background: #7c5cd6; color: #fff; font-size: 13px; font-style: normal; font-weight: bold; line-height: 22px; }
+.s-food small { position: absolute; left: 2px; top: 2px; font-size: 16px; line-height: 1; }
 .s-fave { background: #fff7d6; border-color: #ffc93c; }
 .s-trick { min-width: 82px; min-height: 82px; }
 .s-trick b { font-size: 30px; }

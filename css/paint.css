@@ -296,7 +296,7 @@ body.p-on .g-hub-line::before {
   .p-tool svg, .p-mirror svg { height: 50px; max-width: 100%; }
   .p-lab { font-size: 12px; }
   .p-tray {
-    flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 5px 14px;
+    flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; overflow-y: auto; scrollbar-width: none; max-width: 100%; overscroll-behavior: contain; scroll-snap-type: x proximity; padding: 5px 14px;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
   }
   .p-tray > * { scroll-snap-align: center; }
@@ -347,7 +347,7 @@ body.p-on .g-hub-line::before {
   background: rgba(255, 176, 46, .75); box-shadow: 0 1px 2px rgba(0, 0, 0, .15);
 }
 .p-sheet img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #fff; border: 1px solid #e9e1d6; }
-.p-sheet span { font-size: 16px; font-weight: 800; text-align: center; }
+.p-sheet span { display: block; max-width: 100%; font-size: 16px; font-weight: 800; text-align: center; white-space: normal; overflow-wrap: anywhere; }
 
 .p-wallnone { grid-column: 1 / -1; order: 2; margin: 0; padding: 10px 16px; border-radius: 16px; background: #fffbe9; color: var(--ink); font-size: 18px; font-weight: 800; text-align: center; align-self: center; }
 .p-wallgrid .p-pic-new { order: 1; }

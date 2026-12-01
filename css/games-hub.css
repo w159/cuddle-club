@@ -19,7 +19,7 @@
 
 .g-hub-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 0 auto; padding-bottom: 12px; max-width: 1100px; min-width: 0; }
 .g-hub-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
-  flex: 0 0 calc((100% - 32px) / 3); min-width: 0; height: 196px; min-height: 140px; padding: 14px 10px 12px;
+  flex: 0 0 calc((100% - 32px) / 3); min-width: 0; height: auto; min-height: 196px; padding: 14px 10px 12px;
   border: 4px solid #fff; border-radius: var(--radius, 28px); color: var(--ink, #5a3d6b);
   background: linear-gradient(165deg, rgba(255, 255, 255, .85) 0, var(--c, #ffd1e8) 62%);
   box-shadow: 0 6px 0 rgba(90, 61, 107, .18), 0 10px 18px rgba(90, 61, 107, .10), inset 0 -8px 0 rgba(90, 61, 107, .07);
@@ -27,7 +27,7 @@
   transition: transform .12s, box-shadow .12s; }
 .g-hub-card:active, .g-hub-card.is-pressed { transform: translateY(4px); box-shadow: 0 2px 0 rgba(90, 61, 107, .18), inset 0 -8px 0 rgba(90, 61, 107, .07); filter: none; }
 .g-hub-card b { font-size: 18px; line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; }
-.g-hub-card small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.25; opacity: .8; }
+.g-hub-card small { flex: none; max-width: 100%; overflow-wrap: anywhere; font-size: 13px; line-height: 1.25; opacity: .8; }
 .g-hub-badge { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 68px; height: 68px;
   border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff 0, rgba(255, 255, 255, .85) 45%, rgba(255, 255, 255, .55) 100%);
   box-shadow: 0 3px 0 rgba(90, 61, 107, .16), inset 0 -5px 0 rgba(90, 61, 107, .08); }
@@ -42,7 +42,8 @@
 @media (min-width: 1000px) { .g-hub-card { flex-basis: calc((100% - 48px) / 4); } }
 @media (max-width: 600px) {
   .g-hub-grid { gap: 12px; }
-  .g-hub-card { flex-basis: calc((100% - 12px) / 2); height: 184px; }
+  .g-hub-card { flex-basis: calc((100% - 12px) / 2); height: auto; min-height: 184px; padding: 14px 8px 12px; }
+  .g-hub-card small { font-size: 12px; }
   .g-hub-top { gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .g-hub-petart, .g-hub-petart.g-hub-hop { animation: none; } }

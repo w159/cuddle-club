@@ -216,7 +216,7 @@ PP.LOVE_NOTES = [
   function mainView(app, sc) {
     const pet = PP.cur(), d = PP.esc(dad()), c = PP.esc(child()), isNew = waiting();
     const choice = (v, emoji, label, extra = '') => `<button type="button" class="l-choice l-choice-${v}${extra}" data-view="${v}"><span>${emoji}</span><b>${label}</b></button>`;
-    app.innerHTML = `<div class="l-room"><div class="l-floaters" aria-hidden="true">${'<i>💗</i><i>💕</i><i>💖</i>'.repeat(3)}</div>
+    app.innerHTML = `<div class="l-room"><div class="l-floaters" aria-hidden="true" data-layout-ok>${'<i>💗</i><i>💕</i><i>💖</i>'.repeat(3)}</div>
       <h2>${d} loves you, ${c}!</h2><div class="bubble" id="say"></div>
       <button type="button" class="l-holder" aria-label="${PP.esc(pet.name)} holding a big heart">${PP.petSVG(pet, 'joy')}<span class="l-bigheart">💖</span></button></div>
       <div class="l-choices">${choice('mail', isNew ? '💌' : '📮', d + "'s Mailbox", isNew ? ' l-new' : '')}${choice('game', '💞', c + ' ' + c + ' game')}${choice('hug', '🤗', d + "'s Hug")}</div>

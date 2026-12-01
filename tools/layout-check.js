@@ -290,11 +290,16 @@
       if (cs.display !== 'inline' && !(inf.aria && cs.position === 'absolute')) {
         let hit = null;
         clipWalk(e, cs, (p, pc, c) => {
-          if (!hardClip(pc)) return;
+          const outX = r.left < c.l - tol || r.right > c.r + tol, outY = r.top < c.t - tol || r.bottom > c.b + tol;
           const sides = [];
-          if ((pc.overflowX === 'hidden' || pc.overflowX === 'clip') && (r.left < c.l - tol || r.right > c.r + tol)) sides.push('x');
-          if ((pc.overflowY === 'hidden' || pc.overflowY === 'clip') && (r.top < c.t - tol || r.bottom > c.b + tol)) sides.push('y');
-          if (!sides.length) return;
+          if ((pc.overflowX === 'hidden' || pc.overflowX === 'clip') && outX) sides.push('x');
+          if ((pc.overflowY === 'hidden' || pc.overflowY === 'clip') && outY) sides.push('y');
+          if (!sides.length) {
+            // content scrolled out of view inside a scroller is reachable by scrolling; the scroller itself is checked against outer clips
+            const scr = v => v === 'auto' || v === 'scroll';
+            if ((scr(pc.overflowX) && outX) || (scr(pc.overflowY) && outY)) return false;
+            return;
+          }
           hit = { p, c };
           return false;
         });
