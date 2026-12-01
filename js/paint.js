@@ -9,7 +9,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
 
   const E = PP.paintEngine;
   const SIDE = 800, THUMB = 480, THUMB_Q = 0.8, KEEP = 6, WHITE = '#ffffff';
-  const { COLORS, SIZES, BRUSHES, SHAPES, STAMPS, TOOLS, FONT, btn: b, markup, segment: kit, step: kitStep, tail: kitTail, reach, preview, shapeIcon, hollowIcon } = PP.paintKit;
+  const { COLORS, SIZES, BRUSHES, SHAPES, STAMPS, TOOLS, FONT, btn: b, markup, segment: kit, step: kitStep, tail: kitTail, reach, preview, shapeIcon, hollowIcon, pourIcon } = PP.paintKit;
   const { get: kvGet, put: kvPut, del: kvDel, keys: kvKeys } = PP.paintStore;
   const { toPNG, loadImage, fromPNG, svgURL, petStampURL } = PP.paintImg;
   const srcKey = url => 'src:' + E.hash(url);
@@ -136,7 +136,9 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
     const drawPreviews = () => PP.$$('canvas.p-prev', tray).forEach(c => preview(c, c.dataset.kind, st.color));
     function renderTray() {
       const opt = (k, v, label, inner, extra = '') => b('p-opt ' + extra, `data-opt="${k}:${v}"`, label, inner);
-      const dot = i => { const d = Math.round(8 + (SIZES[i][1] - 6) * 0.64); return `<i style="width:${d}px;height:${d}px"></i>`; }; // real relative sizes
+      // the dot is the real size of the mark on the paper (brush or eraser width times --k, the paper px per canvas px);
+      // stamps are far bigger than a button, so they show the same ladder at a quarter of the scale
+      const dot = i => { const px = st.tool === 'stamp' ? SIZES[i][2] / 4 : SIZES[i][1] * (st.tool === 'eraser' ? 1.6 : 1); return `<i style="--px:${px}"></i><b class="p-sl">${SIZES[i][0]}</b>`; };
       const sizes = SIZES.map((s, i) => opt('size', i, s[0] + ' size', dot(i), 'p-size')).join('');
       let html = '';
       if (st.tool === 'brush') html = BRUSHES.map(x => opt('brush', x[0], x[2], `<canvas class="p-prev" width="112" height="64" data-kind="${x[0]}"></canvas>`, 'p-brushopt')).join('') + '<span class="p-gap"></span>' + sizes;
@@ -144,7 +146,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       else if (st.tool === 'shape') html = SHAPES.map(x => opt('shape', x[0], x[2], shapeIcon(x[0]))).join('') + opt('hollow', 1, 'Outline only', hollowIcon);
       else if (st.tool === 'stamp') html = opt('stamp', 'pet', ctx.pet.name + ' stamp', PP.petSVG(ctx.pet, 'joy'), 'p-chip p-petstamp') +
         STAMPS.map(s => opt('stamp', s, s + ' stamp', s, 'p-chip')).join('') + '<span class="p-gap"></span>' + sizes;
-      else if (st.tool === 'fill') html = '<span class="p-note">🪣 Tap inside a shape to fill it</span>';
+      else if (st.tool === 'fill') html = `<span class="p-pour">${pourIcon}<span class="p-note">Tap inside a shape and the paint pours in. The lines stop it!</span></span>`;
       else html = '<span class="p-note">💧 Tap your painting to pick its color</span>';
       tray.innerHTML = html;
       tray.classList.remove('p-open'); void tray.offsetWidth; tray.classList.add('p-open'); // the drawer slides in
@@ -201,10 +203,8 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
     const twin = p => [SIDE - p[0], p[1]];
     const each = (p, fn) => { fn(p); if (st.mirror) fn(twin(p)); };
 
-    function point(e) {
-      const r = canvas.getBoundingClientRect();
-      return [(e.clientX - r.left) * SIDE / r.width, (e.clientY - r.top) * SIDE / r.height];
-    }
+    // pointer events report CSS pixels on mouse, pen and touch at any devicePixelRatio; the canvas rect gives the scale
+    function point(e) { return E.toCanvas(e.clientX, e.clientY, canvas.getBoundingClientRect(), SIDE) || [0, 0]; }
 
     /* One piece of a stroke (from, to and an optional curve control point), mirrored when mirror is on. */
     function segment(s, [from, to, ctrl]) {
@@ -225,8 +225,10 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       const work = new ImageData(new Uint8ClampedArray(base.data), SIDE, SIDE); // base equals the canvas between strokes
       let area = null;
       const seeds = st.mirror ? [p, twin(p)] : [p];
-      seeds.forEach(q => { area = E.union(area, E.fill(work, q[0], q[1], E.rgba(st.color))); });
-      if (!area) { PP.sfx.oops(); return; }
+      // lines with holes up to about 2 CSS px wide still hold the paint back (the paper may be fewer CSS px than canvas px)
+      const gap = Math.min(6, Math.max(2, Math.ceil(2 * SIDE / (canvas.getBoundingClientRect().width || SIDE))));
+      seeds.forEach(q => { area = E.union(area, E.fill(work, q[0], q[1], E.rgba(st.color), undefined, gap)); });
+      if (!area) { PP.sfx.oops(); ctx.say('That spot is already that color! Pick another color to pour.'); return; }
       const land = () => {
         og.clearRect(0, 0, SIDE, SIDE);
         g.putImageData(work, 0, 0, area.x, area.y, area.w, area.h);
@@ -540,6 +542,7 @@ PP.addGame = PP.addGame || (g => PP.GAMES.push(g));
       const padY = num(parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), PAD_Y);
       const side = Math.max(160, Math.floor(Math.min(stage.clientWidth - padX, stage.clientHeight - padY)));
       box.style.width = box.style.height = side + 'px';
+      studio.style.setProperty('--k', String(side / SIDE)); // paper px per canvas px: the size picker draws true-scale dots
     }
     const onKey = e => {
       if (e.key === 'Escape' && wallEl) { closeWall(); return; }

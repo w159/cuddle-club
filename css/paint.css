@@ -67,10 +67,10 @@ body.p-on .g-hub-line::before {
 }
 /* short landscape screens (phones): two columns so the rack and palette still fit */
 @media (orientation: landscape) and (max-height: 560px) {
-  .p-tools { display: grid; grid-template-columns: repeat(2, 54px); }
+  .p-tools { display: grid; grid-template-columns: repeat(2, 62px); }
   .p-colors { grid-template-columns: repeat(3, 52px); }
-  .p-studio .p-tool, .p-studio .p-mirror { height: 68px; }
-  .p-tool svg, .p-mirror svg { height: 58px; }
+  .p-studio .p-tool, .p-studio .p-mirror { width: 62px; min-width: 62px; height: 76px; }
+  .p-tool svg, .p-mirror svg { height: 52px; }
 }
 
 /* portrait phones: cap the drawer and palette so the paper keeps its room */
@@ -80,8 +80,8 @@ body.p-on .g-hub-line::before {
 }
 @media (orientation: portrait) and (max-height: 760px) {
   .p-tools { padding-top: 14px; }
-  .p-studio .p-tool, .p-studio .p-mirror { height: 56px; }
-  .p-tool svg, .p-mirror svg { height: 50px; }
+  .p-studio .p-tool, .p-studio .p-mirror { height: 78px; }
+  .p-tool svg, .p-mirror svg { height: 52px; }
   .p-studio .p-tool[aria-pressed=true], .p-studio .p-mirror[aria-pressed=true] { transform: translateY(-12px) scale(1.07); }
   .p-colors { grid-template-columns: repeat(auto-fill, 52px); grid-auto-rows: 48px; padding: 8px 12px 16px; }
   .p-studio .p-color { height: 48px; }
@@ -153,17 +153,18 @@ body.p-on .g-hub-line::before {
 @media (min-width: 480px) and (orientation: landscape) { .p-tools { gap: 3px; } }
 @media (min-width: 480px) and (orientation: landscape) and (min-height: 700px) { .p-tools { gap: 10px; } }
 .p-studio .p-tool, .p-studio .p-mirror {
-  position: relative; width: 52px; min-width: 52px; height: 78px; padding: 0 0 4px; border-radius: 14px;
-  align-items: flex-end; color: var(--cur);
+  position: relative; width: 62px; min-width: 62px; height: 98px; padding: 0 0 2px; border-radius: 14px;
+  flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; color: var(--cur);
   transition: transform .32s cubic-bezier(.34, 1.7, .64, 1), filter .2s;
 }
-.p-tool svg, .p-mirror svg { display: block; width: auto; height: 68px; filter: drop-shadow(0 3px 2px rgba(80, 40, 10, .28)); transition: filter .25s; }
+.p-lab { display: block; flex: 0 0 auto; max-width: 100%; font-size: 13px; font-weight: 800; line-height: 1.1; color: var(--ink); white-space: nowrap; text-shadow: 0 1px 0 rgba(255, 255, 255, .75); }
+.p-tool svg, .p-mirror svg { display: block; width: auto; height: 66px; filter: drop-shadow(0 3px 2px rgba(80, 40, 10, .28)); transition: filter .25s; }
 /* the chosen supply slides out toward the paper, like a pencil pulled from its cup */
 .p-studio .p-tool[aria-pressed=true], .p-studio .p-mirror[aria-pressed=true] { transform: translateY(-17px) scale(1.07); }
 .p-tool[aria-pressed=true] svg, .p-mirror[aria-pressed=true] svg { filter: drop-shadow(0 9px 5px rgba(80, 40, 10, .3)); }
 @media (orientation: landscape) {
-  .p-studio .p-tool, .p-studio .p-mirror { width: 60px; height: clamp(54px, 11vh, 74px); align-items: center; padding: 0; }
-  .p-tool svg, .p-mirror svg { height: clamp(46px, 9.5vh, 68px); }
+  .p-studio .p-tool, .p-studio .p-mirror { width: 66px; height: clamp(60px, 11.5vh, 88px); justify-content: center; padding: 0; }
+  .p-tool svg, .p-mirror svg { height: clamp(40px, 8vh, 62px); }
   .p-studio .p-tool[aria-pressed=true], .p-studio .p-mirror[aria-pressed=true] { transform: translateX(17px) scale(1.07); }
 }
 
@@ -231,7 +232,10 @@ body.p-on .g-hub-line::before {
 .p-studio .p-opt:active { transform: translateY(1px); }
 .p-brushopt { width: 74px; padding: 0 !important; }
 .p-prev { display: block; width: 62px; height: 36px; }
-.p-size i { display: block; border-radius: 50%; background: var(--cur); box-shadow: inset 0 0 0 2px rgba(90, 61, 107, .3); }
+.p-studio .p-size { flex-direction: column; justify-content: flex-end; gap: 3px; min-width: 66px; min-height: 84px; padding: 4px 8px 5px; border-radius: 18px; }
+/* the dot is the true size of the mark on the paper: --px canvas px times --k (paper px per canvas px, set by layout()) */
+.p-size i { display: block; flex: 0 0 auto; margin: auto 0; width: clamp(6px, calc(var(--px) * var(--k, .75) * 1px), 56px); aspect-ratio: 1; border-radius: 50%; background: var(--cur); box-shadow: inset 0 0 0 2px rgba(90, 61, 107, .3); }
+.p-size .p-sl { display: block; flex: 0 0 auto; font-size: 14px; font-weight: 800; line-height: 1; }
 .p-shapeico { display: block; width: 34px; height: 34px; color: var(--cur); }
 .p-shapepoly polygon { fill: currentColor; stroke: rgba(90, 61, 107, .55); stroke-width: 2; }
 .p-tray[data-hollow=true] .p-shapepoly polygon { fill: none; stroke: currentColor; stroke-width: 3.5; }
@@ -240,6 +244,10 @@ body.p-on .g-hub-line::before {
 .p-petstamp svg { display: block; width: 100%; height: 100%; }
 .p-gap { flex: 0 0 auto; width: 4px; height: 36px; margin: 0 4px; border-radius: 2px; background: var(--edge); }
 .p-note { padding: 8px 14px; font-size: 18px; font-weight: bold; text-align: center; }
+/* the bucket drawer: a tipped paint can pouring the picked color, and what to do */
+.p-pour { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--cur); }
+.p-pour .p-note { color: var(--ink); max-width: 340px; }
+.p-pourico { display: block; flex: 0 0 auto; width: 92px; height: 70px; filter: drop-shadow(0 3px 2px rgba(80, 40, 10, .25)); }
 
 /* ---------- the paint palette ---------- */
 .p-colors {

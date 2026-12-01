@@ -176,6 +176,126 @@ ptest('fill tolerance with seeded noise', () => {
   assert.strictEqual(left, 0, `${left} noisy pixels left unfilled`);
 });
 
+// An anti-aliased black ring (what arc + stroke makes) on white: coverage ramps over one pixel on both sides.
+const RING = { cx: 100, cy: 100, r0: 56.5, r1: 63.5 }; // inner and outer edge
+const ringCoverage = (x, y) => {
+  const d = Math.hypot(x + 0.5 - RING.cx, y + 0.5 - RING.cy);
+  return Math.min(1, Math.max(0, Math.min(d - RING.r0, RING.r1 - d) + 0.5));
+};
+const aaRing = (cut) => {
+  const img = blank(200, 200);
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const a = cut && cut(x, y) ? 0 : ringCoverage(x, y), v = Math.round(255 * (1 - a));
+    setPx(img, x, y, [v, v, v, 255]);
+  }
+  return img;
+};
+const near3 = (c, e, t) => Math.abs(c[0] - e[0]) + Math.abs(c[1] - e[1]) + Math.abs(c[2] - e[2]) <= t;
+
+ptest('fill anti-aliased ring: no leak, no halo, line keeps its shape', () => {
+  const img = aaRing(), orig = Uint8ClampedArray.from(img.data);
+  assert(PE.fill(img, 100, 100, RED));
+  let bad = [];
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const a = ringCoverage(x, y), d = Math.hypot(x + 0.5 - 100, y + 0.5 - 100), i = (y * 200 + x) * 4;
+    if (d > 60) { if (img.data[i] !== orig[i] || img.data[i + 1] !== orig[i + 1]) bad.push(`outside moved ${x},${y}`); continue; }
+    // inside half: every pixel is (1 - a) new color + a black, i.e. no share of the old white is left (that would be a halo)
+    const want = [Math.round(255 * (1 - a)), 0, 0];
+    if (!near3(at(img, x, y), want, 6)) bad.push(`${x},${y} a=${a.toFixed(2)} got ${at(img, x, y)} want ${want}`);
+  }
+  assert.strictEqual(bad.length, 0, `${bad.length} wrong pixels, first: ${bad.slice(0, 3).join(' | ')}`);
+});
+
+ptest('fill refill replaces the old color right up to the line', () => {
+  const img = aaRing();
+  PE.fill(img, 100, 100, RED);
+  const BLUE = [60, 108, 240, 255];
+  assert(PE.fill(img, 100, 100, BLUE));
+  let bad = [];
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const a = ringCoverage(x, y), d = Math.hypot(x + 0.5 - 100, y + 0.5 - 100);
+    if (d > 60) continue;
+    const want = [Math.round(BLUE[0] * (1 - a)), Math.round(BLUE[1] * (1 - a)), Math.round(BLUE[2] * (1 - a))];
+    if (!near3(at(img, x, y), want, 12)) bad.push(`${x},${y} a=${a.toFixed(2)} got ${at(img, x, y)} want ${want}`);
+  }
+  assert.strictEqual(bad.length, 0, `${bad.length} pixels kept the old red, first: ${bad.slice(0, 3).join(' | ')}`);
+});
+
+ptest('fill gap rule: holes up to 2 pixels in a line stay closed, wider ones pour through', () => {
+  const slit = w => aaRing((x, y) => y < 100 && x >= 100 && x < 100 + w);
+  const outsideMoved = img => { let n = 0; for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) if (Math.hypot(x + 0.5 - 100, y + 0.5 - 100) > 66 && at(img, x, y)[1] !== 255) n++; return n; };
+  for (const w of [1, 2]) {
+    const img = slit(w);
+    assert(PE.fill(img, 100, 100, RED));
+    assert.strictEqual(outsideMoved(img), 0, `a ${w}px slit leaked`);
+    eq(at(img, 100, 100), RED);
+  }
+  const wide = slit(5);
+  PE.fill(wide, 100, 100, RED);
+  assert(outsideMoved(wide) > 1000, 'a 5px opening must still pour out (open doors stay open)');
+  const big = slit(4);
+  PE.fill(big, 100, 100, RED, 64, 4); // a bigger closing size, used on small screens where 2 CSS px is more canvas px
+  assert.strictEqual(outsideMoved(big), 0, 'gap 4 closes a 4px slit');
+});
+
+ptest('fill textured line (crayon grain) holds paint back', () => {
+  let seed = 7;
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  // a square outline 6px thick: 30% of its pixels are missing, and every 9th column or row has a 1px slit through it
+  const img = blank(200, 200);
+  for (let y = 40; y < 160; y++) for (let x = 40; x < 160; x++) {
+    const edge = Math.min(x - 40, y - 40, 159 - x, 159 - y);
+    if (edge >= 6) continue;
+    const slit = (edge === Math.min(x - 40, 159 - x) ? y : x) % 9 === 0;
+    if (!slit && rnd() > 0.3) setPx(img, x, y, [200 + Math.floor(rnd() * 40), 30, 30, 255]);
+  }
+  assert(PE.fill(img, 100, 100, [0, 0, 255, 255]));
+  let leaked = 0, inside = 0;
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const c = at(img, x, y), blue = c[0] === 0 && c[1] === 0 && c[2] === 255;
+    if ((x < 34 || x > 165 || y < 34 || y > 165) && blue) leaked++;
+    if (x > 50 && x < 150 && y > 50 && y < 150 && blue) inside++;
+  }
+  assert.strictEqual(leaked, 0, 'fill leaked out of the grainy square');
+  assert(inside > 9000, 'the inside is painted');
+});
+
+ptest('fill soft glow (neon) leaves no unpainted ramp next to the line', () => {
+  // a solid line with a 8px glow falling off to white on the inside
+  const img = blank(200, 200);
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const d = Math.hypot(x + 0.5 - 100, y + 0.5 - 100);
+    if (d >= 60 && d <= 66) setPx(img, x, y, [40, 40, 40, 255]);
+    else if (d < 60 && d > 52) { const v = Math.round(255 - 215 * (1 - (60 - d) / 8)); setPx(img, x, y, [v, v, v, 255]); }
+  }
+  assert(PE.fill(img, 100, 100, RED));
+  // every glow pixel must have moved towards red: nothing greyish-white stays between the red and the line
+  let grey = 0;
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const d = Math.hypot(x + 0.5 - 100, y + 0.5 - 100), c = at(img, x, y);
+    if (d < 59.5 && Math.abs(c[1] - c[0]) < 20 && c[0] > 60) grey++;
+  }
+  assert.strictEqual(grey, 0, `${grey} greyish glow pixels were left unpainted`);
+});
+
+ptest('pointer to canvas pixels: CSS size, backing size and devicePixelRatio never mix', () => {
+  const side = 800;
+  // an iPad at devicePixelRatio 2: the paper is 400 CSS px (800 device px), the backing store is 800
+  const rect = { left: 100, top: 50, width: 400, height: 400 };
+  for (const dpr of [1, 2, 3]) { // clientX/clientY are CSS px on every device, so the ratio must not matter
+    eq(PE.toCanvas(300, 250, rect, side), [400, 400], `centre at dpr ${dpr}`);
+    eq(PE.toCanvas(100, 50, rect, side), [0, 0]);
+  }
+  eq(PE.toCanvas(150, 100, rect, side), [100, 100]);
+  // a scaled or moved rect (a wobble, a zoomed page) is followed exactly
+  eq(PE.toCanvas(310, 260, { left: 100, top: 50, width: 420, height: 420 }, side), [400, 400]);
+  // the last edge never maps to pixel 800
+  const edge = PE.toCanvas(500, 450, rect, side);
+  assert(edge[0] < 800 && edge[1] < 800 && Math.floor(edge[0]) === 799, JSON.stringify(edge));
+  eq(PE.toCanvas(-30, 9999, rect, side).map(Math.floor), [0, 799]);
+  assert.strictEqual(PE.toCanvas(5, 5, { left: 0, top: 0, width: 0, height: 0 }, side), null);
+});
+
 ptest('fill speed 800x800', () => {
   // timed in the main realm: global lookups (Math.abs) are ~15x slower inside a vm context, which would measure node, not the engine
   const nativePP = {};

@@ -22,6 +22,7 @@ window.PP = window.PP || {};
     ['stamp', '⭐', 'Stamps', 'Stamps! Pick a stamp, then tap to stamp it.'],
     ['eraser', '🧽', 'Eraser', 'Eraser! Rub out what you do not want.']
   ];
+  const LABEL = { brush: 'Brush', fill: 'Bucket', shape: 'Shapes', stamp: 'Stamps', eraser: 'Eraser' }; // short names printed under the rack supplies
   const WHITE = '#ffffff';
   const { crayonPattern } = PP.paintImg;
   const E = PP.paintEngine;
@@ -79,6 +80,18 @@ window.PP = window.PP || {};
        <path d="M32 24L16 40M33 33L23 43" stroke="currentColor" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/>`)
   };
 
+  /* The bucket drawer's picture: the paint can tipped over, pouring the picked color (currentColor) into a puddle. */
+  const POUR = svg('0 0 112 84',
+    `<g transform="translate(44 2) rotate(-40 24 40)">
+       <path d="M9 36C9 9 39 9 39 36" fill="none" stroke="#8a93a6" stroke-width="3" stroke-linecap="round"/>
+       <path d="M8 34h32l-4.500 38c-.4 3.500-3.500 6-7 6h-9c-3.500 0-6.600-2.500-7-6z" fill="#e1e8f4" ${LINE}/>
+       <path d="M14 42l2.200 30" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>
+       <ellipse cx="24" cy="34" rx="16" ry="6" fill="currentColor" ${LINE}/>
+     </g>
+     <path d="M47 47C43 57 45 66 46 76h12c1-10 3-19-1-28z" fill="currentColor" ${LINE}/>
+     <ellipse cx="52" cy="77" rx="30" ry="6" fill="currentColor" ${LINE}/>
+     <path d="M40 73c4-1.500 8-1.500 12 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.500" stroke-linecap="round"/>`, 'p-pourico');
+
   const ICON = {
     undo: svg('0 0 32 32', '<path d="M12 6L5 13l7 7M5 13h12a8 8 0 0 1 0 16h-4" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'),
     redo: svg('0 0 32 32', '<g transform="matrix(-1 0 0 1 32 0)"><path d="M12 6L5 13l7 7M5 13h12a8 8 0 0 1 0 16h-4" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>'),
@@ -102,7 +115,8 @@ window.PP = window.PP || {};
 
   /* The studio markup for a canvas of side px. */
   const markup = SIDE => {
-    const tools = TOOLS.map(t => btn('p-tool', `data-tool="${t[0]}"`, t[2], SUPPLY[t[0]])).join('');
+    const lab = t => `<span class="p-lab">${t}</span>`; // the name stays visible under each supply
+    const tools = TOOLS.map(t => btn('p-tool', `data-tool="${t[0]}"`, t[2], SUPPLY[t[0]] + lab(LABEL[t[0]]))).join('');
     const swatches = COLORS.map((c, i) => btn('p-color', `data-color="${c[1]}" style="--c:${c[1]};--br:${BLOBS[i % BLOBS.length]}"`, c[0], '')).join('');
     return `<div class="p-studio">
     <div class="p-top">
@@ -111,7 +125,7 @@ window.PP = window.PP || {};
       <span class="p-helper" aria-hidden="true"></span>
       <button type="button" class="p-save">${ICON.frame}<span>Hang it up</span></button>
     </div>
-    <div class="p-tools" role="toolbar" aria-label="Tools">${tools}${btn('p-mirror', 'aria-pressed="false"', 'Mirror painting', SUPPLY.mirror)}</div>
+    <div class="p-tools" role="toolbar" aria-label="Tools">${tools}${btn('p-mirror', 'aria-pressed="false"', 'Mirror painting', SUPPLY.mirror + lab('Mirror'))}</div>
     <div class="p-stage"><div class="p-board"><div class="p-box">
       <canvas class="p-canvas" width="${SIDE}" height="${SIDE}" aria-label="Your painting"></canvas>
       <canvas class="p-overlay" width="${SIDE}" height="${SIDE}" aria-hidden="true"></canvas>
@@ -247,7 +261,7 @@ window.PP = window.PP || {};
     if (t) segment(g, s, w, t[0], t[1], t[2]);
   }
 
-  PP.paintKit = { COLORS, SIZES, BRUSHES, SHAPES, STAMPS, TOOLS, FONT, btn, markup, segment, step, tail, reach, preview, shapeIcon, hollowIcon: ICON.hollow, BLOBS };
+  PP.paintKit = { COLORS, SIZES, BRUSHES, SHAPES, STAMPS, TOOLS, FONT, btn, markup, segment, step, tail, reach, preview, shapeIcon, hollowIcon: ICON.hollow, pourIcon: POUR, BLOBS };
 })();
 
 // END paint-kit.js

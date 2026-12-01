@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 (v5: fill bucket and paint polish)
+
+- `js/paint-engine.js`: the fill bucket rewritten to behave like the classic MS Paint bucket on a child's own lines. Anti-aliased edges and soft glows are re-mixed, so no halo of the old color is left and the line keeps its shape (before: a faint white or grey ramp stayed between fill and line; a refill left the old color's tint there). Tiny holes in a line (up to about 2 CSS px: crayon grain, a skipped marker pixel) no longer leak; wider openings still pour out. Refilling a filled area replaces the old color up to the line. New `paintEngine.toCanvas` maps pointer positions to canvas pixels and clamps them (devicePixelRatio 2 touch maps like a mouse; no mapping bug was reproduced, this is hardening).
+- `js/paint.js`, `js/paint-kit.js`, `css/paint.css`: every rack tool and Mirror has its name printed under it; the size picker shows true-scale dots labeled Tiny, Small, Medium, Big; the bucket drawer shows a tipped paint can pouring the picked color with a hint; a tap that changes nothing now says so.
+- `test.js`: 6 new paint tests (anti-aliased ring, refill, gap rule, crayon grain, neon glow, pointer mapping), each shown failing on the old engine first.
+- Not run here: the browser harness (`run.js`, `motion.js`) and a real iPad; no browser could be launched.
+
 ## 2026-11-30 (v4: Paint Studio redesign)
 
 - `css/paint.css`, `js/paint-kit.js`, `js/paint.js`, `js/core.js`: Paint Studio redrawn as a craft table. Paper on a clipboard, hand-drawn art supplies (brush, eraser, bucket, shapes block, stamp, mirror) that take on the chosen color, glossy paint blobs on a palette, an options drawer with live brush previews, candy buttons and a gold "Hang it up" frame.
