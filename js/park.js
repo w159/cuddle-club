@@ -143,7 +143,7 @@ PP.SCREENS = PP.SCREENS || {};
       <pattern id="pp-fence" width="30" height="46" patternUnits="userSpaceOnUse">
         <path d="M5 46V12l6-7 6 7v34z" fill="#fbf1de"/><path d="M12 46V12l5 0v34z" fill="#eadbbc"/>
       </pattern></defs></svg>`;
-    const back = `<div class="p-back" aria-hidden="true" data-layout-ok>${defs}
+    const back = `<div class="p-backdrop" aria-hidden="true" data-layout-ok>${defs}
       <div class="p-sky"></div>
       ${sunArt()}
       ${cloud('p-cloud p-c1')}${cloud('p-cloud p-c2')}${cloud('p-cloud p-c3')}${bird()}
@@ -281,14 +281,14 @@ PP.SCREENS = PP.SCREENS || {};
     const fill = PP.$('u', meter);
     k.state.quiet = true;
     k.hint(() => btn);
-    let amp = 12, phase = 0, counted = -1, big = 0, then = null, raf = 0, nagged = 0;
+    let amp = 6, phase = 0, counted = -1, big = 0, then = null, raf = 0, nagged = 0;
     const ready = () => Math.sin(phase) > 0.35 && Math.floor(phase / (2 * Math.PI)) !== counted;
     const step = now => {
       const dt = then === null ? 16 : PP.clamp(now - then, 0, 50); then = now;
       phase += dt * 2 * Math.PI / 2400;
-      amp = Math.max(12, amp - dt * 0.0003);
+      amp = Math.max(6, amp - dt * 0.0003);
       swing.style.transform = `rotate(${(amp * Math.sin(phase)).toFixed(2)}deg)`;
-      fill.style.width = (100 * (amp - 12) / 32).toFixed(0) + '%';
+      fill.style.width = (100 * (amp - 6) / 38).toFixed(0) + '%';
       btn.classList.toggle('p-ready', ready());
       raf = requestAnimationFrame(step);
     };
