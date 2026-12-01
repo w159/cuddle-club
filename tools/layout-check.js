@@ -3,7 +3,7 @@
 //
 // What it does: for each target size it loads ../index.html in a same-origin iframe whose CSS size IS the size
 // (so the app sees that viewport), visits every screen in ROUTES, and scans every rendered element.
-// Finding kinds: page-hscroll, viewport-out, parent-out, clipped-content, unwanted-scroll, covered (all failures)
+// Finding kinds: page-hscroll, viewport-out, parent-out, clipped-content, unwanted-scroll, covered, scene-under-nav (all failures)
 // and tiny-target (warning).
 //
 // Opt-out attributes (put them on the element in the app, the whole subtree is then ignored):
@@ -375,6 +375,19 @@
       final.push(out[out.length - 1]);
     });
     win.scrollTo(0, 0);
+    // scene-under-nav: an activity scene (not the hub preview) must end above the fixed bottom nav at scrollY 0
+    const navEl = doc.querySelector('#tabs');
+    if (navEl) {
+      const navTop = navEl.getBoundingClientRect().top;
+      doc.querySelectorAll('.p-scene').forEach(sc => {
+        if (sc.closest('.p-hub')) return;
+        const sr = sc.getBoundingClientRect();
+        if (sr.bottom > navTop + 2) {
+          add('scene-under-nav', 'fail', sc, `scene bottom ${r1(sr.bottom)} is below the nav top ${r1(navTop)}`, [sr.left, sr.top, sr.right, sr.bottom], null);
+          final.push(out[out.length - 1]);
+        }
+      });
+    }
     return final;
   }
 

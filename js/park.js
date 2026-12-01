@@ -514,8 +514,9 @@ PP.SCREENS = PP.SCREENS || {};
       const col = node(row, 'div', 'p-friend');
       const who = petAt(col, pet, 0, 0);
       const plate = node(col, 'button', 'p-plate');
-      const num = node(col, 'b', 'p-num');
-      const back = node(col, 'button', 'p-return', '↩️');
+      const foot = node(col, 'div', 'p-foot');
+      const num = node(foot, 'b', 'p-num');
+      const back = node(foot, 'button', 'p-return', '↩️');
       back.setAttribute('aria-label', `Take one back from ${pet.name}`);
       const f = { pet, who, plate, num, back, count: 0 };
       plate.setAttribute('aria-label', `${pet.name}'s plate`);
@@ -570,11 +571,12 @@ PP.SCREENS = PP.SCREENS || {};
   };
 
   const hide = k => {
-    const SPOTS = [[17, 52, TREE, 'tree'], [50, 48, HIDE_SLIDE, 'slide'], [83, 52, TREE, 'tree'],
+    const SPOTS = [[17, 72, TREE, 'tree'], [50, 70, HIDE_SLIDE, 'slide'], [83, 72, TREE, 'tree'],
       [17, 96, bush('#ff8fc8'), 'pink bush'], [50, 96, bush('#ffd966'), 'yellow bush'], [83, 96, bush('#b48cff'), 'purple bush']];
     const spots = SPOTS.map(([x, y, art, name]) => {
       const b = node(k.play, 'button', 'p-spot', `<div class="p-hider"></div><div class="p-cover">${art}</div>`);
       b.style.left = x + '%'; b.style.top = y + '%';
+      if (y < 90) b.classList.add('p-far');
       b.setAttribute('aria-label', `Look behind the ${name}`);
       const spot = { b, name, pet: null, found: false, hider: b.firstElementChild || b };
       b.onclick = () => look(spot);
