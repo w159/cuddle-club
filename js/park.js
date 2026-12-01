@@ -498,6 +498,7 @@ PP.SCREENS = PP.SCREENS || {};
   const picnic = k => {
     const [n, total] = [[2, 4], [3, 6], [3, 9], [3, 12], [3, 15]][PP.difficulty('count') - 1];
     k.play.innerHTML = '<div class="p-picnic"><div class="p-basket"><span class="p-handle" aria-hidden="true"></span><div class="p-snacks"></div></div><div class="p-friends"></div></div>';
+    if (total >= 12) k.$('.p-picnic').classList.add('p-lots');
     const basket = k.$('.p-snacks'), row = k.$('.p-friends');
     let held = null, missed = false, over = false;
     const hold = s => {

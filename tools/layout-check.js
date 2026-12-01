@@ -146,6 +146,7 @@
     { id: 'park', src: 'park.js:417 PP.SCREENS.park hub (nav park)', run: h => { h.click('#tabs [data-t="park"]'); const n = h.qa('.p-menu .p-card').length; if (n !== PARK_IDS.length) throw new Error(`park hub has ${n} activities, ROUTES lists ${PARK_IDS.length}: update PARK_IDS`); } },
     // park.js:408 ACTIVITIES
     ...PARK_IDS.map(id => ({ id: 'park-' + id, src: `park.js:408 activity '${id}' (route 'park', arg id)`, run: h => { h.go('park'); h.click(`.p-menu .p-card:nth-child(${PARK_IDS.indexOf(id) + 1})`); } })),
+    { id: 'park-picnic-15', src: 'park.js:499 picnic at count level 5 (15 snacks, 2 basket rows)', run: h => { h.PP.S.skill = Object.assign({}, h.PP.S.skill, { count: 5 }); h.go('park'); h.click(`.p-menu .p-card:nth-child(${PARK_IDS.indexOf('picnic') + 1})`); } },
     { id: 'shop-clothes', src: 'screens-world.js:148 PP.SCREENS.shop tab clothes (nav shop)', run: h => { h.click('#tabs [data-t="shop"]'); h.click('[data-tab="clothes"]'); } },
     { id: 'shop-decor', src: 'screens-world.js:208 shop tab decor', run: h => { h.go('shop'); h.click('[data-tab="decor"]'); } },
     { id: 'shop-rooms', src: 'screens-world.js:208 shop tab rooms', run: h => { h.go('shop'); h.click('[data-tab="rooms"]'); } },
@@ -417,7 +418,7 @@
     const PP = win.PP, doc = win.document, s = seedState();
     doc.querySelectorAll('.modal').forEach(m => { m.click(); });           // dismissable ones close properly
     doc.querySelectorAll('.modal, .toast, .confetti, .f-check, .heart-fly').forEach(m => m.remove());
-    Object.assign(PP.S, { hearts: s.hearts, art: s.art, love: s.love, daily: s.daily, garden: s.garden, stickers: s.stickers, counts: {}, jobs: undefined });
+    Object.assign(PP.S, { hearts: s.hearts, art: s.art, love: s.love, daily: s.daily, garden: s.garden, stickers: s.stickers, counts: {}, skill: {}, jobs: undefined });
     PP.S.cur = PP.S.pets[0].id;
     win.scrollTo(0, 0);
   }
