@@ -52,6 +52,27 @@ async function layoutScan(type, name, base) {
 }
 
 // ---------------------------------------------------------------- fill bucket test
+// What is at a control's centre right now? Recorded before each click so a CI timeout names its cause.
+async function probe(page, sel) {
+  return page.evaluate(sel => {
+    const el = document.querySelector(sel);
+    const d = e => e ? `${e.tagName.toLowerCase()}#${e.id || ''}.${String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || '').trim().replace(/\s+/g, '.')}` : 'none';
+    const modals = [...document.querySelectorAll('.modal')].map(m => `${d(m)}[${(m.textContent || '').trim().slice(0, 40)}]`);
+    const out = { sel, found: !!el, scrollY: window.scrollY, viewport: `${innerWidth}x${innerHeight}`, modals };
+    const studio = document.querySelector('.p-studio');
+    if (studio) out.studioScroll = `${studio.scrollLeft},${studio.scrollTop}`;
+    if (!el) return out;
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, hit = document.elementFromPoint(cx, cy);
+    out.box = [r.x, r.y, r.width, r.height].map(Math.round);
+    out.center = [Math.round(cx), Math.round(cy)];
+    out.hit = d(hit);
+    out.hitIsSelfOrChild = !!hit && (hit === el || el.contains(hit));
+    out.hitInModal = !!(hit && hit.closest('.modal,[role=dialog]'));
+    out.inViewport = r.width > 0 && r.height > 0 && cx >= 0 && cy >= 0 && cx <= innerWidth && cy <= innerHeight;
+    return out;
+  }, sel);
+}
+
 // Draws a closed marker square with touch pointer events, picks the bucket and a blue paint, taps inside with a
 // real touch, then reads canvas pixels: inside must be blue, outside must stay white.
 async function fillTest(type, name, base) {
@@ -75,13 +96,20 @@ async function fillTest(type, name, base) {
     await page.evaluate(() => window.PP.go('game', 'paint'));
     await page.waitForSelector('.p-canvas', { state: 'visible' });
     await page.waitForTimeout(600);
+    // probe the control (recorded as a check so CI prints it), then click it with a short timeout
+    const press = async (sel, label) => {
+      let info;
+      try { info = await probe(page, sel); } catch (e) { info = { error: String(e) }; }
+      check(`${label} reachable`, info.found && info.hitIsSelfOrChild && info.inViewport && !info.hitInModal && !info.modals.length, JSON.stringify(info));
+      await page.locator(sel).click({ timeout: 10000 });
+    };
     const canvas = page.locator('.p-canvas');
     await canvas.scrollIntoViewIfNeeded();
     const box = await canvas.boundingBox();
     check('canvas fits the 1180x820 viewport', box && box.x >= 0 && box.y >= 0 && box.x + box.width <= 1180 && box.y + box.height <= 820, JSON.stringify(box));
 
     // 1. closed square with the marker, drawn with touch pointer events
-    await page.locator('.p-tool[data-tool="brush"]').click();
+    await press('.p-tool[data-tool="brush"]', 'brush button');
     await page.evaluate(() => {
       const c = document.querySelector('.p-canvas'), r = c.getBoundingClientRect();
       const at = (fx, fy) => [r.left + r.width * fx, r.top + r.height * fy];
@@ -97,8 +125,8 @@ async function fillTest(type, name, base) {
     await page.waitForTimeout(300);
 
     // 2. bucket + blue, then a real touch tap in the middle of the square
-    await page.locator('.p-tool[data-tool="fill"]').click();
-    await page.locator('.p-color[data-color="#3b6cf0"]').click();
+    await press('.p-tool[data-tool="fill"]', 'fill button');
+    await press('.p-color[data-color="#3b6cf0"]', 'blue color');
     const tapX = box.x + box.width * 0.5, tapY = box.y + box.height * 0.5;
     await page.touchscreen.tap(tapX, tapY);
     await page.waitForTimeout(900); // the pour animation takes ~300ms
@@ -121,7 +149,7 @@ async function fillTest(type, name, base) {
     check('outside pixels did not change', px.outBlue === 0 && px.corner.every(v => v > 240) && px.outside.every(v => v > 240), `outside blue ${px.outBlue}/${px.outTotal}, corner rgb(${px.corner}) right rgb(${px.outside})`);
     check('no page errors', errors.length === 0, errors.join(' | '));
   } catch (e) {
-    check('fill test ran', false, String(e && e.stack || e).split('\n').slice(0, 4).join(' / '));
+    check('fill test ran', false, String(e && e.stack || e).split('\n').map(l => l.trim()).filter(Boolean).join(' / ').slice(0, 1500));
   } finally { await browser.close(); }
   return { browser: name, checks, ok: checks.every(c => c.ok) };
 }
