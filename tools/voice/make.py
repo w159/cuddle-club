@@ -50,7 +50,7 @@ class Studio:
         self.m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False, optimize=False, device="cpu"); self.sr = self.m.tts_model.sample_rate
         self.ear = WhisperModel("small.en", device="cpu", compute_type="int8"); log("ready", self.sr, os.cpu_count(), "cores")
     def say(self, text, seed, ref=None, steps=10, cfg=2.0):
-        t = time.time(); x = self.m.generate(text=text, reference_wav_path=ref, cfg_value=cfg, inference_timesteps=steps, seed=seed, retry_badcase=False, max_len=400)
+        t = time.time(); torch.manual_seed(seed); x = self.m.generate(text=text, reference_wav_path=ref, cfg_value=cfg, inference_timesteps=steps, retry_badcase=False, max_len=400)
         x = np.asarray(x, dtype=np.float32); return x, (time.time() - t) / max(0.1, len(x) / self.sr)
     def hear(self, x):
         y = librosa.resample(x, orig_sr=self.sr, target_sr=16000); return " ".join(s.text.strip() for s in self.ear.transcribe(y, language="en", beam_size=5)[0])
