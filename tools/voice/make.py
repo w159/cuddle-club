@@ -2,6 +2,8 @@
 Every voice is invented from a written description. None is a copy of a real person or of a known character.
 
 audition: invents each character in cast.json from its description, a few takes each, and prints them for choosing.
+moods: says a sample in the chosen voice once for each feeling, in several takes, for choosing refs/<who>-<mood>.flac. A line copies the
+melody of its reference, so a reference in the right mood is what makes a cheer sound like a cheer.
 record: says every line of lines.json in its character's chosen voice (refs/) with its mood, and prints the clips for pack.py.
 Every take is written out again by a speech recognizer, so a take that says the wrong words is easy to see.
 """
@@ -10,7 +12,7 @@ import inflect, librosa, numpy as np, soundfile as sf, torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 load = lambda name: json.load(open(os.path.join(HERE, name), encoding="utf-8"))
-NUM = inflect.engine(); T0 = time.time()
+NUM = inflect.engine(); MOODS = load("moods.json"); T0 = time.time()
 def log(*a): print(f"{time.time() - T0:.0f}s", *a, flush=True)
 
 def words(t):
@@ -80,9 +82,9 @@ def trim(x, sr):
     _, (a, b) = librosa.effects.trim(x, top_db=36, frame_length=1024, hop_length=256); a, b = max(0, a - int(.02 * sr)), min(len(x), b + int(.12 * sr))
     y = x[a:b].copy(); n, m = int(.008 * sr), int(.06 * sr); y[:n] *= np.linspace(0, 1, n); y[-m:] *= np.linspace(1, 0, m); return y
 
-def level(x, sr):
-    """The same loudness for every line, measured on the voiced parts only, with the peaks rounded off."""
-    f = librosa.feature.rms(y=x, frame_length=1024, hop_length=256)[0]; loud = f[f > f.max() * .15]; x = x * (.11 / max(1e-4, float(np.sqrt(np.mean(loud ** 2)))))
+def level(x, sr, loud=1):
+    """An even loudness, measured on the voiced parts only, a little under it for a hush and over it for a cheer. Peaks are rounded off."""
+    f = librosa.feature.rms(y=x, frame_length=1024, hop_length=256)[0]; loud = f[f > f.max() * .15]; x = x * (.11 * loud / max(1e-4, float(np.sqrt(np.mean(loud ** 2)))))
     return np.where(np.abs(x) < .7, x, np.sign(x) * (.7 + .28 * np.tanh((np.abs(x) - .7) / .28))).astype(np.float32)
 
 def split(x, sr, n):
@@ -103,11 +105,21 @@ class Ear:
     """Tells the characters apart: which reference voice is a clip closest to (Resemblyzer, Apache-2.0)."""
     def __init__(self):
         from resemblyzer import VoiceEncoder, preprocess_wav
-        self.pre, self.net = preprocess_wav, VoiceEncoder("cpu", verbose=False); d = os.path.join(HERE, "refs"); self.refs = {f[:-5]: self.net.embed_utterance(self.pre(os.path.join(d, f))) for f in sorted(os.listdir(d))}
+        self.pre, self.net = preprocess_wav, VoiceEncoder("cpu", verbose=False); d = os.path.join(HERE, "refs"); self.refs = {f[:-5]: self.net.embed_utterance(self.pre(os.path.join(d, f))) for f in sorted(os.listdir(d)) if "-" not in f}
     def who(self, x, sr, me):
         w = self.pre(x, source_sr=sr)
         if len(w) < 4800: return None, 0, 0
         v = self.net.embed_utterance(w); s = {k: float(np.dot(v, r)) for k, r in self.refs.items()}; best = max(s, key=s.get); return best, round(s[me], 2), round(s[me] - max(q for k, q in s.items() if k != me), 2)
+
+def ref_for(who, mood):
+    f = os.path.join(HERE, "refs", f"{who}-{MOODS[mood]['id']}.flac"); return f if os.path.exists(f) else os.path.join(HERE, "refs", who + ".flac")
+
+def moods(what, job):
+    st, ear = Studio(), Ear(); who, kind = what.split("/"); m = next(v for v in MOODS.values() if v["id"] == kind)
+    for cfg in job["cfg"]:
+        for k in range(job["takes"]):
+            seed = 11 + 97 * k; x, rtf = st.say(f"({m['how']}){m['sample']}", seed, os.path.join(HERE, "refs", who + ".flac"), cfg=cfg); x = trim(x, st.sr); heard = st.hear(x); e, near = off(heard, m["sample"]); hz, move = tune(x, st.sr); near_who, like, lead = ear.who(x, st.sr, who); n = f"{who}-{kind}-{cfg}-{seed}"
+            print("TAKE", json.dumps({"who": who, "mood": kind, "cfg": cfg, "seed": seed, "secs": round(len(x) / st.sr, 1), "slow": round(rtf, 1), "wrong": e, "near": near, "hz": hz, "move": move, "like": like, "sounds": near_who, "loud": round(float(np.sqrt(np.mean(x ** 2))), 3), "heard": heard}), flush=True); send("REF", n + ".flac", flac16(x, st.sr))
 
 def share(lines, n):
     """Splits the work into n equal shares. Single words are said in rows of four, because a voice alone on one word is unsteady."""
@@ -127,7 +139,7 @@ def record(part, job):
     for row in mine:
         who, mood = row[0]["who"], row[0]["mood"]; texts = [spoken(l) for l in row]; text = " ... ".join(texts); best = None
         for k in range(tries):
-            seed = job.get("seed", 1) + 1000 * k + row[0]["id"]; x, rtf = st.say(f"({mood}){text}", seed, os.path.join(HERE, "refs", who + ".flac"), limit=len(text) + 9 * (len(row) - 1)); x = trim(x, st.sr); secs = len(x) / st.sr
+            seed = job.get("seed", 1) + 1000 * k + row[0]["id"]; x, rtf = st.say(f"({MOODS[mood]['how']}){text}", seed, ref_for(who, mood), cfg=job.get("cfg", 2.0), limit=len(text) + 9 * (len(row) - 1)); x = trim(x, st.sr); secs = len(x) / st.sr
             heard = st.hear(x); e, near = off(heard, text); n = len(re.sub(r"[^a-z]", "", text.lower())); pace = secs / max(1, n + 3)  # seconds a letter
             bad = (0 if near < .1 else near * 10) + (0 if .035 < pace < .22 + .12 * (len(row) > 1) else 3); cuts = [x] if len(row) == 1 else split(x, st.sr, len(row))
             if not cuts: bad += 5
@@ -138,10 +150,11 @@ def record(part, job):
             if bad == 0: break
         bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead = best; hz, move = tune(x, st.sr)
         print("LINE", json.dumps({"ids": [l["id"] for l in row], "who": who, "mood": mood, "text": text, "heard": heard, "wrong": e, "near": near, "bad": round(bad, 2), "takes": k + 1, "secs": round(len(x) / st.sr, 2), "hz": hz, "move": move, "slow": round(rtf, 1), "cut": bool(cuts), "sounds": near_who, "like": like, "lead": lead}), flush=True)
-        for l, c in zip(row, cuts or []): send("OUT", f"{l['id']}.mp3", mp3(level(trim(c, st.sr), st.sr), st.sr, "48k"))
+        for l, c in zip(row, cuts or []): send("OUT", f"{l['id']}.mp3", mp3(level(trim(c, st.sr), st.sr, MOODS[mood]["loud"]), st.sr, "48k"))
     log("done")
 
 if __name__ == "__main__":
     job = load("job.json")
     if job["mode"] == "audition": audition(sys.argv[1], job["takes"])
+    elif job["mode"] == "moods": moods(sys.argv[1], job)
     else: record(job["who"].index(json.loads(sys.argv[1]) if sys.argv[1].isdigit() else sys.argv[1]), job)

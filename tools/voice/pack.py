@@ -29,11 +29,11 @@ def main(runs):
             b = open(os.path.join(OUT, pack + ".bin"), "rb").read(); have.update({k: b[a:a + n] for k, (a, n) in at.items()})
     if os.path.exists(report): notes = {n["ids"][0]: n for n in json.load(open(report))}
     for run in runs:
-        clips, said = read(run); have.update({line_key(lines[i]): c for i, c in clips.items()}); notes.update({n["ids"][0]: n for n in said}); print(run, len(clips), "clips")
+        clips, said = read(run); have.update({line_key(lines[i]): c for i, c in clips.items() if i < len(lines)}); notes.update({n["ids"][0]: n for n in said if n["ids"][0] < len(lines)}); print(run, len(clips), "clips")
     packs, new = collections.defaultdict(bytearray), collections.defaultdict(dict); missing = []
     for l in lines:
         k, p = line_key(l), l.get("pack") or l["who"]
-        if k in new[p]: continue
+        if k in new.get(p, {}): continue
         if k not in have: missing.append(l["id"]); continue
         new[p][k] = [len(packs[p]), len(have[k])]; packs[p] += have[k]
     for p, b in packs.items(): open(os.path.join(OUT, p + ".bin"), "wb").write(b)

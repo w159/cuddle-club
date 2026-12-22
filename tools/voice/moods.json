@@ -1,0 +1,110 @@
+{
+ "very excited, delighted, lots of energy": {
+  "id": "excited",
+  "how": "Bursting with excitement, very high energy, fast and lively, big happy smile",
+  "sample": "Oh wow, look at that! We found another one! Come on, come on, there are even more to find! This is so exciting!",
+  "loud": 1.06
+ },
+ "cheering and celebrating, joyful, loud and proud": {
+  "id": "cheer",
+  "how": "Cheering out loud, celebrating a big win, hooray, triumphant and overjoyed",
+  "sample": "Hooray! You did it! You really did it! That was amazing! What a champion! Yes, yes, yes!",
+  "loud": 1.12
+ },
+ "cheerful and bright, smiling": {
+  "id": "bright",
+  "how": "Cheerful and bright, smiling, light and bouncy",
+  "sample": "What a lovely day to go exploring! The sun is out, and everyone is waiting for you. Let us see what we can find!",
+  "loud": 1.0
+ },
+ "clear and friendly, helpful": {
+  "id": "teach",
+  "how": "Clear and friendly teacher, steady pace, helpful",
+  "sample": "First, pick a color. Then tap inside the lines, and the paint pours in. If you make a mistake, just press undo.",
+  "loud": 1.0
+ },
+ "curious and playful, with a rising questioning tone": {
+  "id": "curious",
+  "how": "Very curious and playful, wondering out loud, voice rising at the end of the question",
+  "sample": "Hmm, what could that be? Do you think it is a treasure? Where do you suppose it came from? Shall we take a look?",
+  "loud": 1.0
+ },
+ "warm, kind and encouraging": {
+  "id": "kind",
+  "how": "Warm, kind and encouraging, gentle smile, reassuring",
+  "sample": "You are doing so well. Take your time, there is no hurry at all. I knew you could do it. I am proud of you.",
+  "loud": 0.92
+ },
+ "soft, gentle and slow": {
+  "id": "soft",
+  "how": "Very soft and slow, quiet and gentle, calm bedtime voice",
+  "sample": "Good night, little one. The stars are coming out now. Close your eyes, and listen to the waves. Sleep well.",
+  "loud": 0.75
+ },
+ "whispering softly, sleepy and tender": {
+  "id": "whisper",
+  "how": "Whispering very quietly, breathy whisper, barely making a sound",
+  "sample": "Shh. Quiet now. The baby is asleep. Let us tiptoe out, very, very softly. Sweet dreams.",
+  "loud": 0.6
+ },
+ "full of love, tender and close": {
+  "id": "love",
+  "how": "Full of love, tender, slow and close, heartfelt",
+  "sample": "You are so loved. More than all the stars, and more than all the sea. Always remember that. Always.",
+  "loud": 0.85
+ },
+ "full of wonder, magical storytelling": {
+  "id": "wonder",
+  "how": "Full of wonder, amazed, slow and magical, storyteller drawing the listener in",
+  "sample": "And then, the whole sky began to glow. A thousand tiny lights, floating down like snow. It was the most beautiful thing anyone had ever seen.",
+  "loud": 0.9
+ },
+ "dramatic storytelling, building suspense": {
+  "id": "drama",
+  "how": "Dramatic storyteller, tense, building suspense, sudden and intense",
+  "sample": "The sky turned dark. The wind began to howl. Louder, and louder, and then, all at once, crash! Every light went out.",
+  "loud": 1.05
+ },
+ "friendly and comforting, a small oops": {
+  "id": "oops",
+  "how": "Oh dear, a little sorry and sympathetic, soft and comforting, falling tone",
+  "sample": "Oh, no. That did not work, did it? Never mind. It happens to everybody. Let us try that one again.",
+  "loud": 0.88
+ },
+ "giggling, cheeky and silly": {
+  "id": "giggle",
+  "how": "Giggling and laughing while talking, very silly and cheeky",
+  "sample": "Hee hee hee! Oh, that is so silly! Ha ha, you have bubbles all over your nose! Hee hee, stop it, that tickles!",
+  "loud": 1.0
+ },
+ "worried and flustered": {
+  "id": "worried",
+  "how": "Worried and flustered, upset, voice shaking a little, out of breath",
+  "sample": "Oh no, oh dear, oh no! I have looked everywhere, and it is gone! What am I going to do? Please, can you help me?",
+  "loud": 1.0
+ },
+ "very happy and thankful": {
+  "id": "thanks",
+  "how": "Overjoyed and thankful, moved, warm and relieved",
+  "sample": "You found it! Oh, thank you, thank you so much! I thought it was gone for good. You are a true friend.",
+  "loud": 1.0
+ },
+ "quiet and secretive, in a hush": {
+  "id": "secret",
+  "how": "Hushed and secretive, almost whispering, leaning in close",
+  "sample": "Psst. Come closer. I know a secret. There is something hidden under the old bridge. Do not tell anyone.",
+  "loud": 0.7
+ },
+ "proud and boastful, teasing": {
+  "id": "proud",
+  "how": "Proud and boastful, showing off, teasing with a grin",
+  "sample": "Ha! Nobody is better at this than me. Nobody! You can try, of course. But I have never lost, not even once.",
+  "loud": 1.0
+ },
+ "full of love, building with excitement": {
+  "id": "bigger",
+  "how": "Full of love, getting bigger and more excited with every word",
+  "sample": "I love you this much. No, wait, this much. No, even more than that, all the way up to the sky!",
+  "loud": 1.05
+ }
+}
