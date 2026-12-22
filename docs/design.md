@@ -1,0 +1,119 @@
+# Cuddle Club: Star Island - design
+
+For boys and girls of 6 to 10, played on an iPad in Safari, by finger, often alone. A 6 year old must be able to play it without reading. A 10 year old must still find things to master.
+
+## The idea
+
+You are your pet. You run, jump, swim, glide and dash around a 3D island as the pet you made. A storm blew the 50 Star Lights out of the lighthouse and scattered them. You find them, and each one makes the lighthouse shine brighter.
+
+The first version was a set of cards you tapped. This one is a place you move through with your own hands. Everything the first game had is still here, but as something you walk up to and do.
+
+## Core loop
+
+1. An arrow and a beam point to one thing worth doing next. You can ignore it.
+2. On the way you see something else: a star on a roof, a red X, a wiggling bush, a friend with a yellow star over their head.
+3. You try it. It takes some skill: a jump, a kick, a rhythm, a steer, a sum.
+4. You get a Star Light, or hearts.
+5. Stars unlock new ways to move. Hearts buy clothes and furniture.
+6. With a new move, places you could see but not reach are now open.
+
+A round of this takes 1 to 4 minutes. That suits a short sitting, and there is always a next one.
+
+## World
+
+One island, no loading screens, five regions with their own ground, plants, light, music and friends.
+
+| Region | Feel | What is there |
+|---|---|---|
+| Clubhouse Green | Home, safe, sunny | Clubhouse, shop, mailbox, easel, garden, playground, fountain, lighthouse |
+| Whisper Woods | Shady, secrets | Bouncy mushrooms, tree house, pond, hide and seek |
+| Shell Beach | Open, fast | Pier, small islands to swim to, dance stage, race |
+| Sunset Canyon | High and dry | Table rocks, stone arch, wind columns to glide on |
+| Snowcap Peak | The big climb | A path to the top, the sled run down |
+
+You can see the lighthouse and the mountain from almost anywhere, so nobody gets lost. The map lets you hop to any region you have walked to once.
+
+## Characters
+
+Your pet is one of six kinds (kitten, puppy, bunny, birdie, bear, fox) with your colors, pattern, eyes, clothes and name. You can have 12 and swap between them; the others potter about the green.
+
+Ten friends live on the island. Each has a name, a home, a problem and a way of talking. Each problem is a different kind of play: find lost things, shake trees, chase a runaway, dig up treasure, grow a plant, win a race.
+
+## Goals and what they give
+
+| Star Lights | You get | Why it matters |
+|---|---|---|
+| 4 | Glider | Cross the canyon, reach roofs |
+| 10 | Bunny Boots | Double jump: ledges and table rocks |
+| 18 | Zoom Paws | A dash: better race times |
+| 28 | Cloud Steps | Triple jump: everywhere |
+| 38 | Rainbow Trail | To show off |
+| 50 | Star Festival | The ending: fireworks and a dance |
+
+Stars come from three places so different children get there their own way: 20 are hidden, 10 come from friends, 20 come from activities (one for finishing, one for gold).
+
+## Activities
+
+Ten, each a different skill. Finishing always counts. Gold is for practice. Harder rounds come by themselves when you do well.
+
+| Activity | What your hands do | What your head does |
+|---|---|---|
+| Star Kick | Run into a ball, aim past a goalie | Angles |
+| Cookie Catch | Move under falling cookies | Add up to a number |
+| Mushroom Music | Bounce on mushrooms | Remember a tune |
+| Stepping Stones | Jump across a river | See the pattern |
+| Hide and Seek | Search bushes | Watch and listen |
+| Word Bubbles | Jump into letters | Spell |
+| Beach Dash | Race through rings | Pick a line |
+| Dance Party | Press on the beat | Rhythm |
+| Canyon Glide | Steer in the air | Name shapes |
+| Sled Run | Steer downhill, dodge | React |
+
+## What brings a child back
+
+Things left to find that they have already seen, a pet that is theirs, a clubhouse they are filling, a time to beat, paintings on the wall, and a new letter from Daddy.
+
+What is left out on purpose: no streaks, no "come back tomorrow or lose", no lives, no timers that sell something, no loot boxes, no ads, no accounts, no chat, no links out. A pet that has not been cared for is never sad or ill. The daily present is the same size whether you came yesterday or not. After 20 minutes (a parent can change it) the pet asks for a stretch.
+
+## Where each old part went
+
+| First version | Now |
+|---|---|
+| Pets, design, dress up | The dressing room: a live 3D pet you turn with a finger, 45 clothes, trails and gliders |
+| Care buttons | In the clubhouse, by hand: throw food in, scrub with the soap, brush the fur, sing to sleep, swipe for tricks |
+| Garden | Six beds on the green you walk to, dig, plant and water |
+| Room decor | A 3D clubhouse you walk around in; place, turn and move 36 pieces of furniture, 8 room looks |
+| Stickers | Badges |
+| Park | A real playground: swings, slide, trampoline, bubbles, a ball |
+| Learning games | Folded into the activities above |
+| Paint Studio | Rebuilt: see below |
+| Daddy's letters, Briar Briar, hug, album, voice | The mailbox by the clubhouse door. His words are unchanged. |
+| Jokes, silly things, photo booth | A joke button, silly moves, and a camera that works anywhere on the island |
+| Helper jobs | The notice board: three little jobs a day |
+
+## Paint Studio
+
+A real paint program at child size. The bucket fills up to the lines like the old paint programs did, closes tiny gaps, and can pour patterns. 12 brushes, lines you can bend, 16 shapes, stamps, words, pick up and move, mirrors, zoom with two fingers, 40 steps of undo, coloring pages, any color. Saved paintings open again at full size.
+
+## Art
+
+Toy-like and soft: round shapes, big heads, thick simple forms, clean color with no outlines in the world. The interface uses one icon set drawn for this game with a dark outline, on cream panels with chunky buttons. One typeface, Fredoka. No emoji. Nothing is copied from another game, and all models, pictures, music and sounds are made by code in this repository. See `licenses.md`.
+
+Light moves through a slow day and night. At night windows, lamps and the lighthouse glow.
+
+## Sound
+
+Each region has its own tune, written for the game and played by small synthesised instruments (marimba, kalimba, steel drum, twangy guitar, bells). Races and the dance have their own. Every touch makes a sound. Each kind of pet has a voice. Text is read aloud with the device's own voice, which can be turned off.
+
+## Controls
+
+| | Move | Camera | Jump | Do |
+|---|---|---|---|---|
+| Touch | Left thumb anywhere, or tap a spot | Drag on the right | Big button | Button that shows what it will do |
+| Keys | WASD or arrows | Mouse drag | Space | E or Enter |
+
+There is one "do" button, and its picture changes with what is near. A tap on the ground also walks you there, which is easiest for the youngest.
+
+## Technical choices
+
+three.js for drawing, kept in the repository, with plain JavaScript modules and no build step, because the site is served straight from the main branch by GitHub Pages and must work with no network. The picture quality follows the measured frame rate. See `architecture.md`.
