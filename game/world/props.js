@@ -7,6 +7,10 @@ import { PLACES, MESAS, ISLETS, POND, SIZE } from './layout.js';
 import { noise } from './terrain.js';
 
 const PI = Math.PI;
+const LOGS = [[-52, -14, 0.5], [-70, 24, 2.1], [-40, 14, 1.2], [-84, 4, 0.2]];
+const STUMPS = [[-60, 6], [-68, -22], [-50, 22], [7.5, 20]];
+const LAMPS = [[4.4, 8.8], [-4.4, 8.8], [-10.5, 4.2], [11, 2.8], [2.6, 30], [-28, 6], [-6, -16], [21, 7.4], [-5.5, 45]];
+const BENCHES = [[5.8, 14.5, -1.4], [-5.8, 14.5, 1.4], [10, 28, 2.6], [-44, 0.5, 0.2], [-15.5, 74, 3.0]];
 export const matStill = mat(), matGlow = mat({ glow: 1.1, rim: false }), matBig = mat({ fade: true });
 const SWAY = { tree: mat({ sway: 0.018, fade: true }), bush: mat({ sway: 0.03, fade: true }), flower: mat({ sway: 0.13, push: 0.9 }), palm: mat({ sway: 0.02, fade: true }) };
 const DEPTH = { tree: swayDepth(0.018), bush: swayDepth(0.03) };
@@ -46,7 +50,8 @@ export function dress(scene, T, { grass = 1 } = {}) {
   place('bridge', 32, 4.6, 0, 2.75); place('pier', ...PLACES.pier, 0, 0); place('stage', ...PLACES.stage, -1.8); place('goal', ...PLACES.goal, PI * 0.5); place('treehouse', ...PLACES.treehouse); place('arch', PLACES.arch[0], PLACES.arch[1], 1.2, T.height(...PLACES.arch) - 0.6); place('beacon', ...PLACES.summit);
   place('slide', PLACES.playground[0] + 6, PLACES.playground[1] - 1, -0.5); place('swingFrame', PLACES.playground[0] - 6, PLACES.playground[1] + 3, 0.5);
 
-  const tree = (name, x, z, s, r = 0.34) => { const y = T.height(x, z) - 0.08; batch.add(name, SWAY.tree, x, y, z, R() * 6.28, s, { depth: DEPTH.tree, sy: 0.92 + R() * 0.2 }); taken.push([x, z, 1.1 * s]); const c = solids.cyl(x, z, r * s, y - 1, y + 2.2 * s, { tree: name, s }); shakes.push(c); };
+  const OPEN = [[-16.5, 20, 4], ...BENCHES.map(q => [q[0], q[1], 2.2]), ...LAMPS.map(q => [q[0], q[1], 1.6]), ...LOGS.map(q => [q[0], q[1], 2.2]), ...STUMPS.map(q => [q[0], q[1], 1.6])]; // no trees in front of the goal, or on top of a bench, a lamp, a log or a stump
+  const tree = (name, x, z, s, r = 0.34) => { if (OPEN.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) { R(); R(); taken.push([x, z, 1.1 * s]); return; } const y = T.height(x, z) - 0.08; batch.add(name, SWAY.tree, x, y, z, R() * 6.28, s, { depth: DEPTH.tree, sy: 0.92 + R() * 0.2 }); taken.push([x, z, 1.1 * s]); const c = solids.cyl(x, z, r * s, y - 1, y + 2.2 * s, { tree: name, s }); shakes.push(c); };
   const scatter = (n, x0, z0, r0, fn, tries = 12) => { for (let i = 0; i < n; i++) for (let t = 0; t < tries; t++) { const a = R() * 6.28, d = Math.sqrt(R()) * r0, x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d; if (fn(x, z) !== false) break; } };
 
   // ---- woods ----
@@ -71,15 +76,15 @@ export function dress(scene, T, { grass = 1 } = {}) {
   scatter(90, 0, 0, 105, (x, z) => { const zn = T.zoneAt(x, z); if (zn === 'peak' || zn === 'canyon' || T.maskAt(x, z, 1) > 0.35 || !ok(x, z, 1)) return false; const y = T.height(x, z), s = 0.75 + R() * 0.6; batch.add(R() < 0.6 ? 'bush' : 'bushBerry', SWAY.bush, x, y - 0.05, z, R() * 6.28, s, { depth: DEPTH.bush }); taken.push([x, z, 0.7 * s]); shakes.push(solids.cyl(x, z, 0.62 * s, y - 1, y + 0.8 * s, { bush: true, s, ghost: true })); });
   scatter(60, 0, 0, 108, (x, z) => { const zn = T.zoneAt(x, z); if (zn === 'peak' || zn === 'canyon' || !ok(x, z, 0.8)) return false; const y = T.height(x, z), s = 0.6 + R() * 0.8; batch.add(R() < 0.5 ? 'rockA' : 'rockB', matBig, x, y - 0.1, z, R() * 6.28, s); if (s > 0.8) solids.cyl(x, z, 0.75 * s, y - 1, y + 0.65 * s); });
   scatter(70, -64, -2, 40, (x, z) => { if (!ok(x, z, 0.3)) return false; const y = T.height(x, z); batch.add(R() < 0.6 ? 'fern' : 'mushroomS', SWAY.bush, x, y - 0.02, z, R() * 6.28, 0.8 + R() * 0.6, { shadow: false }); });
-  [[-52, -14, 0.5], [-70, 24, 2.1], [-40, 14, 1.2], [-84, 4, 0.2]].forEach(([x, z, a]) => { const y = T.height(x, z); batch.add('log', matStill, x, y - 0.06, z, a, 1); solids.box(x, z, 1.5, 0.4, y - 1, y + 0.8, a); taken.push([x, z, 1.8]); });
-  [[-60, 6], [-68, -22], [-50, 22], [7.5, 20]].forEach(([x, z]) => { const y = T.height(x, z); batch.add('stump', matStill, x, y - 0.04, z, R() * 6, 1); solids.cyl(x, z, 0.46, y - 1, y + 0.56); });
+  LOGS.forEach(([x, z, a]) => { const y = T.height(x, z); batch.add('log', matStill, x, y - 0.06, z, a, 1); solids.box(x, z, 1.5, 0.4, y - 1, y + 0.8, a); taken.push([x, z, 1.8]); });
+  STUMPS.forEach(([x, z]) => { const y = T.height(x, z); batch.add('stump', matStill, x, y - 0.04, z, R() * 6, 1); solids.cyl(x, z, 0.46, y - 1, y + 0.56); });
   scatter(26, POND[0], POND[1], POND[2] + 3, (x, z) => { const y = T.height(x, z); if (y < -0.5 || y > 0.7) return false; batch.add('reed', SWAY.flower, x, y, z, R() * 6, 1 + R() * 0.4, { shadow: false }); });
   // flowers grow in drifts
   for (let i = 0; i < 1500; i++) { const x = (R() - 0.5) * 200, z = (R() - 0.5) * 190; if (noise(x * 0.09 + 50, z * 0.09) < 0.60 || T.maskAt(x, z, 0) > 0.2 || T.maskAt(x, z, 1) > 0.25 || T.maskAt(x, z, 2) > 0.2 || T.maskAt(x, z, 3) > 0.4 || T.height(x, z) < 1.2 || T.slope(x, z) < 0.88 || !clear(x, z, -1.5)) continue; const k = Math.floor(noise(x * 0.05 + 9, z * 0.05 + 30) * 9) % 6; batch.add(k === 5 ? 'tulip' : 'flower' + k, SWAY.flower, x, T.height(x, z) - 0.02, z, R() * 6.28, 0.9 + R() * 0.5, { shadow: false }); }
   // fence round the garden, lamps by the paths, benches
   const [gx, gz] = PLACES.garden; for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const x = gx - 3 + i * 2, z = gz + s * 5.2; if (s < 0 && i === 2) continue; batch.add('fence', matStill, x, T.height(x, z), z, 0, 1); solids.box(x, z, 1.0, 0.1, 2, 4.2); } for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const x = gx + s * 4, z = gz - 4 + i * 2; if (s > 0 && i === 2) continue; batch.add('fence', matStill, x, T.height(x, z), z, PI / 2, 1); solids.box(x, z, 1.0, 0.1, 2, 4.2, PI / 2); }
-  [[4.4, 8.8], [-4.4, 8.8], [-10.5, 4.2], [11, 2.8], [2.6, 30], [-28, 6], [-6, -16], [21, 7.4], [-5.5, 45]].forEach(([x, z]) => { const y = T.height(x, z); batch.add('lamp', matStill, x, y - 0.05, z, 0, 1); solids.cyl(x, z, 0.16, y - 1, y + 2.6); });
-  [[5.8, 14.5, -1.4], [-5.8, 14.5, 1.4], [10, 28, 2.6], [-44, 0.5, 0.2], [-15.5, 74, 3.0]].forEach(([x, z, a]) => { const y = T.height(x, z); batch.add('bench', matStill, x, y, z, a, 1); solids.box(x, z, 0.95, 0.35, y - 1, y + 0.55, a, { seat: true, yaw: a }); });
+  LAMPS.forEach(([x, z]) => { const y = T.height(x, z); batch.add('lamp', matStill, x, y - 0.05, z, 0, 1); solids.cyl(x, z, 0.16, y - 1, y + 2.6); });
+  BENCHES.forEach(([x, z, a]) => { const y = T.height(x, z); batch.add('bench', matStill, x, y, z, a, 1); solids.box(x, z, 0.95, 0.35, y - 1, y + 0.55, a, { seat: true, yaw: a }); });
 
   // ---- grass: tufts in tiles, only the near ones are drawn ----
   const tiles = [], tuft = MODELS.tuft()[0], TILE = 16, M = new THREE.Matrix4();
