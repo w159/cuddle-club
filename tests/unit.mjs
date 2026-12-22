@@ -1,0 +1,269 @@
+// Run: npm test. Checks that need no browser: the save and its migration, the paint bucket, the offline file list, and house rules for the art.
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), files = d => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(f => f.isDirectory() ? files(d + '/' + f.name) : [d + '/' + f.name]);
+const store = {}; globalThis.window = globalThis; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } }; globalThis.document = { addEventListener() {}, createElement: () => ({ style: {}, getContext: () => null }) };
+
+// ---------- the save ----------
+const OLD = { v: 2, pets: [{ id: 'a1', species: 'cat', name: 'Mittens', age: 'baby', fur: '#a9a9b5', fur2: '#f6c6d0', pattern: 'patches', eyes: '#8d6e63', hat: 'crown', face: 'hearts', neck: 'lei', body: 'wings', outfit: '#a66cff', stats: { food: 50, clean: 60, fun: 70, sleep: 80 }, love: 130, born: 1 }, { id: 'b2', species: 'fox', name: 'Ember', age: 'grown', fur: '#f4a259', pattern: 'solid', stats: {}, love: 10 }], cur: 'b2', hearts: 321, owned: ['crown', 'wings', 'teddy', 'ocean'], room: { theme: 'ocean', decor: { floorL: 'teddy', wallL: 'rainbow' } }, pantry: { carrot: 3 }, garden: [{ crop: 'corn', planted: 5, water: 1 }, null, null, null, null, null], stickers: ['snack', 'l-hug'], counts: { feed: 9, hearts: 400 }, skill: { math: 4 }, settings: { childName: 'Briar', voice: false, ageBand: '5-6' }, daily: { last: '2026-12-01' }, art: ['data:image/jpeg;base64,AAA', 'data:image/jpeg;base64,BBB'], love: { count: 7, last: '2026-12-01', hugAt: 0 }, t: Date.now() };
+const raw = JSON.stringify(OLD); store['cuddle-club-v2'] = raw; store['kitty-cuddle-club'] = '{"cats":[]}';
+const save = await import('../game/save.js'), S = save.load();
+test('an old save comes across whole', () => {
+  assert.deepStrictEqual(S.pets.map(p => p.name), ['Mittens', 'Ember']); const m = S.pets[0]; for (const k of ['species', 'age', 'fur', 'fur2', 'pattern', 'eyes', 'hat', 'face', 'neck', 'body', 'outfit', 'love']) assert.strictEqual(m[k], OLD.pets[0][k], k); for (const k of ['food', 'clean', 'fun', 'sleep']) assert.strictEqual(Math.round(m.stats[k]), OLD.pets[0].stats[k], k);
+  assert.strictEqual(S.cur, 'b2'); assert.strictEqual(S.hearts, 321); for (const id of OLD.owned) assert(S.owned.includes(id), id); assert.strictEqual(S.pantry.carrot, 3); assert.deepStrictEqual(S.stickers.filter(s => OLD.stickers.includes(s)), OLD.stickers); assert.strictEqual(S.counts.feed, 9); assert.deepStrictEqual(S.art, OLD.art); assert.strictEqual(S.garden[0].crop, 'corn'); assert.strictEqual(S.settings.childName, 'Briar'); assert.strictEqual(S.settings.voice, false); assert.strictEqual(S.love.count, 7); assert.strictEqual(S.room.theme, 'ocean'); assert.deepStrictEqual(S.home.items.map(i => i.id).sort(), ['rainbow', 'teddy']);
+});
+test('the old saves are never written to', () => { save.save(true); save.reward(5); save.save(true); assert.strictEqual(store['cuddle-club-v2'], raw); assert.strictEqual(store['kitty-cuddle-club'], '{"cats":[]}'); assert(store['cuddle-club-v3']); });
+test('no old storage key is written or removed anywhere in the game', () => { for (const f of files('game').filter(f => f.endsWith('.js') && !f.includes('vendor'))) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); assert(!/removeItem\((V1|V2|'cuddle-club-v2'|'kitty)/.test(t), f); assert(!/setItem\((V1|V2|'cuddle-club-v2'|'kitty)/.test(t), f); assert(!/deleteDatabase/.test(t), f); } });
+
+// ---------- house rules ----------
+const text = files('game').filter(f => /\.(js|css)$/.test(f) && !f.includes('vendor'));
+test('no emoji and no links to other sites', () => { for (const f of [...text, './index.html', './sw.js']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); const e = t.match(/\p{Extended_Pictographic}/u); assert(!e, `${f}: ${e && e[0]}`); const u = (t.match(/https?:\/\/[^\s'"`)]+/g) || []).filter(q => !q.startsWith('http://www.w3.org/')); assert.deepStrictEqual(u, [], f); } });
+test('the offline copy lists every file of the game', () => { const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), list = [...sw.matchAll(/^\s+'([^']+)',$/gm)].map(m => m[1]).filter(f => f !== './'), want = ['index.html', 'manifest.webmanifest', ...files('icons'), ...files('game').filter(f => !f.endsWith('.txt') && !f.endsWith('.md'))]; assert.deepStrictEqual(list.slice().sort(), want.sort()); });
+test('every import points at a real file and name', () => { for (const f of text.filter(f => f.endsWith('.js'))) for (const m of fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/(?:from|import\()\s*'(\.[^']+)'/g)) assert(fs.existsSync(path.join(ROOT, path.dirname(f), m[1])), `${f} -> ${m[1]}`); });
+const { ICONS } = await import('../game/ui/icons.js');
+test('every icon that is asked for is drawn', () => { for (const f of text.filter(f => f.endsWith('.js'))) for (const m of fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(/\bicon\('([a-z_]+)'/g)) assert(ICONS[m[1]], `${f}: ${m[1]}`); });
+const { HIDDEN, GEAR } = await import('../game/play/stars.js'), { FRIENDS } = await import('../game/play/friends.js'), { ACTS } = await import('../game/play/act.js');
+test('there are exactly 50 Star Lights and every helper can be reached in order', () => { assert.strictEqual(HIDDEN.length + FRIENDS.length + ACTS.length * 2, 50); assert.strictEqual(new Set(HIDDEN.map(h => h.id)).size, HIDDEN.length); const free = HIDDEN.filter(h => !h.need).length; for (const g of GEAR) assert(g.n <= 50); assert(free + ACTS.length >= GEAR[0].n, 'enough stars before the first helper'); });
+
+// ---------- Paint Studio ----------
+const { E, PATTERNS } = await import('../game/paint/engine.js');
+const eq = (a, b, msg) => assert.strictEqual(JSON.stringify(Array.from(a && a.length !== undefined ? a : [a])), JSON.stringify(Array.from(b && b.length !== undefined ? b : [b])), msg);
+const blank = (W, H, c = [255, 255, 255, 255]) => { const data = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < data.length; i += 4) data.set(c, i); return { width: W, height: H, data }; };
+const setPx = (img, x, y, c) => img.data.set(c, (y * img.width + x) * 4);
+const RED = [255, 0, 0, 255], BLACK = [0, 0, 0, 255], WHITE = [255, 255, 255, 255];
+const at = (img, x, y) => E.colorAt(img, x, y);
+
+test('rgba/hex', () => {
+  eq(E.rgba('#f0445a'), [240, 68, 90, 255]);
+  eq(E.rgba('#abc'), [170, 187, 204, 255]);
+  for (const bad of ['', 'zzz', '#12', '#12345', null, undefined, 'red']) eq(E.rgba(bad), [0, 0, 0, 255], `bad input ${bad}`);
+  assert.strictEqual(E.hex(240, 68, 90), '#f0445a');
+  assert.strictEqual(E.hex(0, 0, 0), '#000000');
+});
+
+test('fill enclosed ring', () => {
+  const img = blank(200, 200);
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const d = Math.hypot(x - 100, y - 100);
+    if (d >= 57 && d <= 63) setPx(img, x, y, BLACK);
+  }
+  const box = E.fill(img, 100, 100, RED);
+  assert(box, 'fill returned a box');
+  eq(at(img, 100, 100), RED);
+  eq(at(img, 5, 5), WHITE, 'outside stays white');
+  eq(at(img, 160, 100), BLACK, 'ring middle stays black');
+  eq(at(img, 100, 40), BLACK, 'ring top stays black');
+  assert(box.x <= 50 && box.x + box.w >= 150 && box.y <= 50 && box.y + box.h >= 150, 'box covers inside');
+  assert(box.x >= 36 && box.y >= 36 && box.x + box.w <= 164 && box.y + box.h <= 164, `box within ring bounds +1: ${JSON.stringify(box)}`);
+});
+
+test('fill open line leaks', () => {
+  const img = blank(200, 200);
+  for (let y = 0; y < 150; y++) for (let x = 98; x < 102; x++) setPx(img, x, y, BLACK);
+  assert(E.fill(img, 20, 20, RED));
+  eq(at(img, 20, 20), RED);
+  eq(at(img, 180, 20), RED, 'leaked to the right side');
+  eq(at(img, 100, 50), BLACK, 'line itself stays black');
+});
+
+test('fill no-op and out of bounds', () => {
+  const img = blank(200, 200, RED);
+  const before = Uint8ClampedArray.from(img.data);
+  assert.strictEqual(E.fill(img, 50, 50, RED), null);
+  eq(img.data, before, 'no-op changes nothing');
+  const w = blank(200, 200), wb = Uint8ClampedArray.from(w.data);
+  for (const [x, y] of [[-1, 5], [200, 5], [5, -1], [5, 200]]) assert.strictEqual(E.fill(w, x, y, RED), null, `${x},${y}`);
+  eq(w.data, wb, 'out of bounds changes nothing');
+});
+
+test('fill tolerance with seeded noise', () => {
+  let seed = 12345;
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const img = blank(200, 200);
+  for (let i = 0; i < img.data.length; i += 4) for (let c = 0; c < 3; c++) img.data[i + c] = 235 + Math.floor(rnd() * 41) - 20; // 215..255
+  setPx(img, 100, 100, [235, 235, 235, 255]); // tapped pixel is a mid-noise one: worst case spread from it is 20 per channel
+  assert(E.fill(img, 100, 100, RED));
+  let left = 0;
+  for (let i = 0; i < img.data.length; i += 4) if (img.data[i] !== 255 || img.data[i + 1] !== 0 || img.data[i + 2] !== 0) left++;
+  assert.strictEqual(left, 0, `${left} noisy pixels left unfilled`);
+});
+
+// An anti-aliased black ring (what arc + stroke makes) on white: coverage ramps over one pixel on both sides.
+const RING = { cx: 100, cy: 100, r0: 56.5, r1: 63.5 }; // inner and outer edge
+const ringCoverage = (x, y) => {
+  const d = Math.hypot(x + 0.5 - RING.cx, y + 0.5 - RING.cy);
+  return Math.min(1, Math.max(0, Math.min(d - RING.r0, RING.r1 - d) + 0.5));
+};
+const aaRing = (cut) => {
+  const img = blank(200, 200);
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const a = cut && cut(x, y) ? 0 : ringCoverage(x, y), v = Math.round(255 * (1 - a));
+    setPx(img, x, y, [v, v, v, 255]);
+  }
+  return img;
+};
+const near3 = (c, e, t) => Math.abs(c[0] - e[0]) + Math.abs(c[1] - e[1]) + Math.abs(c[2] - e[2]) <= t;
+
+test('fill anti-aliased ring: no leak, no halo, line keeps its shape', () => {
+  const img = aaRing(), orig = Uint8ClampedArray.from(img.data);
+  assert(E.fill(img, 100, 100, RED));
+  let bad = [];
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const a = ringCoverage(x, y), d = Math.hypot(x + 0.5 - 100, y + 0.5 - 100), i = (y * 200 + x) * 4;
+    if (d > 60) { if (img.data[i] !== orig[i] || img.data[i + 1] !== orig[i + 1]) bad.push(`outside moved ${x},${y}`); continue; }
+    // inside half: every pixel is (1 - a) new color + a black, i.e. no share of the old white is left (that would be a halo)
+    const want = [Math.round(255 * (1 - a)), 0, 0];
+    if (!near3(at(img, x, y), want, 6)) bad.push(`${x},${y} a=${a.toFixed(2)} got ${at(img, x, y)} want ${want}`);
+  }
+  assert.strictEqual(bad.length, 0, `${bad.length} wrong pixels, first: ${bad.slice(0, 3).join(' | ')}`);
+});
+
+test('fill refill replaces the old color right up to the line', () => {
+  const img = aaRing();
+  E.fill(img, 100, 100, RED);
+  const BLUE = [60, 108, 240, 255];
+  assert(E.fill(img, 100, 100, BLUE));
+  let bad = [];
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const a = ringCoverage(x, y), d = Math.hypot(x + 0.5 - 100, y + 0.5 - 100);
+    if (d > 60) continue;
+    const want = [Math.round(BLUE[0] * (1 - a)), Math.round(BLUE[1] * (1 - a)), Math.round(BLUE[2] * (1 - a))];
+    if (!near3(at(img, x, y), want, 12)) bad.push(`${x},${y} a=${a.toFixed(2)} got ${at(img, x, y)} want ${want}`);
+  }
+  assert.strictEqual(bad.length, 0, `${bad.length} pixels kept the old red, first: ${bad.slice(0, 3).join(' | ')}`);
+});
+
+test('fill gap rule: holes up to 2 pixels in a line stay closed, wider ones pour through', () => {
+  const slit = w => aaRing((x, y) => y < 100 && x >= 100 && x < 100 + w);
+  const outsideMoved = img => { let n = 0; for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) if (Math.hypot(x + 0.5 - 100, y + 0.5 - 100) > 66 && at(img, x, y)[1] !== 255) n++; return n; };
+  for (const w of [1, 2]) {
+    const img = slit(w);
+    assert(E.fill(img, 100, 100, RED));
+    assert.strictEqual(outsideMoved(img), 0, `a ${w}px slit leaked`);
+    eq(at(img, 100, 100), RED);
+  }
+  const wide = slit(5);
+  E.fill(wide, 100, 100, RED);
+  assert(outsideMoved(wide) > 1000, 'a 5px opening must still pour out (open doors stay open)');
+  const big = slit(4);
+  E.fill(big, 100, 100, RED, 64, 4); // a bigger closing size, used on small screens where 2 CSS px is more canvas px
+  assert.strictEqual(outsideMoved(big), 0, 'gap 4 closes a 4px slit');
+});
+
+test('fill textured line (crayon grain) holds paint back', () => {
+  let seed = 7;
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  // a square outline 6px thick: 30% of its pixels are missing, and every 9th column or row has a 1px slit through it
+  const img = blank(200, 200);
+  for (let y = 40; y < 160; y++) for (let x = 40; x < 160; x++) {
+    const edge = Math.min(x - 40, y - 40, 159 - x, 159 - y);
+    if (edge >= 6) continue;
+    const slit = (edge === Math.min(x - 40, 159 - x) ? y : x) % 9 === 0;
+    if (!slit && rnd() > 0.3) setPx(img, x, y, [200 + Math.floor(rnd() * 40), 30, 30, 255]);
+  }
+  assert(E.fill(img, 100, 100, [0, 0, 255, 255]));
+  let leaked = 0, inside = 0;
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const c = at(img, x, y), blue = c[0] === 0 && c[1] === 0 && c[2] === 255;
+    if ((x < 34 || x > 165 || y < 34 || y > 165) && blue) leaked++;
+    if (x > 50 && x < 150 && y > 50 && y < 150 && blue) inside++;
+  }
+  assert.strictEqual(leaked, 0, 'fill leaked out of the grainy square');
+  assert(inside > 9000, 'the inside is painted');
+});
+
+test('fill soft glow (neon) leaves no unpainted ramp next to the line', () => {
+  // a solid line with a 8px glow falling off to white on the inside
+  const img = blank(200, 200);
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const d = Math.hypot(x + 0.5 - 100, y + 0.5 - 100);
+    if (d >= 60 && d <= 66) setPx(img, x, y, [40, 40, 40, 255]);
+    else if (d < 60 && d > 52) { const v = Math.round(255 - 215 * (1 - (60 - d) / 8)); setPx(img, x, y, [v, v, v, 255]); }
+  }
+  assert(E.fill(img, 100, 100, RED));
+  // every glow pixel must have moved towards red: nothing greyish-white stays between the red and the line
+  let grey = 0;
+  for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) {
+    const d = Math.hypot(x + 0.5 - 100, y + 0.5 - 100), c = at(img, x, y);
+    if (d < 59.5 && Math.abs(c[1] - c[0]) < 20 && c[0] > 60) grey++;
+  }
+  assert.strictEqual(grey, 0, `${grey} greyish glow pixels were left unpainted`);
+});
+
+test('pointer to canvas pixels: CSS size, backing size and devicePixelRatio never mix', () => {
+  const side = 800;
+  // an iPad at devicePixelRatio 2: the paper is 400 CSS px (800 device px), the backing store is 800
+  const rect = { left: 100, top: 50, width: 400, height: 400 };
+  for (const dpr of [1, 2, 3]) { // clientX/clientY are CSS px on every device, so the ratio must not matter
+    eq(E.toCanvas(300, 250, rect, side), [400, 400], `centre at dpr ${dpr}`);
+    eq(E.toCanvas(100, 50, rect, side), [0, 0]);
+  }
+  eq(E.toCanvas(150, 100, rect, side), [100, 100]);
+  // a scaled or moved rect (a wobble, a zoomed page) is followed exactly
+  eq(E.toCanvas(310, 260, { left: 100, top: 50, width: 420, height: 420 }, side), [400, 400]);
+  // the last edge never maps to pixel 800
+  const edge = E.toCanvas(500, 450, rect, side);
+  assert(edge[0] < 800 && edge[1] < 800 && Math.floor(edge[0]) === 799, JSON.stringify(edge));
+  eq(E.toCanvas(-30, 9999, rect, side).map(Math.floor), [0, 799]);
+  assert.strictEqual(E.toCanvas(5, 5, { left: 0, top: 0, width: 0, height: 0 }, side), null);
+});
+
+test('crop/paste/clip/union', () => {
+  const mk = () => { const im = blank(50, 40); for (let i = 0; i < im.data.length; i++) im.data[i] = (i * 7 + 3) & 255; return im; };
+  const img = mk(), box = { x: 5, y: 6, w: 20, h: 10 };
+  const part = E.crop(img, box);
+  assert.strictEqual(part.width, 20); assert.strictEqual(part.height, 10); assert.strictEqual(part.data.length, 800);
+  eq(at(part, 0, 0), at(img, 5, 6));
+  eq(at(part, 19, 9), at(img, 24, 15));
+  const target = blank(50, 40, [0, 0, 0, 0]);
+  E.paste(target, part, box);
+  eq(at(target, 5, 6), at(img, 5, 6));
+  eq(at(target, 24, 15), at(img, 24, 15));
+  eq(at(target, 4, 6), [0, 0, 0, 0], 'outside box untouched');
+  eq(at(target, 25, 15), [0, 0, 0, 0], 'outside box untouched');
+  // roundtrip: damage the box, paste the saved copy back
+  E.fill(img, 10, 10, [1, 2, 3, 255], 1000);
+  assert.notStrictEqual(JSON.stringify(Array.from(img.data)), JSON.stringify(Array.from(mk().data)), 'image was changed');
+  E.paste(img, part, box);
+  eq(E.crop(img, box).data, part.data, 'box restored');
+  eq(E.clip({ x: -10, y: -5, w: 30, h: 20 }, 100, 100), { x: 0, y: 0, w: 20, h: 15 });
+  eq(E.clip({ x: 90, y: 90, w: 50, h: 50 }, 100, 100), { x: 90, y: 90, w: 10, h: 10 });
+  eq(E.clip({ x: 1.5, y: 2.5, w: 2, h: 2 }, 100, 100), { x: 1, y: 2, w: 3, h: 3 });
+  assert.strictEqual(E.clip({ x: 100, y: 0, w: 10, h: 10 }, 100, 100), null);
+  assert.strictEqual(E.clip({ x: -20, y: 0, w: 10, h: 10 }, 100, 100), null);
+  assert.strictEqual(E.clip({ x: 5, y: 5, w: 0, h: 10 }, 100, 100), null);
+  const a = { x: 10, y: 10, w: 10, h: 10 }, b = { x: 30, y: 5, w: 5, h: 10 };
+  assert.strictEqual(E.union(null, b), b); assert.strictEqual(E.union(a, null), a); assert.strictEqual(E.union(null, null), null);
+  eq(E.union(a, b), { x: 10, y: 5, w: 25, h: 15 });
+});
+
+test('history', () => {
+  const step = n => ({ before: { data: new Uint8ClampedArray(4) }, after: { data: new Uint8ClampedArray(4) }, n });
+  const h = E.history();
+  assert(!h.canUndo() && !h.canRedo() && h.undo() === null && h.redo() === null);
+  const [s1, s2, s3] = [step(1), step(2), step(3)];
+  h.push(s1); h.push(s2); h.push(s3);
+  assert.strictEqual(h.length, 3); assert(h.canUndo() && !h.canRedo());
+  assert.strictEqual(h.undo(), s3); assert(h.canRedo()); assert.strictEqual(h.length, 2);
+  assert.strictEqual(h.redo(), s3); assert(!h.canRedo());
+  assert.strictEqual(h.undo(), s3); assert.strictEqual(h.undo(), s2);
+  h.push(step(4));
+  assert(!h.canRedo(), 'push after undo clears redo'); assert.strictEqual(h.redo(), null);
+  const h2 = E.history(2);
+  h2.push(s1); h2.push(s2); h2.push(s3);
+  assert.strictEqual(h2.length, 2);
+  assert.strictEqual(h2.undo(), s3); assert.strictEqual(h2.undo(), s2); assert.strictEqual(h2.undo(), null);
+  h2.push(s1); h2.undo(); h2.clear();
+  assert(!h2.canUndo() && !h2.canRedo() && h2.length === 0);
+});
+
+test('patterns only touch the pixels the bucket just filled', () => {
+  for (const k of Object.keys(PATTERNS).filter(k => k !== 'plain')) { const img = blank(120, 120); for (let y = 0; y < 120; y++) setPx(img, 60, y, BLACK), setPx(img, 61, y, BLACK), setPx(img, 62, y, BLACK); setPx(img, 100, 50, RED); const before = { ...img, data: img.data.slice() }, box = E.fill(img, 10, 10, RED); E.pattern(img, before, box, k, RED, [0, 0, 255, 255]); eq(at(img, 100, 50), RED, `${k}: a dot outside kept`); eq(at(img, 90, 10), WHITE, `${k}: outside kept`); eq(at(img, 61, 60), BLACK, `${k}: line kept`); const seen = new Set(); for (let y = 2; y < 118; y++) for (let x = 2; x < 56; x++) seen.add(at(img, x, y).join()); assert(seen.size >= 2, `${k} has two colors`); assert(!seen.has(WHITE.join()), `${k} leaves no holes`); }
+});
+test('every shape has a real outline inside its box', () => { for (const k of E.SHAPES) { const p = E.shapePath(k, 10, 20, 110, 220); assert(p.length >= 3, k); for (const [x, y] of p) assert(x >= 4 && x <= 116 && y >= 10 && y <= 230, `${k} ${x},${y}`); } });
+test('bucket speed on a full page', () => { const img = blank(1024, 1024), t = performance.now(); E.fill(img, 500, 500, RED, 64, 2); const ms = performance.now() - t; console.log(`   fill 1024 x 1024: ${ms.toFixed(0)} ms`); assert(ms < 500); });
+const { PAGES, petPage } = await import('../game/paint/pages.js');
+test('coloring pages are clean drawings', () => { assert(PAGES.length >= 15); for (const s of [...PAGES.map(p => p.svg()), ...['cat', 'dog', 'bunny', 'bird', 'bear', 'fox'].map(petPage)]) { assert(!/NaN|undefined/.test(s)); assert(s.startsWith('<svg') && s.endsWith('</svg>')); } });

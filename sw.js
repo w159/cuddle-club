@@ -1,61 +1,87 @@
-// Offline support: precache the whole game, answer from the cache first.
-// BUMP THE VERSION ON EVERY RELEASE, otherwise installed copies keep running the old files.
-const CACHE = 'cuddle-club-v5';
+// Offline support: keeps the whole game on the device and answers from there first.
+// BUMP THE VERSION ON EVERY RELEASE, or installed copies keep playing the old files. `npm test` checks the list below.
+const CACHE = 'cuddle-club-v6';
 const FILES = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'css/base.css',
-  'css/juice.css',
-  'css/screens.css',
-  'css/games-hub.css',
-  'css/games-learn.css',
-  'css/games-studio.css',
-  'css/paint.css',
-  'css/love.css',
-  'css/park.css',
-  'css/fun.css',
-  'js/core.js',
-  'js/juice.js',
-  'js/art-pets.js',
-  'js/art-items.js',
-  'js/screens-pets.js',
-  'js/screens-world.js',
-  'js/games-hub.js',
-  'js/games-learn.js',
-  'js/games-studio.js',
-  'js/paint-engine.js',
-  'js/paint-pages.js',
-  'js/paint-store.js',
-  'js/paint-kit.js',
-  'js/paint.js',
-  'js/love.js',
-  'js/park.js',
-  'js/fun.js',
-  'js/boot.js',
+  'game/app.js',
+  'game/audio.js',
+  'game/data/catalog.js',
+  'game/data/lists.js',
+  'game/data/media.js',
+  'game/data/words.js',
+  'game/fonts/fredoka.woff2',
+  'game/game.js',
+  'game/gfx/core.js',
+  'game/gfx/thumbs.js',
+  'game/home/care.js',
+  'game/home/decorate.js',
+  'game/home/home.js',
+  'game/main.js',
+  'game/paint/brushes.js',
+  'game/paint/engine.js',
+  'game/paint/pages.js',
+  'game/paint/paint.js',
+  'game/paint/store.js',
+  'game/pet/anim.js',
+  'game/pet/items.js',
+  'game/pet/model.js',
+  'game/play/act.js',
+  'game/play/actor.js',
+  'game/play/acts-move.js',
+  'game/play/acts-think.js',
+  'game/play/body.js',
+  'game/play/camera.js',
+  'game/play/friends.js',
+  'game/play/fx.js',
+  'game/play/garden.js',
+  'game/play/input.js',
+  'game/play/player.js',
+  'game/play/stars.js',
+  'game/play/toys.js',
+  'game/save.js',
+  'game/ui/hud.css',
+  'game/ui/hud.js',
+  'game/ui/icons.js',
+  'game/ui/kit.css',
+  'game/ui/kit.js',
+  'game/ui/love.js',
+  'game/ui/paint.css',
+  'game/ui/parent.js',
+  'game/ui/screens.js',
+  'game/ui/studio.css',
+  'game/ui/studio.js',
+  'game/vendor/three.js',
+  'game/world/buildings.js',
+  'game/world/collide.js',
+  'game/world/decor.js',
+  'game/world/layout.js',
+  'game/world/mapimg.js',
+  'game/world/models.js',
+  'game/world/props.js',
+  'game/world/sky.js',
+  'game/world/terrain.js',
+  'game/world/things.js',
+  'game/world/world.js',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',
-  'icons/icon-512.png',
   'icons/icon-512-maskable.png',
+  'icons/icon-512.png',
 ];
-
 self.addEventListener('install', event => {
-  self.skipWaiting();
-  // 'reload' skips the HTTP cache, so a new version never precaches stale files
+  self.skipWaiting(); // 'reload' skips the browser's own cache, so a new version never keeps stale files
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(url => new Request(url, { cache: 'reload' })))));
 });
-
 self.addEventListener('activate', event => {
-  // The origin is shared by every project page of this GitHub account, so only delete this game's caches.
-  event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('cuddle-club-') && k !== CACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
+  // Other projects of this account share the address, so only this game's caches are touched. The first game had no way to
+  // pick up a new version by itself: when its cache is found, open windows are moved on to the new game.
+  event.waitUntil(caches.keys().then(async keys => {
+    const old = keys.filter(k => k.startsWith('cuddle-club-') && k !== CACHE), first = old.some(k => /^cuddle-club-v[1-5]$/.test(k)); await Promise.all(old.map(k => caches.delete(k))); await self.clients.claim();
+    if (first) for (const c of await self.clients.matchAll({ type: 'window' })) { try { await c.navigate(c.url); } catch (e) { /* the next opening shows it */ } }
+  }));
 });
-
 self.addEventListener('fetch', event => {
-  const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  event.respondWith(caches.open(CACHE)
-    .then(cache => cache.match(request, { ignoreSearch: true }))
-    .then(hit => hit || fetch(request)));
+  const { request } = event; if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith(caches.open(CACHE).then(cache => cache.match(request, { ignoreSearch: true }).then(hit => hit || (request.mode === 'navigate' ? cache.match('index.html') : null))).then(hit => hit || fetch(request)));
 });

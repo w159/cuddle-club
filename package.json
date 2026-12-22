@@ -1,8 +1,9 @@
 {
-  "name": "kitty-cuddle-club",
+  "name": "cuddle-club",
   "private": true,
+  "type": "module",
   "scripts": {
-    "test": "node test.js",
-    "check:ui": "node tools/ui-check.mjs"
+    "test": "node --test tests/unit.mjs",
+    "play": "node tests/play.mjs"
   }
 }
