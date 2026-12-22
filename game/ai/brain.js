@@ -14,8 +14,8 @@ export async function call(body, ms = 9000, code) {
   const a = settings(), stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);
   try {
     const r = await fetch(SERVER, { method: 'POST', mode: 'cors', credentials: 'omit', referrerPolicy: 'origin', cache: 'no-store', signal: stop.signal, headers: { 'content-type': 'application/json', 'x-family-code': code || a.code }, body: JSON.stringify({ device: a.device, ...body }) }), j = await r.json().catch(() => ({}));
-    if (r.ok) { misses = 0; return j; } if (r.status === 429 && /today/.test(j.error || '')) dayDone = today(); throw Object.assign(new Error(j.error || 'status ' + r.status), { status: r.status });
-  } catch (e) { if (++misses >= 2) { misses = 0; restUntil = Date.now() + 5 * 60000; } if (!code) console.info('AI friends: using the built-in answers (' + (e.status || e.name) + ')'); throw e; } finally { clearTimeout(t); }
+    if (r.ok) { misses = 0; restUntil = 0; return j; } if (r.status === 429 && /today/.test(j.error || '')) dayDone = today(); throw Object.assign(new Error(j.error || 'status ' + r.status), { status: r.status });
+  } catch (e) { if (!code && ++misses >= 2) { misses = 0; restUntil = Date.now() + 5 * 60000; } if (!code) console.info('AI friends: using the built-in answers (' + (e.status || e.name) + ')'); throw e; } finally { clearTimeout(t); }
 }
 
 // ---------- what is known about how play is going: numbers and names of games, never the child's name or words ----------

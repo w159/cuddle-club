@@ -66,5 +66,5 @@ function arrive(g, first) {
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(true); suspend(); if (A.game && A.game.input) A.game.input.release(); } else { last = performance.now(); resume(); } }); window.addEventListener('pagehide', () => save(true));
 // once play has begun, the offline copy collects the rest of the voices
 const saveVoices = () => { if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage('voices')).catch(() => {}); };
-if ('serviceWorker' in navigator && /^https:/.test(location.protocol) && !/githack/.test(location.host)) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline copy not ready', e)));
+if ('serviceWorker' in navigator && /^https:/.test(location.protocol) && !/githack|vercel/.test(location.host)) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline copy not ready', e)));
 A.begin = start; if (!window.CC_TEST) start().catch(e => { console.error(e); $('#boot .msg').textContent = 'Something went wrong starting the game. Close it and open it again.'; });

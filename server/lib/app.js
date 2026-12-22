@@ -6,7 +6,7 @@ import { lineOf, TOPICS, FEELINGS, THINGS, STORY, alike, nameOf } from './bank.j
 import * as P from './prompts.js';
 import { ollama } from './ollama.js';
 
-export const ORIGINS = ['https://w159.github.io'];
+export const ORIGINS = ['https://w159.github.io', 'https://cuddle-club-friends.vercel.app']; // the live site, and the copy for trying things out beside this server
 const SAFE = 0.8, WORRY = 0.35, TURNS = 5; // how sure the second check must be; how worried is worried; the longest talk
 const pick = a => a[Math.floor(Math.random() * a.length)], shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(q => q[1]);
 const oneOf = (v, l) => l.includes(v) ? v : undefined, count = (v, most = 999) => Math.max(0, Math.min(most, Math.floor(Number(v)) || 0)), hash = s => createHash('sha256').update(String(s)).digest();
@@ -61,8 +61,9 @@ export function makeApp({ env, fetch = globalThis.fetch, take, wrongWait = 400 }
   const COST = { hello: 1, pick: 1, say: 2, riddle: 2, story: 2 };
 
   return async function handle(req) {
-    const from = req.headers.get('origin') || '', okFrom = origins.includes(from), head = { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', vary: 'origin', ...(okFrom ? { 'access-control-allow-origin': from } : {}) }, send = (status, body) => new Response(body === null ? null : JSON.stringify(body), { status, headers: head });
-    if (req.method === 'OPTIONS') { if (okFrom) Object.assign(head, { 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type, x-family-code', 'access-control-max-age': '86400' }); return send(204, null); }
+    const from = req.headers.get('origin') || '', okFrom = origins.includes(from), head = { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', vary: 'origin', ...(from ? { 'access-control-allow-origin': from } : {}) }, send = (status, body) => new Response(body === null ? null : JSON.stringify(body), { status, headers: head });
+    // a page at another address is refused too, but it may read why, so the parent corner can say so
+    if (req.method === 'OPTIONS') { if (from) Object.assign(head, { 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type, x-family-code', 'access-control-max-age': '86400' }); return send(204, null); }
     if (req.method !== 'POST') return send(405, { error: 'method' }); if (!okFrom) return send(403, { error: 'origin' });
     if (!env.OLLAMA_API_KEY || String(env.FAMILY_CODE || '').length < 12) return send(503, { error: 'not set up' });
     try {

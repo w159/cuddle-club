@@ -2,6 +2,7 @@
   "name": "cuddle-club-friends",
   "private": true,
   "type": "module",
+  "scripts": { "build": "node copy-game.mjs" },
   "engines": { "node": "24.x" },
   "dependencies": { "@vercel/functions": "^4.0.7" }
 }

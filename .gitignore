@@ -5,3 +5,5 @@ node_modules/
 ui-check-report.json
 play-out/
 old/
+server/public/*
+!server/public/robots.txt
