@@ -4,6 +4,7 @@ Every voice is invented from a written description. None is a copy of a real per
 audition: invents each character in cast.json from its description, a few takes each, and prints them for choosing.
 moods: says a sample in the chosen voice once for each feeling, in several takes, for choosing refs/<who>-<mood>.flac. A line copies the
 melody of its reference, so a reference in the right mood is what makes a cheer sound like a cheer.
+check: listens to the finished clips in game/voice and compares them with the script.
 record: says every line of lines.json in its character's chosen voice (refs/) with its mood, and prints the clips for pack.py.
 Every take is written out again by a speech recognizer, so a take that says the wrong words is easy to see.
 """
@@ -46,10 +47,18 @@ def flac16(x, sr):
 def mp3(x, sr, rate="64k"):
     b = io.BytesIO(); sf.write(b, x, sr, format="WAV"); return subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "-", "-ac", "1", "-ar", "24000", "-b:a", rate, "-write_xing", "0", "-id3v2_version", "0", "-f", "mp3", "-"], input=b.getvalue(), stdout=subprocess.PIPE, check=True).stdout
 
-class Studio:
+class Hearing:
+    """Writes down what is said in a clip."""
+    def __init__(self):
+        from faster_whisper import WhisperModel
+        self.ear = WhisperModel("small.en", device="cpu", compute_type="int8")
+    def hear(self, x):
+        y = librosa.resample(x, orig_sr=self.sr, target_sr=16000); return " ".join(s.text.strip() for s in self.ear.transcribe(y, language="en", beam_size=5)[0])
+
+class Studio(Hearing):
     def __init__(self):
         from voxcpm import VoxCPM
-        from faster_whisper import WhisperModel
+        super().__init__()
         torch.set_num_threads(os.cpu_count())
         self.m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False, optimize=False, device="cpu"); tm = self.m.tts_model; self.sr = tm.sample_rate
         # Two things make it slow on a build machine: half precision without the chip's help for it, and a memory of 8192 steps that is read whole at every step. A line needs a few hundred.
@@ -57,12 +66,10 @@ class Studio:
         if not quick: tm.to(kind); tm.config.dtype = "float32"
         for lm in (tm.base_lm, tm.residual_lm): lm.setup_cache(1, 768, tm.device, kind)
         log(re.search(r"model name\s*: (.*)", cpu)[1], kind)
-        self.ear = WhisperModel("small.en", device="cpu", compute_type="int8"); log("ready", self.sr, os.cpu_count(), "cores")
+        log("ready", self.sr, os.cpu_count(), "cores")
     def say(self, text, seed, ref=None, steps=10, cfg=2.0, limit=0):
         t = time.time(); torch.manual_seed(seed); x = self.m.generate(text=text, reference_wav_path=ref, cfg_value=cfg, inference_timesteps=steps, retry_badcase=False, max_len=int(16 + limit * .9) if limit else 400)  # 6.25 steps make one second of sound
         x = np.asarray(x, dtype=np.float32); return x, (time.time() - t) / max(0.1, len(x) / self.sr)
-    def hear(self, x):
-        y = librosa.resample(x, orig_sr=self.sr, target_sr=16000); return " ".join(s.text.strip() for s in self.ear.transcribe(y, language="en", beam_size=5)[0])
 
 def audition(who, takes):
     st, c = Studio(), load("cast.json")[who]
@@ -161,8 +168,20 @@ def record(part, job):
         for l, c in zip(row, cuts or []): send("OUT", f"{l['id']}.mp3", mp3(level(trim(c, st.sr), st.sr, MOODS[mood]["loud"]), st.sr, "48k"))
     log("done")
 
+def check(part, of):
+    """Listens to the clips the game ships, straight out of game/voice, and compares each with the words on the screen."""
+    h, ear, lines, d = Hearing(), Ear(), load("lines.json"), os.path.join(HERE, "../../game/voice"); h.sr = 24000; index = json.load(open(os.path.join(d, "index.json")))
+    key = lambda l: l["who"] + ":" + re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]+", " ", (l.get("key") or l["text"]).lower())).strip()
+    for l in lines[part::of]:
+        at, n = index[l.get("pack") or l["who"]][key(l)]; f = open(os.path.join(d, (l.get("pack") or l["who"]) + ".bin"), "rb"); f.seek(at)
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "mp3", "-i", "-", "-f", "f32le", "-ac", "1", "-ar", "24000", "-"], input=f.read(n), stdout=subprocess.PIPE, check=True).stdout; x = np.frombuffer(raw, dtype=np.float32)
+        heard = h.hear(np.concatenate([np.zeros(6000, np.float32), x, np.zeros(6000, np.float32)])); e, near = min((off(heard, spoken(l)), off(heard, l["text"])), key=lambda q: q[1]); who, like, lead = ear.who(x, 24000, l["who"])
+        print("CHECK", json.dumps({"id": l["id"], "who": l["who"], "text": l["text"], "heard": heard, "wrong": e, "near": near, "secs": round(len(x) / 24000, 2), "sounds": who, "like": like}), flush=True)
+    log("done")
+
 if __name__ == "__main__":
     job = load("job.json")
     if job["mode"] == "audition": audition(sys.argv[1], job["takes"])
+    elif job["mode"] == "check": check(int(sys.argv[1]), len(job["who"]))
     elif job["mode"] == "moods": moods(sys.argv[1], job)
     else: record(job["who"].index(json.loads(sys.argv[1]) if sys.argv[1].isdigit() else sys.argv[1]), job)
