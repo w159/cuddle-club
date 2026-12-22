@@ -12,7 +12,7 @@ export class Input {
   push(e) {
     const s = this.stick, R = s.R; let dx = e.clientX - s.x, dy = e.clientY - s.y; const d = Math.hypot(dx, dy);
     if (!s.on && d > R * 1.25) { s.x += dx * (1 - R * 1.25 / d); s.y += dy * (1 - R * 1.25 / d); dx = e.clientX - s.x; dy = e.clientY - s.y; } // away from its pad the stick follows a thumb that wanders
-    const m = Math.min(1, Math.hypot(dx, dy) / R), a = Math.atan2(dy, dx), k = m < 0.16 ? 0 : Math.min(1, (m - 0.16) / 0.64); this.x = Math.cos(a) * k; this.y = Math.sin(a) * k; if (this.ui) this.ui.stick(s, Math.cos(a) * m * R, Math.sin(a) * m * R);
+    const m = Math.min(1, Math.hypot(dx, dy) / R), a = Math.atan2(dy, dx), k = m < 0.16 ? 0 : Math.min(1, (m - 0.16) / 0.64); this.x = Math.cos(a) * k; this.y = Math.sin(a) * k; if (this.ui) this.ui.stick(s, Math.cos(a) * m * R * 0.7, Math.sin(a) * m * R * 0.7); // the knob stays inside its ring
   }
   release() { this.keys.clear(); this.jumpHeld = false; this.stick = null; this.drag = null; this.x = this.y = 0; if (this.ui) this.ui.stick(null); }
   key(e, d) {
