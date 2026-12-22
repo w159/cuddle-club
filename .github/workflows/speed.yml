@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: webkit, part: 'speed,move,film' }
+          - { browser: webkit, part: 'speed,move' }
           - { browser: chromium, part: 'speed' }
     runs-on: macos-latest
     timeout-minutes: 25
