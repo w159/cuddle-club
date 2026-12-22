@@ -9,7 +9,7 @@ const { COLORS, HINT, MIRROR } = await import('../../game/paint/words.js'), { JO
 
 const M = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(new URL('moods.json', import.meta.url), 'utf8'))).map(([text, m]) => [m.id, text])); // the feelings
 const SAY = { // jokes that are spelled for the eye, spelled for the ear
-  'A dino-snore!': 'A dino snore!', 'A labra-cadabra-dor!': 'A labra cadabra door!', 'A vel-crow!': 'A vel crow!', 'Hoo-dini!': 'Houdini!', 'Tweet-ment!': 'Tweetment!', 'Baa-sketball!': 'Basketball!', 'A baa-llerina!': 'A baa lerina!', 'A pup-sicle!': 'A pup sickle!', 'A mew-ntain climber!': 'A mewntain climber!', 'Tweet-hearts!': 'Tweethearts!', 'Purr-ple!': 'Purrple!', 'Hee hee hee!': 'Hee hee! Hee hee hee!', 'With ten-tickles!': 'With ten tickles!',
+  'A dino-snore!': 'A dino snore!', 'A labra-cadabra-dor!': 'A labra cadabra door!', 'A vel-crow!': 'A Velcro!', 'Hoo-dini!': 'Houdini!', 'Tweet-ment!': 'Tweetment!', 'Baa-sketball!': 'Basketball!', 'A baa-llerina!': 'A baa lerina!', 'A pup-sicle!': 'A pup sickle!', 'A mew-ntain climber!': 'A mewntain climber!', 'Tweet-hearts!': 'Tweethearts!', 'Purr-ple!': 'Purrple!', 'Hee hee hee!': 'Hee hee! Hee hee hee!', 'With ten-tickles!': 'With ten tickles!',
 };
 const L = [], seen = new Map();
 const add = (who, text, mood = 'bright', o = {}) => { const key = lineKey(who, o.key || text), at = seen.get(key); if (at) return; if (!M[mood]) throw new Error('no such mood: ' + mood); const l = { who, text, mood: M[mood], ...(o.key ? { key: o.key } : {}), ...(o.pack ? { pack: o.pack } : {}), ...(o.say || SAY[text] ? { say: o.say || SAY[text] } : {}) }; seen.set(key, l); L.push(l); };
@@ -41,7 +41,7 @@ n('The whole island glows because of you!', 'wonder'); n('Every star is home! Yo
 for (const a of [...ACTS, ...Object.values(EXTRA)]) { n(`${a.name}. ${a.how.map(h => h[1]).join('. ')}.`, 'excited'); [1, 2, 3].forEach(m => n(`${WORD[m]} ${a.yay[m - 1]}`, m === 1 ? 'kind' : m === 2 ? 'excited' : 'cheer')); }
 for (let i = 5; i <= 30; i++) n(`Make ${i}!`, 'excited');
 for (const w of new Set(WORDS.flat())) { n(`Spell ${w === 'icecream' ? 'ice cream' : w}.`, 'teach', { key: `Spell ${w}.` }); n(w === 'icecream' ? 'ice cream' : w, 'cheer', { key: w, say: `${w === 'icecream' ? 'Ice cream' : w[0].toUpperCase() + w.slice(1)}!` }); }
-for (const c of 'abcdefghijklmnopqrstuvwxyz') n(c.toUpperCase(), 'bright', { key: 'letter ' + c, say: c === 'q' ? 'Cue!' : c === 'u' ? 'You!' : `${c.toUpperCase()}!` });
+for (const c of 'abcdefghijklmnopqrstuvwxyz') n(c.toUpperCase(), 'bright', { key: 'letter ' + c, say: c === 'q' ? 'Cue!' : c === 'u' ? 'You!' : c === 'y' ? 'Why!' : `${c.toUpperCase()}!` });
 n('Which number comes next?', 'curious'); n('Which one comes next?', 'curious'); for (const s of Object.keys(SHAPES)) n(`Fly through the ${s}!`, 'excited');
 add('pet', 'Ready or not, here I come!', 'excited');
 
