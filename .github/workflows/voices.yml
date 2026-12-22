@@ -3,7 +3,7 @@ name: voices
 on:
   push:
     branches: ['feature/**']
-    paths: ['tools/voice/**']
+    paths: ['tools/voice/**', '.github/workflows/voices.yml']
 concurrency:
   group: voices-${{ github.ref }}
   cancel-in-progress: true
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install -q uv && uv pip install --system -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -q uv && uv pip install --system -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
       - run: uv pip install --system -q 'transformers<5' einops librosa soundfile huggingface-hub pydantic tqdm safetensors inflect regex wetext faster-whisper simplejson sortedcontainers addict && uv pip install --system -q --no-deps voxcpm==2.0.3
       - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - run: python tools/voice/make.py ${{ matrix.who }}
