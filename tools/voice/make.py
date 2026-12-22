@@ -84,7 +84,7 @@ def trim(x, sr):
 
 def level(x, sr, loud=1):
     """An even loudness, measured on the voiced parts only, a little under it for a hush and over it for a cheer. Peaks are rounded off."""
-    f = librosa.feature.rms(y=x, frame_length=1024, hop_length=256)[0]; loud = f[f > f.max() * .15]; x = x * (.11 * loud / max(1e-4, float(np.sqrt(np.mean(loud ** 2)))))
+    f = librosa.feature.rms(y=x, frame_length=1024, hop_length=256)[0]; voiced = f[f > f.max() * .15]; x = x * (.11 * loud / max(1e-4, float(np.sqrt(np.mean(voiced ** 2)))))
     return np.where(np.abs(x) < .7, x, np.sign(x) * (.7 + .28 * np.tanh((np.abs(x) - .7) / .28))).astype(np.float32)
 
 def split(x, sr, n):
