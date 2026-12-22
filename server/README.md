@@ -36,3 +36,9 @@ The day's count of calls is kept in Vercel's Runtime Cache, which is free and ne
 - Nothing about a child is stored or logged.
 
 `lib/guard.js` and `lib/bank.js` are exact copies of the files in `game/ai/`. `npm test` in the main folder checks that, and tests this server against a stand-in for Ollama.
+
+## Hearing the real models
+
+`live-check.mjs` sends the real models the same requests the game would, and prints what they answer: every friend on every subject, a written set of children's messages, choices after games, riddles and stories. It prints no key and no code.
+
+It runs inside Vercel, where the key is. Deploy once with the build command `node live-check.mjs`, then read the lines that start with `LIVE` in the build log. It makes a few hundred calls, which cost a few cents of Ollama credit. Leave the build command empty for a normal deployment.
