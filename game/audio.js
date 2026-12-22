@@ -1,14 +1,15 @@
-// All sound is made here: a small synth band for the music, and effects built from tones and noise. No audio files.
+// All sound comes out here: a small synth band for the music, effects built from tones and noise, and the recorded voices.
 import { S } from './save.js';
+import { clips, find } from './voice.js';
 
-let ac = null, master, music, sfxBus, verb, duck, noiseBuf = null;
+let ac = null, master, music, sfxBus, voices, verb, duck, noiseBuf = null;
 const on = k => !S || S.settings[k] !== false;
 export function wake() { // must run inside a tap or key press
   try {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return false;
     if (!ac) {
       ac = new A({ latencyHint: 'interactive' }); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 5; lim.connect(ac.destination);
-      master = ac.createGain(); master.gain.value = 0.9; master.connect(lim); duck = ac.createGain(); duck.connect(master); music = ac.createGain(); music.gain.value = 0.4; music.connect(duck); sfxBus = ac.createGain(); sfxBus.gain.value = 1.4; sfxBus.connect(master);
+      master = ac.createGain(); master.gain.value = 0.9; master.connect(lim); duck = ac.createGain(); duck.connect(master); music = ac.createGain(); music.gain.value = 0.4; music.connect(duck); sfxBus = ac.createGain(); sfxBus.gain.value = 1.4; sfxBus.connect(master); voices = ac.createGain(); voices.gain.value = 1.5; voices.connect(master);
       const n = ac.sampleRate * 1.6, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
       verb = ac.createConvolver(); verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = 0.32; verb.connect(vg); vg.connect(duck);
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -130,10 +131,18 @@ export function loop(name, vol, pitch = 1) {
   l.g.gain.setTargetAtTime(want, ac.currentTime, 0.12); l.f.frequency.setTargetAtTime((name === 'wind' ? 620 : 1500) * pitch, ac.currentTime, 0.12);
 }
 
-// ---------- read aloud ----------
-const strip = t => String(t || '').replace(/<[^>]*>/g, '').trim();
-export function speak(text, { warm = false, queue = false, pitch = 1.12, rate = 0.96 } = {}) {
-  const synth = window.speechSynthesis; if (!synth || !window.SpeechSynthesisUtterance || !on('voice')) return; const t = strip(text);
-  try { if (!queue) synth.cancel(); if (!t) return; const u = new window.SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = warm ? 0.82 : rate; u.pitch = warm ? 0.75 : pitch; u.onstart = () => quiet(0.45); u.onend = u.onerror = () => quiet(1, 0.5); synth.speak(u); } catch (e) { /* speech is optional */ }
+// ---------- the speaking voices ----------
+let turn = 0, talking = [];
+const stopTalk = () => { turn++; talking.forEach(n => { try { n.onended = null; n.stop(); } catch (e) { /* already over */ } }); talking = []; };
+export const hush = () => { stopTalk(); quiet(1, 0.3); };
+// who: the narrator, one of the ten friends, daddy or pet. key: the recording's own name when the words alone do not say which one.
+// alt: other words to say when the line holds a name nobody recorded. Resolves with the length in seconds once it starts, or 0 for silence.
+export async function speak(text, { who = 'narrator', key, alt } = {}) {
+  stopTalk(); const mine = turn; if (!text || !on('voice') || !ac) { quiet(1, 0.3); return 0; }
+  try {
+    const l = await clips(ac, who, text, key) || (alt ? await clips(ac, who, alt) : null); if (!l) misses.push([who, key || text]); if (mine !== turn) return 0; if (!l || !on('voice') || ac.state !== 'running') { quiet(1, 0.3); return 0; }
+    let t = ac.currentTime + 0.02; const t0 = t; talking = l.map((b, i) => { const n = ac.createBufferSource(); n.buffer = b; n.connect(voices); n.start(t); t += b.duration + (i < l.length - 1 ? 0.12 : 0); return n; }); quiet(0.32, 0.12); talking[talking.length - 1].onended = () => { if (mine === turn) { talking = []; quiet(1, 0.4); } }; said.push([who, key || text]); if (said.length > 400) said.shift(); return t - t0;
+  } catch (e) { console.warn('voice', e); return 0; }
 }
-export const hush = () => { try { window.speechSynthesis && window.speechSynthesis.cancel(); quiet(1, 0.3); } catch (e) { /* optional */ } };
+export const said = [], misses = []; // for the tests: what was heard, and what had no recording
+export const canSay = (text, o = {}) => !!(find(o.who || 'narrator', text, o.key) || (o.alt && find(o.who || 'narrator', o.alt)));

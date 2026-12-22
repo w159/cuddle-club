@@ -44,8 +44,10 @@ Menu, Settings, For grown-ups. A multiplication question opens it. There you can
 | `game/paint/` | Paint Studio |
 | `game/ui/` | Panels, buttons, icons, dressing room, mailbox, parent corner |
 | `game/data/` | Words, clothes, furniture, letters |
+| `game/voice/` | The recorded voices |
+| `tools/voice/` | How the voices are made |
 | `docs/design.md` | What the game is and why |
 | `docs/architecture.md` | How the code fits together |
 | `docs/licenses.md` | Where every asset comes from |
 
-Daddy's letters are in `game/data/words.js`. Add a line, raise the number in `sw.js`, and it arrives in the mailbox.
+Daddy's letters are in `game/data/words.js`. Add a line, raise the number in `sw.js`, and it arrives in the mailbox. A new letter has no recording until one is made (`docs/architecture.md`, Voices); until then it has no Read it to me button.

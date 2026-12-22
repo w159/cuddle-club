@@ -31,6 +31,8 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: acts, views: 'ipad-port,phone-port' }
           - { os: ubuntu-latest, browser: webkit, part: move }
           - { os: ubuntu-latest, browser: chromium, part: sound }
+          - { os: ubuntu-latest, browser: chromium, part: voices }
+          - { os: ubuntu-latest, browser: webkit, part: voices }
           - { os: ubuntu-latest, browser: chromium, part: film }
           - { os: ubuntu-latest, browser: chromium, part: move }
     runs-on: ${{ matrix.os }}

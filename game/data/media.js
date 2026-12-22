@@ -1,6 +1,6 @@
 // Dad's photos and voice clips. They live only on this device (IndexedDB 'cuddle-club-media', the first game's store, unchanged) and never leave it.
 import { S } from '../save.js';
-import { quiet } from '../audio.js';
+import { quiet, hush } from '../audio.js';
 const warn = (w, e) => console.warn('Cuddle Club media: ' + w, e);
 let dbOpen = null;
 function database() {
@@ -26,5 +26,5 @@ export function armAudio() { if (armed) return; armed = true; const bless = () =
 export function stopClip() { token++; if (player) player.pause(); if (endClip) endClip(true); quiet(1, 0.3); }
 export async function playClip(key, force) { // true when a recording played, false when there is none
   if (!force && S.settings.voice === false) return false; stopClip(); const mine = token, url = await clipURL(key); if (mine !== token) return true; const a = url && getPlayer(); if (!a) return false;
-  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); a.src = url; quiet(0.35); return await new Promise(resolve => { const done = ok => { clearTimeout(timer); if (endClip === done) endClip = null; a.onended = a.onerror = null; quiet(1, 0.4); resolve(ok); }; let timer = setTimeout(() => done(false), 4000); endClip = done; a.onended = () => done(true); a.onerror = () => done(false); Promise.resolve(a.play()).then(() => { if (endClip !== done) return; clearTimeout(timer); timer = setTimeout(() => done(true), 180000); }, e => { if (mine === token) warn('play', e); done(mine !== token); }); }); } catch (e) { warn('play', e); return false; }
+  try { hush(); a.src = url; quiet(0.35); return await new Promise(resolve => { const done = ok => { clearTimeout(timer); if (endClip === done) endClip = null; a.onended = a.onerror = null; quiet(1, 0.4); resolve(ok); }; let timer = setTimeout(() => done(false), 4000); endClip = done; a.onended = () => done(true); a.onerror = () => done(false); Promise.resolve(a.play()).then(() => { if (endClip !== done) return; clearTimeout(timer); timer = setTimeout(() => done(true), 180000); }, e => { if (mine === token) warn('play', e); done(mine !== token); }); }); } catch (e) { warn('play', e); return false; }
 }

@@ -97,13 +97,13 @@ A real paint program at child size. The bucket fills up to the lines like the ol
 
 ## Art
 
-Toy-like and soft: round shapes, big heads, thick simple forms, clean color with no outlines in the world. The interface uses one icon set drawn for this game with a dark outline, on cream panels with chunky buttons. One typeface, Fredoka. No emoji. Nothing is copied from another game, and all models, pictures, music and sounds are made by code in this repository. See `licenses.md`.
+Toy-like and soft: round shapes, big heads, thick simple forms, clean color with no outlines in the world. The interface uses one icon set drawn for this game with a dark outline, on cream panels with chunky buttons. One typeface, Fredoka. No emoji. Nothing is copied from another game, and all models, pictures, music and sound effects are made by code in this repository. See `licenses.md`.
 
 Light moves through a slow day and night. At night windows, lamps and the lighthouse glow.
 
 ## Sound
 
-Each region has its own tune, written for the game and played by small synthesised instruments (marimba, kalimba, steel drum, twangy guitar, bells). Races and the dance have their own. Every touch makes a sound. Each kind of pet has a voice. Text is read aloud with the device's own voice, which can be turned off.
+Each region has its own tune, written for the game and played by small synthesised instruments (marimba, kalimba, steel drum, twangy guitar, bells). Races and the dance have their own. Every touch makes a sound. Each kind of pet has a voice. Every friend speaks in a voice of their own, a storyteller reads the rest, and Daddy's letters have a warm voice kept for them alone. Each line was recorded with the feeling it needs: a hush for a secret, a cheer for a medal, slow and soft at bedtime. The voices can be turned off.
 
 ## Controls
 

@@ -45,7 +45,7 @@ export class Friends {
   }
   async chat(n) {
     if (n.id === 'pip' && !S.seen.pip) { S.seen.pip = 1; save(); }
-    const q = this.q(n.id), who = { name: n.pet.name, species: n.pet.species, actor: n.a }; this.game.twoShot(n.a); n.a.say(); n.a.anim.play('wave', 0.9);
+    const q = this.q(n.id), who = { id: n.id, name: n.pet.name, species: n.pet.species, actor: n.a }; this.game.twoShot(n.a); n.a.say(); n.a.anim.play('wave', 0.9);
     if (q.s === 2) { n.k = ((n.k ?? -1) + 1) % n.after.length; if (n.again) { const r = await talk(who, [n.after[n.k]], [{ label: 'Race!', icon: 'flag' }, { label: 'Not now' }]); this.game.freeShot(); if (r === 0) this.race(n, true); return; } await talk(who, [n.after[n.k]]); this.game.freeShot(); return; }
     if (n.need && S.stars.length < n.need) { await talk(who, [n.ask[0], `Come back when you have ${n.need} Star Lights. You will need a glider to help me!`]); this.game.freeShot(); return; }
     if (q.s === 1 && (q.got || 0) >= n.n && n.kind !== 'race') { this.finish(n); return; }
@@ -72,7 +72,7 @@ export class Friends {
   }
   planted() { const n = this.live; if (n && n.kind === 'grow') { const q = this.q(n.id); q.got = Math.min(n.n, q.got + 1); save(); toast(q.got >= n.n ? 'All planted! Go and tell Poppy.' : `${q.got} of ${n.n} seeds`, 'sprout'); } }
   async finish(n) {
-    const who = { name: n.pet.name, species: n.pet.species, actor: n.a }, q = this.q(n.id); n.a.anim.play('cheer', 1.6); sfx.yay(); await talk(who, [n.end[0]]);
+    const who = { id: n.id, name: n.pet.name, species: n.pet.species, actor: n.a }, q = this.q(n.id); n.a.anim.play('cheer', 1.6); sfx.yay(); await talk(who, [n.end[0]]);
     if (n.id === 'dot') await this.launch(); if (n.id === 'frost') { q.s = 2; this.extras(); this.fx.burst(-33, this.snowman.position.y + 1.6, -70.6, 40, { shape: 'snow', color: '#fff', size: 0.35, speed: 4, life: 1.4 }); sfx.sparkle(); await this.game.look([-28.5, this.snowman.position.y + 2.6, -67.5], [-33, this.snowman.position.y + 1.8, -70.6], 2.4); this.game.twoShot(n.a); }
     await talk(who, [n.end[1]]); this.game.freeShot(); this.stop(); q.s = 2; track('quest'); save(); this.game.gotStar('q-' + n.id, `Thank you from ${n.pet.name}`);
   }

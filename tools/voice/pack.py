@@ -23,11 +23,10 @@ def read(run):
     return clips, notes
 
 def main(runs):
-    lines = json.load(open(os.path.join(HERE, "lines.json"), encoding="utf-8")); have, notes = {}, {}; os.makedirs(OUT, exist_ok=True); index = os.path.join(OUT, "index.json"); report = os.path.join(HERE, "takes.json")
+    lines = json.load(open(os.path.join(HERE, "lines.json"), encoding="utf-8")); have, notes = {}, {}; os.makedirs(OUT, exist_ok=True); index = os.path.join(OUT, "index.json")
     if os.path.exists(index):
         for pack, at in json.load(open(index)).items():
             b = open(os.path.join(OUT, pack + ".bin"), "rb").read(); have.update({k: b[a:a + n] for k, (a, n) in at.items()})
-    if os.path.exists(report): notes = {n["ids"][0]: n for n in json.load(open(report))}
     for run in runs:
         clips, said = read(run); have.update({line_key(lines[i]): c for i, c in clips.items() if i < len(lines)}); notes.update({n["ids"][0]: n for n in said if n["ids"][0] < len(lines)}); print(run, len(clips), "clips")
     packs, new = collections.defaultdict(bytearray), collections.defaultdict(dict); missing = []
@@ -37,7 +36,9 @@ def main(runs):
         if k not in have: missing.append(l["id"]); continue
         new[p][k] = [len(packs[p]), len(have[k])]; packs[p] += have[k]
     for p, b in packs.items(): open(os.path.join(OUT, p + ".bin"), "wb").write(b)
-    json.dump(new, open(index, "w"), separators=(",", ":")); json.dump(sorted(notes.values(), key=lambda n: n["ids"][0]), open(report, "w"), indent=0)
+    json.dump(new, open(index, "w"), separators=(",", ":"))
+    for n in notes.values():
+        if n["bad"] >= .5: print("listen to this one:", n["ids"], n["text"], "| heard:", n["heard"])
     print(sum(map(len, new.values())), "lines in", round(sum(map(len, packs.values())) / 1e6, 1), "MB; missing", missing)
 
 main(sys.argv[1:])

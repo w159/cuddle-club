@@ -15,7 +15,7 @@ export const panelOpen = () => stack.length > 0;
 export const onPanels = f => { watchers.add(f); return () => watchers.delete(f); };
 const tell = () => watchers.forEach(f => f(stack.length));
 export function closeAll() { while (stack.length) stack[stack.length - 1].close(); }
-// opts: title, icon, html, cls, buttons [{label, icon, cls, act}], x (false hides the close button), onClose, wide, say
+// opts: title, icon, html, cls, buttons [{label, icon, cls, act}], x (false hides the close button), onClose, wide, say (words read aloud), voice (options for speak)
 export function panel(o) {
   const v = el(`<div class="veil" role="dialog" aria-modal="true" aria-label="${esc(o.title || 'Panel')}"><section class="panel ${o.cls || ''}" ${o.width ? `style="width:${o.width}"` : ''}>
     ${o.title ? `<header>${o.icon ? icon(o.icon) : ''}<h2>${o.title}</h2>${o.x === false ? '' : `<button type="button" class="x" aria-label="Close">${icon('close')}</button>`}</header>` : ''}
@@ -23,7 +23,7 @@ export function panel(o) {
   const p = { el: v, body: $('.body', v), open: true, close(silent) { if (!p.open) return; p.open = false; const i = stack.indexOf(p); if (i >= 0) stack.splice(i, 1); v.remove(); if (!silent) sfx.close(); if (o.onClose) o.onClose(); tell(); }, canClose: o.x !== false };
   const x = $('.x', v); if (x) x.onclick = () => { hush(); p.close(); }; v.onclick = e => { if (e.target === v && p.canClose && !o.keep) { hush(); p.close(); } };
   $$('footer [data-b]', v).forEach(b => b.onclick = () => { const q = o.buttons[b.dataset.b]; sfx.tap(); if (!q.act || q.act(p) !== false) p.close(true); });
-  root().appendChild(v); stack.push(p); sfx.open(); tell(); if (o.say) speak(o.say); const f = $('.btn, .x', v); if (f && matchMedia('(pointer: fine)').matches) f.focus({ preventScroll: true }); return p;
+  root().appendChild(v); stack.push(p); sfx.open(); tell(); if (o.say) speak(o.say, o.voice); const f = $('.btn, .x', v); if (f && matchMedia('(pointer: fine)').matches) f.focus({ preventScroll: true }); return p;
 }
 export function escape() { const p = stack[stack.length - 1]; if (p && p.canClose) { p.close(); return true; } return stack.length > 0; }
 export const ask = (title, text, yes, no, act, o = {}) => panel({ title, html: `<p class="mid" style="font-size:1.15em;max-width:26em">${text}</p>`, buttons: [{ label: no, cls: 'plain' }, { label: yes, cls: o.cls || '', act: () => { act(); } }], say: o.say === false ? '' : `${title} ${text}`, x: false });

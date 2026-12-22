@@ -50,6 +50,19 @@ All models are built by `Builder` in `gfx/core.js` from simple shapes with color
 - Photos and voice clips: IndexedDB `cuddle-club-media`, unchanged.
 - A damaged save is copied to `<key>-bad` and the game starts from the next older one.
 
+## Voices
+
+All speech is recorded. `speak(text, { who, key, alt })` in `game/audio.js` looks a line up by speaker and words (`lineKey` in `game/voice.js`), plays it, lowers the music meanwhile and returns its length, which paces the words on screen. `alt` is said when the line itself was not recorded, for example with a typed-in name. With neither, it stays silent. The device's own voice is never used.
+
+`game/voice/` holds one file for each speaker, with its clips one after the other, and `index.json`, which says where each starts. The storyteller's file is fetched at the start and the rest once the child is playing.
+
+To add or change a spoken line:
+
+1. Change the words in the game, then run `node tools/voice/lines.mjs`. It lists every line with its speaker and mood in `tools/voice/lines.json`. `npm test` names each line that has no recording.
+2. Put the ids of the new lines in `only` in `tools/voice/job.json` and push to a feature branch. The `voices` workflow says them with VoxCPM2 in the voices of `tools/voice/refs/` (`<who>.flac`, or `<who>-<mood>.flac` where a feeling has a reference of its own), writes each take down again with a speech recognizer, checks that it still sounds like the same character, keeps the best one and prints the clips. `job.json`: `{ "mode": "record", "tries": 4, "cfg": 2, "only": [ids], "who": [0, 1] }`, with one number in `who` for each machine.
+3. Run `python3 tools/voice/pack.py <run id>`. It reads the clips from the workflow's log and writes `game/voice/`.
+4. Change the name of `VOICES` and raise `CACHE` in `sw.js`.
+
 ## Offline
 
 `sw.js` keeps every file and answers from there first. When it replaces one of the first game's versions it moves open windows on to the new one. Raise `CACHE` on every release.

@@ -1,6 +1,14 @@
 # Changelog
 
-## 2026-12-22 (v6, branch feature/island-rebuild, not yet on main: Star Island)
+## 2026-12-22 (v7: real voices)
+
+- Every friend, the pets, Daddy's letters and a storyteller now have a voice of their own, with a feeling chosen for each line. The device's robot voice is gone.
+- The words on screen and the mouths keep pace with the voice. The music steps back while someone talks. Skipping stops the voice.
+- The voices are kept for offline play, in a cache of their own.
+- Typed-in names that were not recorded get a line without the name, so no line changes voice half way.
+- How the voices are made: `architecture.md`, Voices.
+
+## 2026-12-22 (v6, branch feature/island-rebuild: Star Island)
 
 The game is rebuilt from the ground up for ages 6 to 10. The cards and tap scenes are replaced by a 3D island you explore as your own pet. What the game is: `design.md`. How it is built: `architecture.md`.
 

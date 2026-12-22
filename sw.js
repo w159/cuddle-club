@@ -1,13 +1,19 @@
 // Offline support: keeps the whole game on the device and answers from there first.
 // BUMP THE VERSION ON EVERY RELEASE, or installed copies keep playing the old files. `npm test` checks the list below.
-const CACHE = 'cuddle-club-v6';
+const CACHE = 'cuddle-club-v7';
+// The recorded voices are bigger than the rest of the game together, so they have a cache of their own: they are fetched once the
+// child is playing, and stay when the game gets a new version. Change this name only when the recordings change.
+const VOICES = 'cuddle-club-voices-1';
+const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze'].map(p => `game/voice/${p}.bin`);
 const FILES = [
   './',
   'index.html',
   'manifest.webmanifest',
   'game/app.js',
   'game/audio.js',
+  'game/data/alt.js',
   'game/data/catalog.js',
+  'game/data/jobs.js',
   'game/data/lists.js',
   'game/data/media.js',
   'game/data/words.js',
@@ -24,6 +30,7 @@ const FILES = [
   'game/paint/pages.js',
   'game/paint/paint.js',
   'game/paint/store.js',
+  'game/paint/words.js',
   'game/pet/anim.js',
   'game/pet/items.js',
   'game/pet/model.js',
@@ -53,6 +60,8 @@ const FILES = [
   'game/ui/studio.css',
   'game/ui/studio.js',
   'game/vendor/three.js',
+  'game/voice.js',
+  'game/voice/index.json',
   'game/world/buildings.js',
   'game/world/collide.js',
   'game/world/decor.js',
@@ -77,11 +86,17 @@ self.addEventListener('activate', event => {
   // Other projects of this account share the address, so only this game's caches are touched. The first game had no way to
   // pick up a new version by itself: when its cache is found, open windows are moved on to the new game.
   event.waitUntil(caches.keys().then(async keys => {
-    const old = keys.filter(k => k.startsWith('cuddle-club-') && k !== CACHE), first = old.some(k => /^cuddle-club-v[1-5]$/.test(k)); await Promise.all(old.map(k => caches.delete(k))); await self.clients.claim();
+    const old = keys.filter(k => k.startsWith('cuddle-club-') && k !== CACHE && k !== VOICES), first = old.some(k => /^cuddle-club-v[1-5]$/.test(k)); await Promise.all(old.map(k => caches.delete(k))); await self.clients.claim();
     if (first) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {}); // not awaited: the page can only load once this step is over
   }));
 });
+// the page says 'voices' when the child is playing: whatever is missing is fetched then, one file at a time
+self.addEventListener('message', event => {
+  if (event.data !== 'voices') return;
+  event.waitUntil(caches.open(VOICES).then(async cache => { for (const p of PACKS) if (!await cache.match(p)) await cache.add(new Request(p, { cache: 'no-cache' })).catch(() => {}); }));
+});
 self.addEventListener('fetch', event => {
   const { request } = event; if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  if (request.url.endsWith('.bin')) { event.respondWith(caches.open(VOICES).then(cache => cache.match(request)).then(hit => hit || fetch(request))); return; }
   event.respondWith(caches.open(CACHE).then(cache => cache.match(request, { ignoreSearch: true }).then(hit => hit || (request.mode === 'navigate' ? cache.match('index.html') : null))).then(hit => hit || fetch(request)));
 });
