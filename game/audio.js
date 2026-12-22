@@ -72,7 +72,7 @@ const SONGS = {
 };
 const parse = s => { const o = []; s.replace(/\|/g, ' ').trim().split(/\s+/).forEach(k => { if (k === '-') { const l = o[o.length - 1]; if (l) { let i = o.length - 1; while (i >= 0 && !o[i].d) i--; if (i >= 0) o[i].len++; } o.push({}); } else if (k === '.') o.push({}); else o.push({ d: parseInt(k, 10), oct: (k.match(/'/g) || []).length - (k.match(/,/g) || []).length, len: 1 }); }); return o; };
 Object.values(SONGS).forEach(s => { s.pa = parse(s.a); s.pb = parse(s.b); });
-export const songInfo = n => SONGS[n];
+export const songInfo = n => SONGS[n], songNames = () => Object.keys(SONGS);
 const note = (s, d, oct = 0) => { const sc = SCALE[s.scale], i = d - 1; return s.key + 12 * (oct + Math.floor(i / 7)) + sc[((i % 7) + 7) % 7]; };
 let song = null, songName = '', step = 0, nextT = 0, timer = 0, songStart = 0, songOut = null, lastWant = '';
 function schedule() {
