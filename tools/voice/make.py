@@ -140,7 +140,8 @@ def share(lines, n):
     return [s[1] for s in out]
 
 def record(part, job):
-    lines = load("lines.json"); lines = [l for l in lines if not job.get("only") or l["id"] in job["only"]] + job.get("extra", []); mine = share(lines, len(job["who"]))[part]; log(sum(map(len, mine)), "lines in this share")
+    lines = load("lines.json"); lines = [l for l in lines if not job.get("only") or l["id"] in job["only"]] + job.get("extra", []); mine = share(lines, len(job["who"]))[part] if not job.get("race") else share(lines, 1)[0]; job["seed"] = job.get("seed", 1) + (50000 * part if job.get("race") else 0)  # race: every machine says all of them, the first good one is taken
+    log(sum(map(len, mine)), "lines in this share")
     st, ear = Studio(), Ear(); tries = job.get("tries", 4)
     for row in mine:
         who, mood = row[0]["who"], row[0]["mood"]; texts = [spoken(l) for l in row]; text = " ... ".join(texts); best = None
