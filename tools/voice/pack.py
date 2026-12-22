@@ -4,7 +4,7 @@ Needs the gh command. Clips already in game/voice are kept unless a run has a ne
 import base64, collections, concurrent.futures, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "../../game/voice"); REPO = "w159/cuddle-club"
-api = lambda path: subprocess.run(["gh", "api", f"repos/{REPO}/actions/{path}"], capture_output=True, check=True).stdout.decode("utf8", "replace")
+api = lambda path: subprocess.run(["gh", "api", f"repos/{REPO}/actions/{path}"], capture_output=True).stdout.decode("utf8", "replace")  # a job stopped before it began has no log
 
 def line_key(l):  # the same as lineKey in game/voice.js
     t = re.sub(r"<[^>]*>", "", l.get("key") or l["text"]).lower().replace("&amp;", "and"); return l["who"] + ":" + re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]+", " ", t)).strip()
