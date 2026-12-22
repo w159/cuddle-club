@@ -26,6 +26,8 @@ jobs:
         part: [first, screens, home, paint, old]
         os: [ubuntu-latest]
         include: # every activity, at every size, shared between the two engines
+          - { os: ubuntu-latest, browser: chromium, part: door }
+          - { os: ubuntu-latest, browser: webkit, part: door }
           - { os: ubuntu-latest, browser: chromium, part: friends, views: 'ipad-land,phone-port' }
           - { os: ubuntu-latest, browser: webkit, part: friends, views: 'ipad-port,phone-land' }
           - { os: ubuntu-latest, browser: webkit, part: friends, views: 'ipad-land' }

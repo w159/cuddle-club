@@ -32,7 +32,7 @@ export class Game {
   }
   safe(p) { return Array.isArray(p) && Number.isFinite(p[0] + p[1]) && this.W.T.height(p[0], p[1]) > 0.3; }
   portrait() { this.hud.portrait(petThumb(cur(), 'head')); }
-  play() { this.mode = 'play'; this.hud.show(true); this.syncInput(); this.rig.free(); this.song(); }
+  play() { this.mode = 'play'; this.began = performance.now(); this.hud.show(true); this.syncInput(); this.rig.free(); this.song(); }
   hold(v = true) { this.mode = v ? 'cut' : 'play'; this.hud.show(!v); this.syncInput(); if (v) this.input.release(); }
   song() { if (this.act && this.act.song) return; playSong(SONG[this.zone]); }
 
@@ -104,6 +104,7 @@ export class Game {
   }
   menuKey(k, e) { if (talking()) { if (k === ' ' || k === 'Enter' || k === 'e') { if (document.activeElement && document.activeElement.closest('.talk')) return; e.preventDefault(); talkNext(); } return; } if (k === 'Escape' && panelOpen()) escape(); }
   tap(e) { // tap the ground to walk there, tap a friend to visit
+    if (performance.now() - this.began < 400) return; // still the tap that pressed Play
     if (this.act || this.mode !== 'play') return; const w = A.canvas.clientWidth, h = A.canvas.clientHeight; _n.set(e.x / w * 2 - 1, -(e.y / h) * 2 + 1); _r.setFromCamera(_n, this.cam); const o = _r.ray.origin, d = _r.ray.direction; let hit = null; for (let t = 1; t < 70; t += 0.35) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; const f = this.friends.list.concat(this.palList.map(a => ({ a }))).find(f => Math.hypot(f.a.p.x - x, f.a.p.z - z) < 0.8 && y > f.a.p.y && y < f.a.p.y + 1.9); if (f) { hit = { x: f.a.p.x, z: f.a.p.z, r: 1.7, done: () => { const s = f.spot || f.a.spot; if (s && this.W.nearest(this.player.p) === s) s.act(); } }; break; } if (y < Math.max(0, this.W.T.height(x, z))) { hit = { x, z, r: 0.4 }; break; } }
     if (!hit) return; this.player.auto = { ...hit, t: 0 }; this.fx.add(hit.x, Math.max(0.05, this.W.T.height(hit.x, hit.z)) + 0.15, hit.z, 0, 0, 0, { shape: 'ring', color: '#fff', size: 0.9, life: 0.5, grow: 0.8 }); if (this.leave) { const f = this.leave; this.leave = null; f(); }
   }

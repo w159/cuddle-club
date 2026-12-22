@@ -25,7 +25,7 @@ const obj = props => ({ type: 'object', properties: props, required: Object.keys
 export const sayPrompt = ({ friend, topic, feeling, said, turns, last, typed }) => ({
   format: obj({ say: str, picks: list(3) }),
   text: `You are ${FRIENDS[friend]}.
-${turns.length ? `The talk so far:\n${turns.map(t => `Friend: ${t.say}\nChild: ${t.pick}`).join('\n')}\n` : ''}${typed ? `The child just said: "${typed.replace(/["\\]/g, '')}"\n` : ''}The child wants to ${{ silly: 'be silly and laugh', wow: 'hear something true and surprising', feel: `talk about feeling ${feeling || 'happy'}` }[topic] || 'chat'}.
+${turns.length ? `The talk so far:\n${turns.map(t => `Friend: ${t.say}\nChild: ${t.pick}`).join('\n')}\n` : ''}${typed ? `The child just said: "${typed.replace(/["\\]/g, '')}"\n` : ''}${typed ? 'Answer what the child just said, kindly and simply.' : `The child wants to ${{ silly: 'be silly and laugh', wow: 'hear something true and surprising', feel: `talk about feeling ${feeling || 'happy'}` }[topic] || 'chat'}.`}
 You have just said out loud: "${said}"
 Write what you say next, following on from that: at most 2 short sentences, 25 words in all, in your own way of talking.${topic === 'wow' ? ' You may talk about the fact you just said, but never add another fact.' : ''} ${last ? 'End the talk warmly and send the child off to play on the island.' : 'End with one easy, fun question about games, animals, food, colors or make believe.'}
 Then write 3 different answers the child could tap, each 1 to 4 words, in the child's voice.`,
