@@ -26,8 +26,8 @@ export const sayPrompt = ({ friend, topic, feeling, said, turns, last, typed }) 
   format: obj({ say: str, picks: list(3) }),
   text: `You are ${FRIENDS[friend]}.
 ${turns.length ? `The talk so far:\n${turns.map(t => `Friend: ${t.say}\nChild: ${t.pick}`).join('\n')}\n` : ''}${typed ? `The child just said: "${typed.replace(/["\\]/g, '')}"\n` : ''}${typed ? 'Answer what the child just said, kindly and simply.' : `The child wants to ${{ silly: 'be silly and laugh', wow: 'hear something true and surprising', feel: `talk about feeling ${feeling || 'happy'}` }[topic] || 'chat'}.`}
-You have just said out loud: "${said}"
-Write what you say next, following on from that: at most 2 short sentences, 25 words in all, in your own way of talking.${topic === 'wow' ? ' You may talk about the fact you just said, but never add another fact.' : ''} ${last ? 'End the talk warmly and send the child off to play on the island.' : 'End with one easy, fun question about games, animals, food, colors or make believe.'}
+The child has just heard you say: "${said}"
+Your next words come straight after that. Never repeat it and never talk about having said it. React to the child's answer if there is one. Write at most 2 short sentences, 25 words in all, in your own way of talking.${topic === 'wow' ? ' You may talk about the fact you just said, but never add another fact.' : ''} ${last ? 'This is goodbye: one warm sentence about what you two talked about, then send the child off to play on the island.' : 'End with one easy, fun question about games, animals, food, colors or make believe.'}
 Then write 3 different answers the child could tap, each 1 to 4 words, in the child's voice.`,
 });
 const MEANT = { letter: 'the kind that comes in an envelope, in the mail', glasses: 'the kind you wear to see better', boots: 'the kind you wear' }; // words with two meanings: the picture shows this one
