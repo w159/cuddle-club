@@ -1,0 +1,33 @@
+// The island as one object: ground, sky, solid things, places you can use, and the wind that lifts a glider.
+import { THREE, U, clamp, smooth, Builder, G, mat, mesh, col } from '../gfx/core.js';
+import { Terrain } from './terrain.js';
+import { Sky } from './sky.js';
+import { dress, matStill, matGlow } from './props.js';
+import { PLACES, ZONES, MESAS, ISLETS } from './layout.js';
+import { Solids } from './collide.js';
+
+// columns of rising wind: x, z, radius, top height
+export const DRAFTS = [[52, 10, 2.6, 13], [76, 8, 2.8, 17], [93, 9, 2.6, 26], [66, -8, 2.4, 20], [-5, -24, 2.4, 17], [-70, 26, 2.4, 11], [-20, 60, 2.6, 13], [14, 94, 2.6, 12], [30, 24, 2.4, 13], [-34, -34, 2.6, 24]];
+export class World {
+  constructor(quality) {
+    this.scene = new THREE.Scene(); this.T = new Terrain(); this.quality = quality;
+    this.sky = new Sky(this.scene, this.T, { shadowSize: quality > 1 ? 2048 : 1024 }); const t = this.T.mesh(); this.scene.add(t); this.ground3 = t;
+    const d = dress(this.scene, this.T, { grass: [0, 0.5, 1][quality] ?? 1 }); Object.assign(this, { solids: d.solids, nodes: d.nodes, batch: d.batch, shakes: d.shakes, grass: d.updateGrass, tiles: d.tiles });
+    this.spots = []; this.far = [0, 26, 40][quality] ?? 40; this.time = 0; this.drafts();
+  }
+  ground(x, z) { return this.T.height(x, z); }
+  blocks(x, y, z) { if (this.T.height(x, z) > y - 0.25) return true; const l = this.solids.near(x, z); for (const o of l) { if (o.off || o.ghost || o.tree || o.R < 0.9 || y > o.y1 || y < o.y0 || (o.y1 - o.y0) < 1.2) continue; if (Solids.side(o, x, z, _t) < 0.2) return true; } return false; }
+  lift(p) { for (const d of DRAFTS) { const k = Math.hypot(p.x - d[0], p.z - d[1]); if (k < d[2] + 0.6 && p.y < d[3]) return 6.5 * smooth(d[3], d[3] - 4, p.y) + 0.6; } return 0; }
+  drafts() { // swirling ribbons show where the wind lifts
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: U.time }, vertexShader: 'varying vec2 vUv; varying float vH; void main(){ vUv = uv; vH = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }', fragmentShader: 'varying vec2 vUv; uniform float uTime; void main(){ float t = fract( vUv.y * 2.4 + vUv.x * 2.0 - uTime * 0.55 ); float b = smoothstep( 0.0, 0.10, t ) * smoothstep( 0.30, 0.12, t ); float a = b * smoothstep( 0.0, 0.12, vUv.y ) * smoothstep( 1.0, 0.55, vUv.y ); gl_FragColor = vec4( 1.0, 1.0, 1.0, a * 0.62 ); }' });
+    this.draftMesh = DRAFTS.map(([x, z, r, top]) => { const y = Math.max(0, this.T.height(x, z)), h = top - y, o = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.1, r * 0.8, h, 28, 1, true), m); o.position.set(x, y + h / 2, z); o.renderOrder = 6; o.visible = false; this.scene.add(o); const b = new Builder(); for (let i = 0; i < 9; i++) { const a = i * 0.7; b.add(G.sph(0.28, 8, 6), i % 2 ? '#ffffff' : '#cfe6ff', { p: [Math.cos(a) * r, 0.05, Math.sin(a) * r], s: [1, 0.55, 1] }); } const ring = mesh(b.build(), matStill, false); ring.position.set(x, y, z); this.scene.add(ring); return o; });
+  }
+  // things you can do somewhere: {x, z, y, r, icon, label, act, when, pin}
+  spot(s) { s.r = s.r || 2.2; if (s.y === undefined) s.y = this.T.height(s.x, s.z); this.spots.push(s); return s; }
+  unspot(s) { const i = this.spots.indexOf(s); if (i >= 0) this.spots.splice(i, 1); }
+  nearest(p) { let best = null, bd = 1e9; for (const s of this.spots) { if (s.when && !s.when()) continue; const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < s.r && Math.abs(p.y - s.y) < (s.h || 2.4) && d - (s.first || 0) < bd) { bd = d - (s.first || 0); best = s; } } return best; }
+  shakeNear(p, r = 1.5) { let b = null, bd = r; for (const c of this.shakes) { const d = Math.hypot(p.x - c.x, p.z - c.z) - c.r; if (d < bd && Math.abs(p.y - c.y0 - 1) < 2) { bd = d; b = c; } } return b; }
+  update(dt, focus, cam) { this.time += dt; this.sky.update(dt, focus, cam); this.gt = (this.gt || 0) - dt; if (this.gt < 0) { this.gt = 0.4; if (this.far) this.grass(focus.x, focus.z, this.far); } }
+}
+const _t = { nx: 0, nz: 0 };
+export { PLACES, ZONES, MESAS, ISLETS, matStill, matGlow };
