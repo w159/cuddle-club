@@ -147,8 +147,9 @@ def record(part, job):
         for k in range(tries):
             seed = job.get("seed", 1) + 1000 * k + row[0]["id"]; x, rtf = st.say(f"({MOODS[mood]['how']}){text}", seed, ref_for(who, mood), cfg=job.get("cfg", 2.0), limit=len(text) + 9 * (len(row) - 1)); x = trim(x, st.sr); secs = len(x) / st.sr
             heard = st.hear(x); e, near = min((off(heard, text), off(heard, " ".join(l["text"] for l in row))), key=lambda q: q[1]); n = len(re.sub(r"[^a-z]", "", text.lower())); pace = secs / max(1, n + 3)  # seconds a letter
-            bad = (0 if not e or near < .02 else .2 if near < .1 else near * 10) + (0 if .035 < pace < .22 + .4 * (len(row) > 1) else 3); cuts = [x] if len(row) == 1 else split(x, st.sr, len(row))
+            bad = (0 if not e or near < .004 else .2 if near < .1 else near * 10) + (0 if .035 < pace < .22 + .4 * (len(row) > 1) else 3); cuts = [x] if len(row) == 1 else split(x, st.sr, len(row))
             if not cuts: bad += 5
+            if (np.abs(x) > .985).sum() > .002 * st.sr: bad += .6  # shouted so loud that it crackles
             near_who, like, lead = ear.who(x, st.sr, who)
             if like < .7: bad += .5 * (n > 8)  # drifted away from this character
             if near_who not in (None, who) and n > 25: bad += .5
