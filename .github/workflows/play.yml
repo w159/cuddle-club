@@ -21,8 +21,13 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, webkit]
-        part: [first, screens, 'home,move', acts, paint, 'old,speed']
-    runs-on: macos-15
+        part: [first, screens, home, paint, old]
+        os: [ubuntu-latest]
+        include: # macOS runners have a graphics chip, so motion and speed are looked at there
+          - { os: macos-15, browser: webkit, part: 'acts' }
+          - { os: macos-15, browser: webkit, part: 'move,speed' }
+          - { os: macos-15, browser: chromium, part: 'acts' }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -31,12 +36,12 @@ jobs:
       - name: Fetch the first game for the upgrade test
         if: contains(matrix.part, 'old')
         run: git fetch --depth=1 origin 2cb15cbca17a2946f91f034ba6c927d1f612479c || git fetch --depth=200 origin main; mkdir -p old; git archive "$(git rev-parse FETCH_HEAD)" | tar -x -C old
-      - run: npm i --no-save playwright@1.63.0 && npx playwright install ${{ matrix.browser }}
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
-        env: { SHEETS: 1 }
+        env: { SHEETS: 1, DPR: "${{ matrix.os == 'ubuntu-latest' && '1' || '' }}" }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: play-${{ matrix.browser }}-${{ matrix.part == 'home,move' && 'home' || matrix.part == 'old,speed' && 'old' || matrix.part }}
+          name: play-${{ matrix.browser }}-${{ matrix.part == 'move,speed' && 'speed' || matrix.part }}
           path: play-out
           if-no-files-found: ignore
