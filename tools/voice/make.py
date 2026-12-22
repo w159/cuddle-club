@@ -49,7 +49,12 @@ class Studio:
         from voxcpm import VoxCPM
         from faster_whisper import WhisperModel
         torch.set_num_threads(os.cpu_count())
-        self.m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False, optimize=False, device="cpu"); self.sr = self.m.tts_model.sample_rate
+        self.m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False, optimize=False, device="cpu"); tm = self.m.tts_model; self.sr = tm.sample_rate
+        # Two things make it slow on a build machine: half precision without the chip's help for it, and a memory of 8192 steps that is read whole at every step. A line needs a few hundred.
+        cpu = open("/proc/cpuinfo").read(); quick = "avx512_bf16" in cpu or "amx_bf16" in cpu; kind = torch.bfloat16 if quick else torch.float32
+        if not quick: tm.to(kind); tm.config.dtype = "float32"
+        for lm in (tm.base_lm, tm.residual_lm): lm.setup_cache(1, 768, tm.device, kind)
+        log(re.search(r"model name\s*: (.*)", cpu)[1], kind)
         self.ear = WhisperModel("small.en", device="cpu", compute_type="int8"); log("ready", self.sr, os.cpu_count(), "cores")
     def say(self, text, seed, ref=None, steps=10, cfg=2.0, limit=0):
         t = time.time(); torch.manual_seed(seed); x = self.m.generate(text=text, reference_wav_path=ref, cfg_value=cfg, inference_timesteps=steps, retry_badcase=False, max_len=int(16 + limit * .9) if limit else 400)  # 6.25 steps make one second of sound
