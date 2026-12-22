@@ -28,7 +28,7 @@ function resize() { const w = window.innerWidth, h = window.innerHeight; if (!A.
 let last = 0;
 function frame(t) {
   requestAnimationFrame(frame); const most = A.catchUp || 0.1, raw = Math.min(Math.max(0.25, most), (t - last) / 1000); // tests on slow machines let the game catch up
-  last = t; if (document.hidden || raw <= 0) return; const dt = Math.min(0.05, raw); watch(raw); const g = A.game, st = A.stage; if (A.hold) return;
+  last = t; if (document.hidden || raw <= 0) return; watch(raw); const g = A.game, st = A.stage; if (A.hold) return;
   try { if (st) { let left = Math.min(raw, Math.max(0.05, A.catchUp || 0)); while (left > 0.0001 && A.stage === st) { const d = Math.min(left, 0.05); A.time += d; U.time.value += d; st.update(d); left -= d; } if (st.fx) st.fx.px.value = innerHeight * A.renderer.getPixelRatio() * 1.05; A.renderer.render(st.scene, st.cam); } else { let left = Math.min(raw, most); while (left > 0.0001) { const d = Math.min(left, 0.034); g.update(d); left -= d; } A.renderer.render(g.scene, g.cam); } } catch (e) { if (!A.err) { A.err = e; console.error(e); } }
 }
 // swap the whole view for another scene (home, dressing room), with a quick fade
