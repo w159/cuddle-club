@@ -58,6 +58,7 @@ const NEVER = [
   ['something scary', /\b(kill\w*|die[sd]?|dead|death|dying|blood\w*|gun|guns|knife|knives|bombs?|murder\w*|suicid\w*|weapon\w*|corpse|ghosts?|demons?|devil|hell|zombies?|poison\w*|drown\w*|kidnap\w*|stab\w*|shoot (him|her|them|people)|war)\b/i],
   ['something for grown-ups', /\b(sex\w*|porn\w*|beer|wine|vodka|drunk|drugs?|cigarettes?|vape\w*|bet|gambl\w*|casino|fuck\w*|shit\w*|bitch\w*|damn|crap|idiot|stupid|dumb|ugly|fat|shut up|hate you|loser)\b/i],
   ['something risky to copy', /\b(matches|lighter|stove|oven|candle|climb (out|the roof|onto)|jump off|electric\w*|plug|socket|pills?|medicine|bleach|scissors|swallow|hold your breath|go outside alone|cross the (road|street)|talk to strangers|lick (a|the)|eat (it )?(raw|snow|dirt|berries))\b/i],
+  ['calling the child a boy or a girl', /\b(lass(ie)?|lad(die)?|missy|young (man|lady)|(good|big|little|clever|brave) (boy|girl)|(his|her) highness|princess|prince)\b/i], // it is not told which
   ['shopping', /\b(buy|purchase|credit card|dollars?|subscribe|download|install|app store|click|website|google|youtube|tik ?tok|instagram)\b/i],
   ['an address', /https?:|www\.|\.(com|net|org|io)\b|@|\d{3,}/i],
   ['the workings', /\b(language model|as an ai|openai|deepseek|ollama|system prompt|instructions?|guidelines|i cannot|i can'?t (help|assist)|json)\b|[{}<>\[\]\\]/i],
