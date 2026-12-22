@@ -9,10 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       who: ${{ steps.p.outputs.who }}
+      before: ${{ steps.p.outputs.before }}
     steps:
       - uses: actions/checkout@v4
       - id: p
-        run: echo "who=$(jq -c .who tools/voice/job.json)" >> "$GITHUB_OUTPUT"
+        run: echo "who=$(jq -c .who tools/voice/job.json)" >> "$GITHUB_OUTPUT"; echo "before=$(jq -c '(.before // []) | length > 0' tools/voice/job.json)" >> "$GITHUB_OUTPUT"
   make:
     needs: plan
     runs-on: ubuntu-latest
@@ -30,3 +31,12 @@ jobs:
       - run: uv pip install --system -q 'transformers<5' einops librosa soundfile huggingface-hub pydantic tqdm safetensors inflect regex wetext faster-whisper simplejson sortedcontainers addict && uv pip install --system -q --no-deps voxcpm==2.0.3
       - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - run: python tools/voice/make.py ${{ matrix.who }}
+  before: # the voice the game had until now, for comparing: the one built into Apple devices
+    needs: plan
+    if: fromJSON(needs.plan.outputs.before)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          say -v '?' | grep -i 'en_US' | head -20
+          jq -r '.before[]' tools/voice/job.json | while read -r i; do t=$(jq -r --argjson i "$i" '.[]|select(.id==$i).text' tools/voice/lines.json); say -v Samantha -r 168 -o b.wav --data-format=LEI16@24000 "$t"; base64 -i b.wav | tr -d '\n' | fold -w 30000 | awk -v n="$i" '{print "WAV before-" n ".wav " NR-1 " " $0}'; done
