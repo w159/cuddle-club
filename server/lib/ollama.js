@@ -9,8 +9,10 @@ export function ollama({ env, fetch }) {
   return {
     // writes a little text in a fixed shape. Thinking is off: it costs more and takes longer.
     async write(system, { text, format }, { most = 220, ms = 9000 } = {}) {
-      const j = await post('/api/chat', { model: talk, stream: false, think: false, format, options: { temperature: 0.8, num_predict: most }, messages: [{ role: 'system', content: system }, { role: 'user', content: text }] }, ms);
-      const c = String((j.message || {}).content || '').replace(/^```(?:json)?\s*|\s*```$/g, ''); return JSON.parse(c);
+      // the shape is also written out in words, because a cloud model may not keep to `format` by itself
+      const shape = JSON.stringify(Object.fromEntries(Object.entries(format.properties).map(([k, v]) => [k, v.type === 'array' ? Array(v.minItems).fill('...') : '...']))), ask = `${text}\nAnswer with only this JSON, filled in, and nothing before or after it:\n${shape}`;
+      const j = await post('/api/chat', { model: talk, stream: false, think: false, format, options: { temperature: 0.8, num_predict: most }, messages: [{ role: 'system', content: system }, { role: 'user', content: ask }] }, ms);
+      const c = String((j.message || {}).content || ''), from = c.indexOf('{'), to = c.lastIndexOf('}'); if (from < 0 || to < from) return {}; try { return JSON.parse(c.slice(from, to + 1)); } catch (e) { return {}; } // not the shape: treated as nothing said
     },
     // picks or measures; never writes
     async ask(state, questions, ms = 5000) { const j = await post('/v1/systemone', { model: decide, state, questions }, ms); if (!j || !j.answers) throw new Error('no answers'); return j.answers; },
