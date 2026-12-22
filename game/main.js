@@ -1,7 +1,7 @@
 // Start-up: load the save, build the island behind the title, then hand over to the game. Also the frame loop and the quality control.
 import { THREE, U } from './gfx/core.js';
 import { A } from './app.js';
-import { load, S, save, bus, cur, track, badge } from './save.js';
+import { load, S, save, bus, cur, track, badge, kids } from './save.js';
 import { Game } from './game.js';
 import { Actor } from './play/actor.js';
 import { FX } from './play/fx.js';
@@ -49,7 +49,7 @@ async function start() {
   r.compile(g.scene, g.cam); await step(96); A.ready = true; last = performance.now(); requestAnimationFrame(frame); await step(100); boot.classList.add('gone'); setTimeout(() => boot.remove(), 600);
   const title = el(`<div class="title"><div class="logo"><i class="a">Cuddle</i><br><i class="b">Club</i></div><div></div><div class="mid">${btn(old ? 'Play' : 'Start', 'play', 'play')}<div class="tagline">${old ? `Welcome back! ${cur().name} is ready.` : 'Star Island adventure'}</div></div></div>`); root().appendChild(title); const go = $('.play', title); if (matchMedia('(pointer: fine)').matches) go.focus({ preventScroll: true });
   loadIndex(); loadPack('narrator'); go.onclick = async () => { go.onclick = null; wake(); setTimeout(saveVoices, 6000); sfx.go ? sfx.go() : sfx.yay(); title.remove(); playSong('green'); const enter = () => { crew.forEach(c => c.remove()); crew = []; g.titleCam = null; g.start(); resize(); g.hud.show(false); };
-    if (!S.pets.length) { const made = await A.make(); enter(); await A.setStage(null); await intro(g, made); } else if (!S.seen.island) { enter(); await intro(g); } else { enter(); g.play(); arrive(g); } };
+    if (!S.pets.length) { const made = await A.make(); enter(); await A.setStage(null); await intro(g, made); } else if (!S.seen.island) { enter(); await intro(g); } else { enter(); g.play(); if (kids().length > 1) await A.open('who'); arrive(g); } };
 }
 // the story, told in three shots
 async function intro(g) {

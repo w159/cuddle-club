@@ -1,11 +1,12 @@
 // Everything the friends can say out loud when they chat. All of it is recorded, in each friend's own voice.
 // The decision model only picks one of these lines; it never writes them. {dad} is the name from the parent corner.
-// hello: opening a chat. love: passing on Daddy's love, in the friend's own way. loved: the same with no name in it.
+// hello: opening a chat. more: picking something else. ask: before the pictures of feelings. love: passing on Daddy's love, in the friend's own way. loved: the same with no name in it.
 // win, try: after a game. next: before suggesting a game. happy, tired, bored, cross, sad, lonely: when a child picks a feeling.
 // wow: something true and surprising. silly: a joke of their own. listen: when a child has answered. bye: time to play.
 export const BANK = {
   pip: {
     hello: ['Ahoy, shipmate! Come and talk with an old captain.', 'Pull up a barrel, sailor. What is on your mind?'],
+    more: ['What else is on your mind, sailor?'], ask: ['How is the weather in your heart today?'],
     love: ['A message came in on the tide. Your {dad} loves you more than all the seas!', 'Your {dad} wishes he could sail right here to be with you. He loves you so much.', 'I keep a chart of the biggest things in the world. Number one is how much your {dad} loves you.'],
     loved: ['A message came in on the tide. You are loved more than all the seas!'],
     win: ['Shiver my feathers, that was splendid sailing!', 'I have not seen skill like that in forty years at sea!'], try: ['Even the best captains hit a wave or two. Have another go!', 'Rough waters make strong sailors. I am proud of you for trying.'],
@@ -15,6 +16,7 @@ export const BANK = {
   },
   poppy: {
     hello: ['Oh, hi! I was hoping you would come and talk to me.', 'Hello! Shall we sit by the flowers and chat?'],
+    more: ['Shall we talk about something else?'], ask: ['How are you feeling today?'],
     love: ['I told the flowers a story today. It was about how much your {dad} loves you.', 'Your {dad} loves you so, so much. He wishes he was here with you right now.', 'Love is like a seed. Your {dad} planted a really big one, just for you.'],
     loved: ['Love is like a seed. Somebody planted a really big one, just for you.'],
     win: ['Yay! You were so good at that!', 'You bloomed like a sunflower out there!'], try: ['Seeds take a little time too. You are growing, I can tell.', 'That was a tricky one. I still think you are great.'],
@@ -24,6 +26,7 @@ export const BANK = {
   },
   bruno: {
     hello: ['Mmm, hello, little friend. Sit down. There is plenty of time.', 'Oh good, it is you. I was only thinking about honey.'],
+    more: ['Mmm. What else shall we talk about?'], ask: ['How do you feel today, little one?'],
     love: ['Your {dad} loves you more than I love honey. And I really, really love honey.', 'Your {dad} loves you so much, little one. He wishes he could be here to give you a great big hug.', 'Your {dad} has a big love for you, little one. As big as the whole woods.'],
     loved: ['Somebody loves you more than I love honey. And I really, really love honey.'],
     win: ['Oh my. That was very, very good.', 'I would clap, but my paws are sticky. Well done!'], try: ['Slow and steady, little one. That is how I do it.', 'No hurry. We can try again, or have a snack.'],
@@ -33,6 +36,7 @@ export const BANK = {
   },
   fern: {
     hello: ['Shh. You found me. Come and talk under the leaves.', 'The trees said you were coming. What shall we talk about?'],
+    more: ['What else would you like to know?'], ask: ['Tell me softly. How do you feel today?'],
     love: ['Listen to the leaves. They are whispering that your {dad} loves you.', 'Your {dad} loves you like the moon loves the sky. He wishes he could be beside you.', 'Every firefly is a little light. Your {dad} has more love for you than there are lights.'],
     loved: ['Listen to the leaves. They are whispering that you are loved.'],
     win: ['Beautiful. Even the owls were watching.', 'You moved like moonlight. Well done.'], try: ['The river never hurries, and it always gets there. So will you.', 'Take a breath. The next try is a brand new one.'],
@@ -42,6 +46,7 @@ export const BANK = {
   },
   coral: {
     hello: ['Arr! Who dares to talk to the finest pirate on this beach? Oh, it is you! Hello!', 'Ahoy, matey! Got a minute for a pirate?'],
+    more: ['What else, matey? I am all ears!'], ask: ['How is my favorite matey feeling today?'],
     love: ['I found a treasure map today. The treasure was how much your {dad} loves you!', 'Your {dad} would cross the whole wide sea to be with you if he could. He loves you!', 'Gold is nice. Jewels are nice. But your {dad} says you are the best treasure of all.'],
     loved: ['I found a treasure map today. It said that you are the best treasure of all!'],
     win: ['Arr! You are a legend of the seven seas!', 'By my boots, that was brilliant!'], try: ['Ha! Every pirate falls overboard sometimes. Climb back up!', 'You have the heart of a pirate. Try again, matey!'],
@@ -51,6 +56,7 @@ export const BANK = {
   },
   sandy: {
     hello: ['Oh, hey! Want to hang out for a bit?', 'Hey, hey! Nice to see you. How is it going?'],
+    more: ['Cool. What else do you want to talk about?'], ask: ['So, how are you feeling today?'],
     love: ['Hey, guess what. Your {dad} loves you like the beach loves the waves. All day, every day.', 'Your {dad} really wishes he could be here hanging out with you. He loves you a lot.', 'I wrote it in the sand, really big. Your {dad} loves you!'],
     loved: ['I wrote it in the sand, really big. You are so loved!'],
     win: ['Whoa! That was awesome!', 'You totally rode that wave!'], try: ['Hey, no worries. I fall off my board all the time.', 'Shake it off. The next wave is a good one.'],
@@ -60,6 +66,7 @@ export const BANK = {
   },
   rusty: {
     hello: ['Well, howdy, partner! Sit a spell and talk with me.', 'Howdy! I was hoping somebody would mosey on by.'],
+    more: ['What else is on your mind, partner?'], ask: ['How are you feeling today, partner?'],
     love: ['Partner, your {dad} loves you bigger than this whole canyon.', 'Your {dad} sure wishes he could ride out here to be with you. He loves you, partner.', 'I shouted that your {dad} loves you, and the canyon shouted it right back!'],
     loved: ['I shouted that you are loved, and the canyon shouted it right back!'],
     win: ['Yeehaw! Now that is what I call riding!', 'Well, butter my biscuit! You were amazing!'], try: ['Every cowboy falls off the horse. You just get back on.', 'Dust off your boots, partner. You have got this.'],
@@ -69,6 +76,7 @@ export const BANK = {
   },
   dot: {
     hello: ['Oh, good! I was just doing some science. Do you want to talk?', 'Hi! I have been counting stars. I am up to nine hundred and four.'],
+    more: ['Next question! What else shall we talk about?'], ask: ['Feelings check! How do you feel today?'],
     love: ['I did the math. Your {dad} loves you to the moon and back, times a million!', 'I am building a rocket that goes really far. But your {dad} loves you even farther than that.', 'I checked it twice. Your {dad} loves you, and he wishes he was here with you.'],
     loved: ['I did the math. You are loved to the moon and back, times a million!'],
     win: ['Wow! I need a bigger chart for that score!', 'That was one hundred percent amazing!'], try: ['Scientists try and try again. That is how we find things out!', 'That was not a mistake. That was a test flight!'],
@@ -78,6 +86,7 @@ export const BANK = {
   },
   frost: {
     hello: ['Hello there, little snowflake. Come and warm up by me.', 'Ah, a visitor! Come and tell an old bear a story.'],
+    more: ['And what else shall we talk about, my dear?'], ask: ['Tell me, little one. How do you feel today?'],
     love: ['Even on the coldest day, your {dad} loves you. That will keep you warm.', 'Your {dad} wishes he could be right here with you, little one. He loves you very much.', 'No two snowflakes are the same. And to your {dad}, nobody in the world is like you.'],
     loved: ['Even on the coldest day, you are loved. That will keep you warm.'],
     win: ['Ho ho! Marvelous! Simply marvelous!', 'In all my winters, I never saw anyone do that so well.'], try: ['Mountains are climbed one step at a time, little one.', 'I slipped on the ice a hundred times before I could skate.'],
@@ -87,6 +96,7 @@ export const BANK = {
   },
   breeze: {
     hello: ['Hi, hi, hi! Quick, let us talk while I stretch!', 'Hey, champion! Ready for a speedy chat?'],
+    more: ['What next? What next? Pick another one!'], ask: ['Quick check! How do you feel today?'],
     love: ['Your {dad} loves you faster than I can run. And I am really, really fast!', 'If your {dad} could run here to be with you, he would beat even me! He loves you!', 'First prize for the most loved kid goes to you! That is from your {dad}.'],
     loved: ['First prize for the most loved kid goes to you!'],
     win: ['Woo hoo! New champion! New champion!', 'That was so fast my ears are spinning!'], try: ['I lost my first ten races. Then I won one!', 'Champions keep going. Look at you, still going!'],

@@ -3,7 +3,7 @@ import { FUR, EYES, OUTFIT, PATTERNS, ITEMS, DECOR, ROOMS, BADGES, CROPS } from 
 import { SPECIES_INFO } from './data/words.js';
 
 export const KEY = 'cuddle-club-v3', V2 = 'cuddle-club-v2', V1 = 'kitty-cuddle-club';
-const STATS = ['food', 'clean', 'fun', 'sleep'], SLOTS = ['hat', 'face', 'neck', 'body'], SKILLS = ['count', 'letters', 'math', 'memory', 'pattern', 'shapes', 'music'];
+const STATS = ['food', 'clean', 'fun', 'sleep'], SLOTS = ['hat', 'face', 'neck', 'body'], SKILLS = ['count', 'letters', 'math', 'memory', 'pattern', 'shapes', 'music', 'says', 'riddles', 'four'];
 const LEVEL = { '3-4': 1, '5-6': 2, '7-9': 3 };
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], num = (v, f = 0) => Number.isFinite(Number(v)) ? Number(v) : f, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 export const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -94,4 +94,7 @@ const run = {};
 export const skill = k => cl(num(S.skill[k], LEVEL[S.settings.ageBand] || 2), 1, 5);
 export function result(k, ok) { let n = run[k] || 0; n = ok ? Math.max(0, n) + 1 : Math.min(0, n) - 1; if (n >= 3 || n <= -2) { S.skill[k] = cl(skill(k) + (n > 0 ? 1 : -1), 1, 5); n = 0; save(); } run[k] = n; }
 export function setAge(band) { S.settings.ageBand = band; SKILLS.forEach(k => { S.skill[k] = LEVEL[band] || 2; }); save(); }
+// more than one child can play on the same device: each keeps an own level for the games
+export const kids = () => [...new Set([S.settings.childName, ...arr(S.settings.kids)].map(n => String(n || '').trim()).filter(Boolean))];
+export function setKid(name) { const s = S.settings; if (name === s.childName) return; const all = kids(); S.kids = obj(S.kids); S.kids[s.childName] = { skill: { ...S.skill }, ageBand: s.ageBand }; const k = obj(S.kids[name]); s.childName = name; s.kids = all; if (k.skill) { S.skill = { ...S.skill, ...obj(k.skill) }; s.ageBand = k.ageBand === '5-6' ? '5-6' : '7-9'; } save(true); }
 export { STATS, SLOTS };

@@ -6,6 +6,8 @@ import { signPost } from '../world/things.js';
 import { A, dropWaits, wait } from '../app.js';
 import { StarKick, HideSeek, Dash, Climb, Glide, Sled } from './acts-move.js';
 import { Cookies, Bubbles, Mushrooms, Stones, Dance } from './acts-think.js';
+import { Says, Riddles, Four } from './acts-more.js';
+import { story, finished, afterwards, callerOff } from './chat.js';
 
 // at: where its sign stands. how: pictures and a few words, read aloud. yay: what the narrator says for bronze, silver and gold.
 export const ACTS = [
@@ -20,8 +22,16 @@ export const ACTS = [
   { id: 'glide', yay: ['You flew over the whole canyon!', 'What a smooth pilot!', 'You were born to fly!'], make: Glide, name: 'Canyon Glide', zone: 'canyon', at: [60, 12.8], icon: 'glider', color: '#ffc53d', how: [['glider', 'Steer with the stick or arrow keys'], ['shapes', 'Fly through the shape you hear']], unit: 'shapes', keys: ['game:shapes'] },
   { id: 'sled', yay: ['Whee! What a ride!', 'You zoomed down that hill!', 'You are the champion of the snow!'], make: Sled, name: 'Sled Run', zone: 'peak', at: [3.4, -80.5], icon: 'sled', color: '#38a9f5', how: [['sled', 'Steer left and right down the hill'], ['heart', 'Grab hearts, dodge the snowmen']], unit: 'points', keys: [] },
 ];
-export const EXTRA = { climb: { id: 'climb', yay: ['You reached the top!', 'You climbed so fast!', 'You are the champion of the mountain!'], make: Climb, name: 'Mountain Race', icon: 'flag', how: [['flag', 'Follow the flags up the path'], ['clock', 'Reach the top before time runs out']], unit: 'time', keys: [] } };
-export const actPosts = g => ACTS.forEach(a => { const o = signPost(a.icon, a.color), [x, z] = a.at, y = g.W.T.height(x, z); o.position.set(x, y, z); const c = { kick: [0, 24], cookies: [-10, 2], sled: [0, -74], stones: [14, -8] }[a.id] || [0, 20]; o.rotation.y = Math.atan2(c[0] - x, c[1] - z); g.scene.add(o); g.W.solids.cyl(x, z, 0.45, y - 1, y + 2.9); g.W.spot({ x, z, r: 2.6, icon: a.icon, label: `Play ${a.name}`, act: () => runAct(g, a.id) }); });
+// these are for fun: medals and hearts, but no Star Lights, so the island's 50 stay 50
+export const EXTRA = {
+  climb: { id: 'climb', yay: ['You reached the top!', 'You climbed so fast!', 'You are the champion of the mountain!'], make: Climb, name: 'Mountain Race', icon: 'flag', how: [['flag', 'Follow the flags up the path'], ['clock', 'Reach the top before time runs out']], unit: 'time', keys: [] },
+  says: { id: 'says', yay: ['You are a good listener!', 'Captain Pip is very impressed!', 'You have the sharpest ears on the sea!'], make: Says, name: 'Pip Says', zone: 'green', at: [7, 18.5], icon: 'talk', color: '#38a9f5', how: [['talk', 'Copy the move when Pip says so'], ['close', 'No Pip says? Then do not move!']], unit: 'right', keys: ['game:says'] },
+  riddles: { id: 'riddles', yay: ['You solved some tricky ones!', 'What a clever pirate you are!', 'No riddle is safe from you!'], make: Riddles, name: 'Riddle Reef', zone: 'beach', at: [-12, 72], icon: 'brain', color: '#8f6bf2', how: [['brain', 'Listen to the clues'], ['hand', 'Tap the picture you think it is']], unit: 'points', keys: ['game:riddles'] },
+  four: { id: 'four', yay: ['You played a fine game!', 'You are a clever player!', 'You are the champion of the canyon!'], make: Four, name: 'Four Stars', zone: 'canyon', at: [58, 2], icon: 'star', color: '#ff6f59', how: [['hand', 'Tap a column to drop a star'], ['star', 'Get four in a row before Rusty does']], unit: 'wins', keys: ['game:four'] },
+  story: { id: 'story', open: story, name: 'Story Spinner', zone: 'woods', at: [-58, 3], icon: 'book', color: '#35c081' },
+};
+export const FUN = Object.values(EXTRA).filter(e => e.at);
+export const actPosts = g => [...ACTS, ...FUN].forEach(a => { const o = signPost(a.icon, a.color), [x, z] = a.at, y = g.W.T.height(x, z); o.position.set(x, y, z); const c = { kick: [0, 24], cookies: [-10, 2], sled: [0, -74], stones: [14, -8], says: [3, 18], riddles: [-8, 77], four: [56, 6], story: [-55, 1] }[a.id] || [0, 20]; o.rotation.y = Math.atan2(c[0] - x, c[1] - z); g.scene.add(o); g.W.solids.cyl(x, z, 0.45, y - 1, y + 2.9); g.W.spot({ x, z, r: 2.6, icon: a.icon, label: a.open ? a.name : `Play ${a.name}`, act: () => runAct(g, a.id) }); });
 
 export const best = id => S.medals[id] || { m: 0, best: null };
 export const hard = () => S.settings.ageBand === '7-9'; // ages 8 to 10 get tighter goals
@@ -29,7 +39,7 @@ const fmt = s => { const m = Math.floor(s / 60), q = s % 60; return `${m}:${q < 
 export const showScore = (d, v) => d.unit === 'time' ? fmt(v) : `${v} ${d.unit}`;
 
 export function runAct(g, id, opts = {}) {
-  const d = ACTS.find(a => a.id === id) || EXTRA[id], b = best(id), say = d.how.map(h => h[1]).join('. '); g.input.release(); let go = false;
+  const d = ACTS.find(a => a.id === id) || EXTRA[id]; callerOff(); if (d.open) { g.input.release(); d.open(g); return; } const b = best(id), say = d.how.map(h => h[1]).join('. '); g.input.release(); let go = false;
   panel({ title: d.name, icon: d.icon, width: '32em', html: `<div class="how">${d.how.map(h => `<div>${icon(h[0])}<p>${h[1]}</p></div>`).join('')}</div>${b.best !== null ? `<p class="mid soft best">${icon(MED[b.m] || 'star')} Your best: <b>${showScore(d, b.best)}</b></p>` : ''}`, buttons: [{ label: 'Play!', icon: 'play', cls: 'big', act: () => { go = true; } }], say: `${d.name}. ${say}.`, onClose: () => { if (go) begin(g, d, opts); } });
 }
 const MED = { 1: 'medal_bronze', 2: 'medal_silver', 3: 'medal_gold' };
@@ -51,9 +61,9 @@ function begin(g, d, opts) {
   function close() { if (over) return; over = true; clean(); if (opts.done) opts.done(false); }
   function clean() { dropWaits(act); if (act.end) act.end(); bar.remove(); quit.remove(); g.act = null; g.player.busy = null; if (g.player.held) g.player.drop(); g.loopsOff(); g.hud.h.classList.remove('acting'); g.hud.show(true); g.rig.free(); g.goalT = 0; hush(); g.song(); if (act.back) { g.player.body.teleport(act.back[0], act.back[1], act.back[2]); g.rig.snap(g.player.body); } }
   function done(v, medal, extra = '') {
-    over = true; act.live = false; const old = best(d.id), better = old.best === null || (d.unit === 'time' ? v < old.best : v > old.best), hearts = [0, 4, 7, 12][medal]; S.medals[d.id] = { m: Math.max(old.m, medal), best: better ? v : old.best }; d.keys.forEach(k => track(k)); if (medal === 3 && d.gold) track(d.gold); if (medal === 3 && old.m < 3) track('goldmedal'); track('win'); reward(hearts); love(cur(), 3); save(true);
+    over = true; act.live = false; const old = best(d.id), better = old.best === null || (d.unit === 'time' ? v < old.best : v > old.best), hearts = [0, 4, 7, 12][medal]; S.medals[d.id] = { m: Math.max(old.m, medal), best: better ? v : old.best }; d.keys.forEach(k => track(k)); if (medal === 3 && d.gold) track(d.gold); if (medal === 3 && old.m < 3) track('goldmedal'); track('win'); reward(hearts); love(cur(), 3); save(true); const next1 = opts.done ? null : finished(g, d, medal, X.slips ? X.slips() : 0, better && old.best !== null);
     medal === 3 ? sfx.fanfare() : sfx.yay(); if (medal > 1) confetti(medal === 3 ? 140 : 70); g.player.busy = null; g.player.actor.anim.play('cheer', 2.2);
     wait(0.9, () => { clean(); let again = false; const one = !S.stars.includes(`a-${d.id}-1`), two = medal === 3 && !S.stars.includes(`a-${d.id}-2`), next = medal < 3 && !opts.done ? `<p class="mid soft">${act.goal ? `Gold: ${act.goal}` : ''}</p>` : '';
-      panel({ cls: 'result', width: '27em', html: `<div class="mid">${icon(MED[medal], 'huge')}<h2>${WORD[medal]}</h2><p>${d.yay[medal - 1]}</p><p class="num">${showScore(d, v)}${better && old.best !== null ? ' <b class="price star">New best!</b>' : ''}</p>${extra}<p><span class="price">${icon('heart')} +${hearts}</span></p>${next}</div>`, buttons: opts.done ? [{ label: 'Yay!', icon: 'check' }] : [{ label: 'Play again', icon: 'redo', cls: 'sky', act: () => { again = true; } }, { label: 'Done', icon: 'check' }], say: `${WORD[medal]} ${d.yay[medal - 1]}`, keep: true, x: false, onClose: async () => { if (opts.done) { opts.done(true); return; } if (EXTRA[d.id]) return; if (one) await g.gotStar(`a-${d.id}-1`, `${d.name} star`); if (two) await g.gotStar(`a-${d.id}-2`, 'Gold medal star'); if (again) begin(g, d, opts); } }); });
+      panel({ cls: 'result', width: '27em', html: `<div class="mid">${icon(MED[medal], 'huge')}<h2>${WORD[medal]}</h2><p>${d.yay[medal - 1]}</p><p class="num">${showScore(d, v)}${better && old.best !== null ? ' <b class="price star">New best!</b>' : ''}</p>${extra}<p><span class="price">${icon('heart')} +${hearts}</span></p>${next}</div>`, buttons: opts.done ? [{ label: 'Yay!', icon: 'check' }] : [{ label: 'Play again', icon: 'redo', cls: 'sky', act: () => { again = true; } }, { label: 'Done', icon: 'check' }], say: `${WORD[medal]} ${d.yay[medal - 1]}`, keep: true, x: false, onClose: async () => { if (opts.done) { opts.done(true); return; } const on = () => again ? begin(g, d, opts) : afterwards(g, next1); if (EXTRA[d.id]) { on(); return; } if (one) await g.gotStar(`a-${d.id}-1`, `${d.name} star`); if (two) await g.gotStar(`a-${d.id}-2`, 'Gold medal star'); on(); } }); });
   }
 }

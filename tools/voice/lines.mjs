@@ -3,13 +3,13 @@
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const store = {}; globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
-const { FRIENDS } = await import('../../game/play/friends.js'), { GEAR } = await import('../../game/play/stars.js'), { ACTS, EXTRA, WORD } = await import('../../game/play/act.js'), { SHAPES } = await import('../../game/play/acts-move.js');
+const { FRIENDS } = await import('../../game/play/friends.js'), { GEAR } = await import('../../game/play/stars.js'), { ACTS, EXTRA, WORD } = await import('../../game/play/act.js'), { MOVES, PIP, CORAL, RUSTY } = await import('../../game/play/acts-more.js'), { TALK } = await import('../../game/play/chat.js'), { RIDDLES } = await import('../../game/data/riddles.js'), { BANK } = await import('../../game/ai/bank.js'), { CARE } = await import('../../game/ai/guard.js'), { TALES } = await import('../../game/ai/tales.js'), { SHAPES } = await import('../../game/play/acts-move.js');
 const { LOVE_NOTES, JOKES, SPECIES_INFO } = await import('../../game/data/words.js'), { WORDS } = await import('../../game/data/lists.js'), { BRUSHES } = await import('../../game/paint/brushes.js');
 const { COLORS, HINT, MIRROR } = await import('../../game/paint/words.js'), { JOBS } = await import('../../game/data/jobs.js'), { LETTER_ALT } = await import('../../game/data/alt.js'), { lineKey } = await import('../../game/voice.js');
 
 const M = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(new URL('moods.json', import.meta.url), 'utf8'))).map(([text, m]) => [m.id, text])); // the feelings
 const SAY = { // jokes that are spelled for the eye, spelled for the ear
-  'A dino-snore!': 'A dino snore!', 'A labra-cadabra-dor!': 'A labra cadabra door!', 'A vel-crow!': 'A Velcro!', 'Hoo-dini!': 'Houdini!', 'Tweet-ment!': 'Tweetment!', 'Baa-sketball!': 'Basketball!', 'A baa-llerina!': 'A baa lerina!', 'A pup-sicle!': 'A pup sickle!', 'A mew-ntain climber!': 'A mewntain climber!', 'Tweet-hearts!': 'Tweethearts!', 'Purr-ple!': 'Purrple!', 'Hee hee hee!': 'Hee hee! Hee hee hee!', 'With ten-tickles!': 'With ten tickles!',
+  'A dino-snore!': 'A dino snore!', "What is a pirate's favorite letter? You would think it is R, but it is the C!": "What is a pirate's favorite letter? You would think it is arrr, but it is the sea!", "What is a runner's favorite subject? Jog-raphy!": "What is a runner's favorite subject? Jogriphy!", 'Aye, that is a fine answer!': 'Eye, that is a fine answer!', 'A labra-cadabra-dor!': 'A labra cadabra door!', 'A vel-crow!': 'A Velcro!', 'Hoo-dini!': 'Houdini!', 'Tweet-ment!': 'Tweetment!', 'Baa-sketball!': 'Basketball!', 'A baa-llerina!': 'A baa lerina!', 'A pup-sicle!': 'A pup sickle!', 'A mew-ntain climber!': 'A mewntain climber!', 'Tweet-hearts!': 'Tweethearts!', 'Purr-ple!': 'Purrple!', 'Hee hee hee!': 'Hee hee! Hee hee hee!', 'With ten-tickles!': 'With ten tickles!',
 };
 const L = [], seen = new Map();
 const add = (who, text, mood = 'bright', o = {}) => { const key = lineKey(who, o.key || text), at = seen.get(key); if (at) return; if (!M[mood]) throw new Error('no such mood: ' + mood); const l = { who, text, mood: M[mood], ...(o.key ? { key: o.key } : {}), ...(o.pack ? { pack: o.pack } : {}), ...(o.say || SAY[text] ? { say: o.say || SAY[text] } : {}) }; seen.set(key, l); L.push(l); };
@@ -38,7 +38,7 @@ let before = 0; for (const g of GEAR) { for (let k = 1; k <= g.n - before; k++) 
 n('The whole island glows because of you!', 'wonder'); n('Every star is home! You did it!', 'cheer');
 
 // ---------- activities ----------
-for (const a of [...ACTS, ...Object.values(EXTRA)]) { n(`${a.name}. ${a.how.map(h => h[1]).join('. ')}.`, 'excited'); [1, 2, 3].forEach(m => n(`${WORD[m]} ${a.yay[m - 1]}`, m === 1 ? 'kind' : m === 2 ? 'excited' : 'cheer')); }
+for (const a of [...ACTS, ...Object.values(EXTRA).filter(a => a.how)]) { n(`${a.name}. ${a.how.map(h => h[1]).join('. ')}.`, 'excited'); [1, 2, 3].forEach(m => n(`${WORD[m]} ${a.yay[m - 1]}`, m === 1 ? 'kind' : m === 2 ? 'excited' : 'cheer')); }
 for (let i = 5; i <= 30; i++) n(`Make ${i}!`, 'excited');
 for (const w of new Set(WORDS.flat())) { n(`Spell ${w === 'icecream' ? 'ice cream' : w}.`, 'teach', { key: `Spell ${w}.` }); n(w === 'icecream' ? 'ice cream' : w, 'cheer', { key: w, say: `${w === 'icecream' ? 'Ice cream' : w[0].toUpperCase() + w.slice(1)}!` }); }
 for (const c of 'abcdefghijklmnopqrstuvwxyz') n(c.toUpperCase(), 'bright', { key: 'letter ' + c, say: c === 'q' ? 'Cue!' : c === 'u' ? 'You!' : c === 'y' ? 'Why!' : `${c.toUpperCase()}!` });
@@ -68,6 +68,15 @@ LOVE_NOTES.forEach((t, i) => { add('daddy', fill(t), 'love'); if (LETTER_ALT[i])
 add('daddy', 'Daddy loves you this much...', 'love'); add('daddy', 'this much...', 'bigger'); add('daddy', 'THIS MUCH...', 'cheer', { key: 'this much big' }); add('daddy', 'to the moon and back!', 'bigger');
 n('Daddy loves you, Briar!', 'love'); n('Daddy loves you so much!', 'love'); n('You are so loved!', 'love'); n('Daddy and Briar!', 'love'); n('What a lovely picture!', 'love'); n('Press and hold the big heart for a hug from Daddy!', 'kind'); n('Press and hold the big heart for a hug!', 'kind'); n('Keep holding for a great big hug!', 'kind'); n('Love you too... and two! "Too" and "two" sound the same! So our love comes in twos.', 'giggle');
 [['Briar, Briar', 'Daddy, Daddy'], ['Love you, love you', 'Love you too'], ['What, what', 'Love you, love you']].forEach(([a, b]) => n(`Almost! Daddy says "${a}". You say "${b}"!`, 'oops')); n('Almost! Try another one!', 'oops');
+
+// ---------- the friends' talk, their new games, and the story table ----------
+const TALKS = { hello: ['bright', 'bright'], more: ['curious'], ask: ['kind'], love: ['love', 'love', 'love'], loved: ['love'], win: ['cheer', 'cheer'], try: ['kind', 'kind'], next: ['excited'], happy: ['excited'], tired: ['soft'], bored: ['bright'], cross: ['kind'], sad: ['kind'], lonely: ['kind'], wow: ['wonder', 'wonder'], silly: ['giggle', 'giggle'], listen: ['bright', 'giggle'], bye: ['bright'] };
+for (const [who, kinds] of Object.entries(BANK)) for (const [k, l] of Object.entries(kinds)) l.forEach((t, i) => add(who, t.replace(/\{dad\}/g, 'Daddy'), TALKS[k][i]));
+Object.values(CARE).forEach(t => n(t, 'kind', /\d{3}/.test(t) ? { say: t.replace('988', 'nine, eight, eight').replace('911', 'nine, one, one') } : {})); Object.values(TALK).forEach(t => add('fern', t, 'curious')); n('Who is playing?', 'curious');
+MOVES.forEach(m => { add('pip', `Pip says, ${m[4]}!`, 'bright'); add('pip', `${m[4]}!`, 'bright', { say: `${m[4][0].toUpperCase() + m[4].slice(1)}!` }); }); add('pip', PIP.oops, 'giggle'); add('pip', PIP.slow, 'bright');
+for (const r of RIDDLES) r.slice(1).forEach(t => add('coral', t, 'curious')); CORAL.right.forEach(t => add('coral', t, 'cheer')); add('coral', CORAL.clue, 'kind'); add('coral', CORAL.was, 'kind');
+add('rusty', RUSTY.you, 'bright'); RUSTY.won.forEach(t => add('rusty', t, 'cheer')); RUSTY.lost.forEach(t => add('rusty', t, 'giggle')); add('rusty', RUSTY.draw, 'kind');
+for (const k of ['hero', 'place', 'thing']) Object.values(TALES[k]).forEach(t => add('fern', t, k === 'thing' ? 'secret' : 'wonder')); TALES.end.forEach(t => add('fern', t, 'bright'));
 
 export { L as LINES };
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) { fs.writeFileSync(new URL('lines.json', import.meta.url), JSON.stringify(L.map((l, i) => ({ id: i, ...l })), null, 0).replace(/\},\{/g, '},\n{') + '\n'); const by = {}; L.forEach(l => { const k = l.pack || l.who; by[k] = (by[k] || 0) + 1; }); console.log(L.length, 'lines', JSON.stringify(by), L.reduce((a, l) => a + (l.say || l.text).length, 0), 'letters'); process.exit(0); }

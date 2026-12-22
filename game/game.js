@@ -10,7 +10,8 @@ import { Stars, GEAR, HIDDEN } from './play/stars.js';
 import { Friends, FRIENDS } from './play/friends.js';
 import { Garden } from './play/garden.js';
 import { Toys } from './play/toys.js';
-import { ACTS, runAct, actPosts } from './play/act.js';
+import { ACTS, FUN, runAct, actPosts } from './play/act.js';
+import { visit } from './play/chat.js';
 import { Hud, talking, talkNext } from './ui/hud.js';
 import { panel, panelOpen, onPanels, toast, confetti, el, root, icon, escape, $ } from './ui/kit.js';
 import { petThumb } from './gfx/thumbs.js';
@@ -114,7 +115,7 @@ export class Game {
   }
   // what the camera is looking at, for melting trees that get in the way
   eye() { const c = this.cam, t = this.rig.shot ? _e.lerpVectors(c.position, this.rig.shot.at, 0.62) : _e.set(this.player.p.x, this.player.p.y + 0.8, this.player.p.z); c.updateMatrixWorld(); U.eye.value.copy(t).applyMatrix4(c.matrixWorldInverse.copy(c.matrixWorld).invert()); }
-  mapNow() { const p = this.player.p, m = [], h = this.hud; h.heading = this.body.yaw; ACTS.forEach(a => m.push({ x: a.at[0], z: a.at[1], icon: a.icon })); this.friends.list.forEach(f => { if (this.friends.q(f.id).s !== 2) m.push({ x: f.at[0], z: f.at[1], icon: f.pet.species }); }); [['clubhouse', 'house'], ['shop', 'bag'], ['mailbox', 'letter'], ['easel', 'palette'], ['garden', 'sprout'], ['lighthouse', 'lighthouse']].forEach(([k, i]) => m.push({ x: PLACES[k][0], z: PLACES[k][1], icon: i })); if (this.g) m.push({ x: this.g.x, z: this.g.z, icon: 'star', edge: true, big: true }); h.drawMap(p.x, p.z, this.rig.yaw, m); }
+  mapNow() { const p = this.player.p, m = [], h = this.hud; h.heading = this.body.yaw; [...ACTS, ...FUN].forEach(a => m.push({ x: a.at[0], z: a.at[1], icon: a.icon })); this.friends.list.forEach(f => { if (this.friends.q(f.id).s !== 2) m.push({ x: f.at[0], z: f.at[1], icon: f.pet.species }); }); [['clubhouse', 'house'], ['shop', 'bag'], ['mailbox', 'letter'], ['easel', 'palette'], ['garden', 'sprout'], ['lighthouse', 'lighthouse']].forEach(([k, i]) => m.push({ x: PLACES[k][0], z: PLACES[k][1], icon: i })); if (this.g) m.push({ x: this.g.x, z: this.g.z, icon: 'star', edge: true, big: true }); h.drawMap(p.x, p.z, this.rig.yaw, m); }
 
   update(dt) {
     const W = this.W; A.time += dt; U.time.value += dt; if (!panelOpen() || this.mode !== 'play') tickWaits(dt); for (const t of this.tweens.slice()) { t.t += dt; t.f && t.f(Math.min(1, t.t / t.secs), dt); if (t.t >= t.secs) { this.tweens.splice(this.tweens.indexOf(t), 1); t.done(); } }
@@ -125,7 +126,7 @@ export class Game {
     const hit = this.stars.update(dt, p.p, play && !this.act); if (hit) this.gotStar(hit.id);
     if (play && !this.act) { let n = p.busy ? null : W.nearest(p.p); if (!n && !p.busy && !p.held) { const c = W.shakeNear(p.p, 0.75); if (c) n = { icon: 'tree', label: c.tree ? 'Shake' : 'Rustle', act: () => this.shake(c) }; } this.near = n; this.hud.setAct(n); } else { this.near = null; if (!this.act) this.hud.setAct(null); }
     this.hud.dashEl.hidden = !p.canDash; this.hud.dashEl.classList.toggle('wait', p.dashWait > 0);
-    if (!(this.act && this.act.cam)) this.rig.update(dt, this.body, this.input); if (this.act && this.act.cam) this.act.cam(dt); p.actor.floor = p.body.swim ? null : p.body.floorAt(p.p.x, p.p.z, p.p.y); this.eye(); this.pointer(dt); W.update(dt, p.p, this.cam); this.fx.update(dt); this.air(dt);
+    if (!(this.act && this.act.cam)) this.rig.update(dt, this.body, this.input); if (this.act && this.act.cam) this.act.cam(dt); p.actor.floor = p.body.swim ? null : p.body.floorAt(p.p.x, p.p.z, p.p.y); this.eye(); this.pointer(dt); W.update(dt, p.p, this.cam); this.fx.update(dt); this.air(dt); if (play) visit(this);
     // where am I
     const z = W.T.zoneAt(p.p.x, p.p.z) || 'green'; if (z !== this.zone && ZONES[z]) { this.zone = z; this.goalT = 0; if (!this.act) { this.hud.zone(ZONES[z].name); this.song(); } if (!S.seen['z-' + z]) { S.seen['z-' + z] = 1; save(); } }
     this.clock += dt / 660; if (this.beams) this.beams.rotation.y += dt * 0.4; this.ct = (this.ct || 0) - dt; if (this.ct < 0) { this.ct = 0.2; W.sky.setClock(this.clock); if (p.body.ground && !this.act && p.p.y > 0.5) S.at = [Math.round(p.p.x * 10) / 10, Math.round(p.p.z * 10) / 10]; }

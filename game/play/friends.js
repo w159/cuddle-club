@@ -7,6 +7,7 @@ import { sfx } from '../audio.js';
 import { A, wait } from '../app.js';
 import { talk } from '../ui/hud.js';
 import { toast } from '../ui/kit.js';
+import { chat, callerOff } from './chat.js';
 
 const pet = (species, name, fur, fur2, pattern, o = {}) => ({ id: 'npc-' + name, species, name, fur, fur2, pattern, eyes: '#4caf50', age: 'grown', hat: 'none', face: 'none', neck: 'none', body: 'none', outfit: '#ff5c8a', stats: {}, love: 0, ...o });
 // at: [x, z, facing]. kind: find, shake, chase, dig, race, grow
@@ -44,13 +45,14 @@ export class Friends {
     if (!this.rocket) { const o = this.rocket = THING.rocket(), x = 75.5, z = 14.5; o.position.set(x, this.W.T.height(x, z) + 0.35, z); o.rotation.y = -0.7; this.W.scene.add(o); this.rcol = this.W.solids.cyl(x, z, 0.9, o.position.y, o.position.y + 3.6); if (this.q('dot').s !== 2) { o.scale.set(1, 0.5, 1); o.rotation.z = 0.22; } }
   }
   async chat(n) {
+    callerOff(); const CHAT = { label: 'Chat', icon: 'talk', cls: 'sky' };
     if (n.id === 'pip' && !S.seen.pip) { S.seen.pip = 1; save(); }
     const q = this.q(n.id), who = { id: n.id, name: n.pet.name, species: n.pet.species, actor: n.a }; this.game.twoShot(n.a); n.a.say(); n.a.anim.play('wave', 0.9);
-    if (q.s === 2) { n.k = ((n.k ?? -1) + 1) % n.after.length; if (n.again) { const r = await talk(who, [n.after[n.k]], [{ label: 'Race!', icon: 'flag' }, { label: 'Not now' }]); this.game.freeShot(); if (r === 0) this.race(n, true); return; } await talk(who, [n.after[n.k]]); this.game.freeShot(); return; }
-    if (n.need && S.stars.length < n.need) { await talk(who, [n.ask[0], `Come back when you have ${n.need} Star Lights. You will need a glider to help me!`]); this.game.freeShot(); return; }
+    if (q.s === 2) { n.k = ((n.k ?? -1) + 1) % n.after.length; const r = await talk(who, [n.after[n.k]], [CHAT, ...(n.again ? [{ label: 'Race!', icon: 'flag', cls: '' }] : []), { label: 'Bye', icon: 'wave_hand', cls: 'plain' }]); if (r === 0) { chat(this.game, n); return; } this.game.freeShot(); if (r === 1 && n.again) this.race(n, true); return; }
+    if (n.need && S.stars.length < n.need) { await talk(who, [n.ask[0], `Come back when you have ${n.need} Star Lights. You will need a glider to help me!`], [CHAT, { label: 'Okay', icon: 'check' }]).then(r => r === 0 ? chat(this.game, n) : this.game.freeShot()); return; }
     if (q.s === 1 && (q.got || 0) >= n.n && n.kind !== 'race') { this.finish(n); return; }
-    if (q.s === 1 && n.kind !== 'race') { await talk(who, n.mid); this.game.freeShot(); return; }
-    const other = this.live && this.live.id !== n.id ? this.live : null, r = await talk(who, q.s ? n.mid : n.ask, [{ label: n.kind === 'race' ? 'Race!' : 'I can help!', icon: n.kind === 'race' ? 'flag' : 'check' }, { label: 'Not now' }]); this.game.freeShot(); if (r !== 0) return;
+    if (q.s === 1 && n.kind !== 'race') { const r = await talk(who, n.mid, [{ label: 'On my way!', icon: 'check' }, CHAT]); if (r === 1) { chat(this.game, n); return; } this.game.freeShot(); return; }
+    const other = this.live && this.live.id !== n.id ? this.live : null, r = await talk(who, q.s ? n.mid : n.ask, [{ label: n.kind === 'race' ? 'Race!' : 'I can help!', icon: n.kind === 'race' ? 'flag' : 'check' }, { label: 'Just chat', icon: 'talk', cls: 'sky' }, { label: 'Not now', cls: 'plain' }]); if (r === 1) { chat(this.game, n); return; } this.game.freeShot(); if (r !== 0) return;
     if (other) this.stop(); if (n.kind === 'race') { this.race(n); return; } q.s = 1; q.got = q.got || 0; save(); this.begin(n.id); sfx.good();
   }
   begin(id, quiet) { const n = this.get(id); if (!n || n.kind === 'race') return; this.stop(); this.live = n; this.place(n); if (!quiet) toast(`Find ${n.n} ${n.what}!`, n.icon); }

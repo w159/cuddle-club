@@ -2,6 +2,6 @@
   "name": "cuddle-club-friends",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": { "node": "24.x" },
   "dependencies": { "@vercel/functions": "^4.0.7" }
 }
