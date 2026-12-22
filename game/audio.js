@@ -9,7 +9,7 @@ export function wake() { // must run inside a tap or key press
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return false;
     if (!ac) {
       ac = new A({ latencyHint: 'interactive' }); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 5; lim.connect(ac.destination);
-      master = ac.createGain(); master.gain.value = 0.9; master.connect(lim); duck = ac.createGain(); duck.connect(master); music = ac.createGain(); music.gain.value = 0.4; music.connect(duck); sfxBus = ac.createGain(); sfxBus.gain.value = 1.4; sfxBus.connect(master); voices = ac.createGain(); voices.gain.value = 1.5; voices.connect(master);
+      master = ac.createGain(); master.gain.value = 0.9; master.connect(lim); duck = ac.createGain(); duck.connect(master); music = ac.createGain(); music.gain.value = 0.4; music.connect(duck); sfxBus = ac.createGain(); sfxBus.gain.value = 1.4; sfxBus.connect(master); voices = ac.createGain(); voices.gain.value = 1.35; voices.connect(master);
       const n = ac.sampleRate * 1.6, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
       verb = ac.createConvolver(); verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = 0.32; verb.connect(vg); vg.connect(duck);
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
