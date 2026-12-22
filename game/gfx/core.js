@@ -5,6 +5,7 @@ import * as THREE from '../vendor/three.js';
 export const U = {
   time: { value: 0 },
   wind: { value: 1 },
+  eye: { value: new THREE.Vector3(0, 0, 0) },
   player: { value: new THREE.Vector3(0, -100, 0) },
   skyTint: { value: new THREE.Color('#cfeaff') },
   night: { value: 0 },
@@ -52,19 +53,23 @@ export function rng(seed) {
 // ---------- materials ----------
 // opts: sway (metres of wind sway at the top), push (bends away from the player), rim, side, map, emissive, glow
 export function mat(opts = {}) {
-  const { sway = 0, push = 0, rim = true, glow = 0, flat = false, ...rest } = opts;
+  const { sway = 0, push = 0, rim = true, glow = 0, flat = false, fade = false, ...rest } = opts;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...rest });
   if (rim) m.defines = { ...(m.defines || {}), CC_RIM: '' };
-  if (sway || push || glow || flat) {
+  if (sway || push || glow || flat || fade) {
     m.onBeforeCompile = s => {
-      s.uniforms.uTime = U.time; s.uniforms.uWind = U.wind; s.uniforms.uPlayer = U.player; s.uniforms.uNight = U.night;
+      s.uniforms.uTime = U.time; s.uniforms.uWind = U.wind; s.uniforms.uPlayer = U.player; s.uniforms.uNight = U.night; s.uniforms.uEye = U.eye;
       if (sway || push) s.vertexShader = swayVertex(s.vertexShader, sway, push);
       // thin leaves are lit as if they faced the sky from both sides
       if (flat) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal = normalize( vNormal );');
+      // whatever stands between the camera and the pet melts away in a dot pattern
+      if (fade) s.fragmentShader = 'uniform vec3 uEye;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        { float fz = vViewPosition.z, ez = -uEye.z; if ( fz < ez - 1.3 ) { float r = length( ( vViewPosition.xy / -fz - uEye.xy / -ez ) * vec2( 1.0, 0.85 ) ); float a = max( smoothstep( 0.16, 0.34, r ), smoothstep( ez - 2.6, ez - 1.3, fz ) ) * smoothstep( 0.6, 2.4, fz );
+          vec2 q = mod( floor( gl_FragCoord.xy ), 4.0 ); float b = mod( q.x * 5.0 + q.y * 7.0 + q.x * q.y * 2.0, 16.0 ) / 16.0; if ( a < b + 0.04 ) discard; } }`);
       if (glow) s.fragmentShader = 'uniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${glow.toFixed(2)} * ( 0.35 + 0.65 * uNight );`);
     };
-    m.customProgramCacheKey = () => `cc${sway}|${push}|${glow}|${rim}|${flat}`;
+    m.customProgramCacheKey = () => `cc${sway}|${push}|${glow}|${rim}|${flat}|${fade}`;
   }
   return m;
 }

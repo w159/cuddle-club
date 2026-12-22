@@ -7,13 +7,13 @@ import { PLACES, MESAS, ISLETS, POND, SIZE } from './layout.js';
 import { noise } from './terrain.js';
 
 const PI = Math.PI;
-export const matStill = mat(), matGlow = mat({ glow: 1.1, rim: false });
-const SWAY = { tree: mat({ sway: 0.018 }), bush: mat({ sway: 0.03 }), flower: mat({ sway: 0.13, push: 0.9 }), palm: mat({ sway: 0.02 }) };
+export const matStill = mat(), matGlow = mat({ glow: 1.1, rim: false }), matBig = mat({ fade: true });
+const SWAY = { tree: mat({ sway: 0.018, fade: true }), bush: mat({ sway: 0.03, fade: true }), flower: mat({ sway: 0.13, push: 0.9 }), palm: mat({ sway: 0.02, fade: true }) };
 const DEPTH = { tree: swayDepth(0.018), bush: swayDepth(0.03) };
 export const grassMat = mat({ sway: 0.26, push: 1.5, rim: false, flat: true, side: THREE.DoubleSide });
 
 // spots that must stay clear: [x, z, radius]
-const CLEAR = [[0, 3, 9], [...PLACES.clubhouse, 7.5], [...PLACES.lighthouse, 7], [...PLACES.mailbox, 2.6], [...PLACES.shop, 5], [...PLACES.garden, 7], [...PLACES.easel, 3], [...PLACES.board, 3], [...PLACES.fountain, 5], [15, 24, 12], [...PLACES.goal, 9], [28, 5, 6], [40, 5, 6], [...PLACES.mushrooms, 8], [...PLACES.treehouse, 6], [...PLACES.bakery, 5], [-10, 80, 6], [...PLACES.stage, 9], [6, -79, 5], [0, -76, 7], [...PLACES.sledEnd, 5], [...PLACES.stones, 7], [...PLACES.raceBeach, 4], [...PLACES.bubbles, 6], [-46, 5, 3], [0, 58, 4]];
+const CLEAR = [[0, 3, 9], [...PLACES.clubhouse, 7.5], [...PLACES.lighthouse, 7], [...PLACES.mailbox, 2.6], [...PLACES.shop, 5], [...PLACES.garden, 7], [...PLACES.easel, 3], [...PLACES.board, 3], [...PLACES.fountain, 5], [15, 24, 12], [...PLACES.goal, 9], [-10, 24, 8], [28, 5, 6], [40, 5, 6], [...PLACES.mushrooms, 8], [...PLACES.treehouse, 6], [...PLACES.bakery, 5], [-10, 80, 6], [...PLACES.stage, 9], [6, -79, 5], [0, -76, 7], [...PLACES.sledEnd, 5], [...PLACES.stones, 7], [...PLACES.raceBeach, 4], [...PLACES.bubbles, 6], [-46, 5, 3], [0, 58, 4]];
 
 export class Batch { // instanced copies, split by area so off-screen parts are skipped
   constructor(scene) { this.scene = scene; this.sets = new Map(); this.geos = new Map(); }
@@ -39,7 +39,7 @@ export function dress(scene, T, { grass = 1 } = {}) {
   // ---- buildings ----
   const place = (name, x, z, yaw = 0, y = null, s = 1) => {
     const d = BUILD[name](), g = new THREE.Group(); const yy = y ?? T.height(x, z); g.position.set(x, yy, z); g.rotation.y = yaw; g.scale.setScalar(s);
-    d.geos.forEach(q => g.add(mesh(q, matStill))); if (d.glow) { const o = mesh(d.glow, matGlow, false); g.add(o); }
+    d.geos.forEach(q => g.add(mesh(q, !['fountain', 'easel', 'pier', 'goal', 'mailbox'].includes(name) ? matBig : matStill))); if (d.glow) { const o = mesh(d.glow, matGlow, false); g.add(o); }
     scene.add(g); g.updateMatrixWorld(true); g.traverse(o => { o.matrixAutoUpdate = false; }); solids.model(d.col, x, yy, z, yaw, s); nodes[name] = g; g.userData.def = d; return g;
   };
   place('clubhouse', ...PLACES.clubhouse); place('lighthouse', ...PLACES.lighthouse, 0.35); place('shop', ...PLACES.shop, -PI * 0.62); place('mailbox', ...PLACES.mailbox, -0.25); place('board', ...PLACES.board, 0.35); place('fountain', ...PLACES.fountain); place('easel', ...PLACES.easel, -0.5); place('bakery', ...PLACES.bakery, 0.55);
@@ -53,7 +53,7 @@ export function dress(scene, T, { grass = 1 } = {}) {
   scatter(74, -66, -4, 38, (x, z) => { if (!ok(x, z, 2.1, { slope: 0.82 })) return false; const p = R(); tree(p < 0.55 ? 'woodTree' : p < 0.85 ? 'pine' : 'treeGold', x, z, 0.85 + R() * 0.45, p < 0.55 ? 0.5 : 0.32); });
   // ---- green and the land between ----
   scatter(64, 0, 4, 98, (x, z) => { const zn = T.zoneAt(x, z); if (zn !== 'green' || !ok(x, z, 2.4) || T.maskAt(x, z, 1) > 0.3 || Math.hypot(x, z) < 15) return false; const p = R(); tree(p < 0.4 ? 'treeA' : p < 0.7 ? 'treeB' : p < 0.88 ? 'treePink' : 'treeGold', x, z, 0.85 + R() * 0.4); });
-  [[-21, -4, 'treePink', 1.15], [19, -6, 'treeA', 1.2], [-19, 21, 'treeB', 1.1], [9, -16, 'treePink', 1.05], [-6, 25, 'treeA', 1], [25, 16, 'treeB', 1.1], [5, 33, 'treePink', 1.1]].forEach(([x, z, n, s]) => tree(n, x, z, s));
+  [[-21, -4, 'treePink', 1.15], [19, -6, 'treeA', 1.2], [-19, 21, 'treeB', 1.1], [9, -16, 'treePink', 1.05], [-1, 31.5, 'treeA', 1], [25, 16, 'treeB', 1.1], [5, 33, 'treePink', 1.1]].forEach(([x, z, n, s]) => tree(n, x, z, s));
   // ---- beach ----
   scatter(24, 2, 70, 46, (x, z) => { if (T.zoneAt(x, z) !== 'beach' || !ok(x, z, 2, { minY: 0.85 })) return false; const y = T.height(x, z) - 0.05; batch.add('palm', SWAY.palm, x, y, z, R() * 6.28, 0.95 + R() * 0.35, { depth: DEPTH.tree }); taken.push([x, z, 1.4]); shakes.push(solids.cyl(x, z, 0.24, y - 1, y + 3, { tree: 'palm', s: 1 })); });
   ISLETS.forEach(([x, z], i) => { const y = T.height(x, z); batch.add('palm', SWAY.palm, x + 1.4, y - 0.05, z, i, 1.1, { depth: DEPTH.tree }); solids.cyl(x + 1.4, z, 0.24, y - 1, y + 3, { tree: 'palm', s: 1 }); });

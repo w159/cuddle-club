@@ -14,7 +14,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 export const speciesInfo = id => SPECIES_INFO.find(s => s.id === id) || SPECIES_INFO[0];
 export function newPet(species, name) {
   const sp = speciesInfo(species), fur = pick(FUR);
-  return { id: uid(), species: sp.id, name: name || pick(sp.names), age: 'grown', fur, fur2: pick(FUR.filter(f => f !== fur)), pattern: pick(PATTERNS)[0], eyes: pick(EYES), hat: 'none', face: 'none', neck: 'none', body: 'none', outfit: pick(OUTFIT.slice(0, 8)), stats: { food: 80, clean: 80, fun: 80, sleep: 80 }, love: 0, born: Date.now() };
+  return { id: uid(), species: sp.id, name: name || pick(sp.names), age: 'grown', fur, fur2: pick(FUR.filter(f => f !== fur)), pattern: pick(PATTERNS)[0], eyes: pick(EYES.filter(e => e !== '#e5484d')), hat: 'none', face: 'none', neck: 'none', body: 'none', outfit: pick(OUTFIT.slice(0, 8)), stats: { food: 80, clean: 80, fun: 80, sleep: 80 }, love: 0, born: Date.now() };
 }
 const fresh = () => ({
   v: 3, made: Date.now(), t: Date.now(), pets: [], cur: null, hearts: 0, owned: [], room: { theme: 'cabin' }, home: { items: [], art: [] }, pantry: {}, garden: Array(6).fill(null), stickers: [], counts: {}, skill: Object.fromEntries(SKILLS.map(k => [k, 2])),

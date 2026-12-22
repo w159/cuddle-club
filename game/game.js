@@ -100,6 +100,8 @@ export class Game {
     this.goalT -= dt; const p = this.player.p, h = this.hud; if (this.goalT < 0) { this.goalT = 0.2; this.g = this.act ? null : this.goal(); if (this.g && !this.g.soft) { const d = Math.hypot(this.g.x - p.x, this.g.z - p.z); if (d > 7) this.stars.point(this.g.x, Math.min(this.g.y, this.W.T.height(this.g.x, this.g.z) + 1), this.g.z); else this.stars.point(); } else this.stars.point(); this.mapNow(); }
     const g = this.g; if (!g) { h.setGoal(); return; } const dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz), y = this.rig.yaw, c = Math.cos(y), n = Math.sin(y); h.setGoal(g.text, Math.atan2(dx * c - dz * n, -(dx * n + dz * c)), d);
   }
+  // what the camera is looking at, for melting trees that get in the way
+  eye() { const c = this.cam, t = this.rig.shot ? this.rig.shot.at : _e.set(this.player.p.x, this.player.p.y + 0.8, this.player.p.z); c.updateMatrixWorld(); U.eye.value.copy(t).applyMatrix4(c.matrixWorldInverse.copy(c.matrixWorld).invert()); }
   mapNow() { const p = this.player.p, m = [], h = this.hud; h.heading = this.body.yaw; ACTS.forEach(a => m.push({ x: a.at[0], z: a.at[1], icon: a.icon })); this.friends.list.forEach(f => { if (this.friends.q(f.id).s !== 2) m.push({ x: f.at[0], z: f.at[1], icon: f.pet.species }); }); [['clubhouse', 'house'], ['shop', 'bag'], ['mailbox', 'letter'], ['easel', 'palette'], ['garden', 'sprout'], ['lighthouse', 'lighthouse']].forEach(([k, i]) => m.push({ x: PLACES[k][0], z: PLACES[k][1], icon: i })); if (this.g) m.push({ x: this.g.x, z: this.g.z, icon: 'star', edge: true, big: true }); h.drawMap(p.x, p.z, this.rig.yaw, m); }
 
   update(dt) {
@@ -110,7 +112,7 @@ export class Game {
     const hit = this.stars.update(dt, p.p, play && !this.act); if (hit) this.gotStar(hit.id);
     if (play && !this.act) { let n = p.busy ? null : W.nearest(p.p); if (!n && !p.busy && !p.held) { const c = W.shakeNear(p.p, 0.75); if (c) n = { icon: 'tree', label: c.tree ? 'Shake' : 'Rustle', act: () => this.shake(c) }; } this.near = n; this.hud.setAct(n); } else { this.near = null; if (!this.act) this.hud.setAct(null); }
     this.hud.dashEl.hidden = !p.canDash; this.hud.dashEl.classList.toggle('wait', p.dashWait > 0);
-    if (!(this.act && this.act.cam)) this.rig.update(dt, this.body, this.input); if (this.act && this.act.cam) this.act.cam(dt); this.pointer(dt); W.update(dt, p.p, this.cam); this.fx.update(dt); this.air(dt);
+    if (!(this.act && this.act.cam)) this.rig.update(dt, this.body, this.input); if (this.act && this.act.cam) this.act.cam(dt); this.eye(); this.pointer(dt); W.update(dt, p.p, this.cam); this.fx.update(dt); this.air(dt);
     // where am I
     const z = W.T.zoneAt(p.p.x, p.p.z) || 'green'; if (z !== this.zone && ZONES[z]) { this.zone = z; this.goalT = 0; if (!this.act) { this.hud.zone(ZONES[z].name); this.song(); } if (!S.seen['z-' + z]) { S.seen['z-' + z] = 1; save(); } }
     this.clock += dt / 660; if (this.beams) this.beams.rotation.y += dt * 0.4; this.ct = (this.ct || 0) - dt; if (this.ct < 0) { this.ct = 0.2; W.sky.setClock(this.clock); if (p.body.ground && !this.act && p.p.y > 0.5) S.at = [Math.round(p.p.x * 10) / 10, Math.round(p.p.z * 10) / 10]; }
@@ -120,5 +122,5 @@ export class Game {
   // drifting petals, snow and fireflies round the player
   air(dt) { const p = this.player.p, r = Math.random; if (r() > dt * (this.zone === 'peak' ? 26 : 7)) return; const x = p.x + (r() - 0.5) * 26, z = p.z + (r() - 0.5) * 26; if (this.zone === 'peak') this.fx.add(x, p.y + 7 + r() * 3, z, 0.6, -1.4, 0.2, { shape: r() < 0.3 ? 'snow' : 'puff', color: '#fff', size: r() < 0.3 ? 0.2 : 0.11, life: 5, drag: 0, spin: 1 }); else if (U.night.value > 0.5 && this.zone !== 'beach') this.fx.add(x, this.W.T.height(x, z) + 0.6 + r() * 1.6, z, (r() - 0.5) * 0.6, 0.15, (r() - 0.5) * 0.6, { shape: 'puff', color: '#eaff7a', size: 0.17, life: 3.5, drag: 0 }); else if (this.zone === 'green' || this.zone === 'woods') this.fx.add(x, this.W.T.height(x, z) + 4 + r() * 2, z, 0.9, -0.8, 0.3, { shape: this.zone === 'green' ? 'petal' : 'leaf', color: this.zone === 'green' ? ['#ffc3d6', '#fff0f5'] : ['#ffc95e', '#b5e65f'], size: 0.15, life: 5, drag: 0, spin: 2 }); }
 }
-const _n = new THREE.Vector2(), _r = new THREE.Raycaster(), _p = new THREE.Vector3(), _z = new THREE.Vector3(0, 4, 0);
+const _n = new THREE.Vector2(), _r = new THREE.Raycaster(), _p = new THREE.Vector3(), _z = new THREE.Vector3(0, 4, 0), _e = new THREE.Vector3();
 export { GEAR, FRIENDS, HIDDEN };

@@ -19,11 +19,14 @@ export class Rig {
       let d = (body.yaw + Math.PI - this.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; const side = Math.abs(Math.sin(d)); this.yaw += clamp(d, -1, 1) * side * dt * (body.gliding ? 1.5 : 1.05) * Math.min(1, sp / 6); this.pitch = damp(this.pitch, body.gliding ? 0.42 : 0.34, 0.6, dt); }
     this.y = snap ? p.y : damp(this.y, p.y, body.ground ? 7 : p.y < this.y ? 9 : 3.2, dt); if (Math.abs(this.y - p.y) > 5) this.y = p.y + Math.sign(this.y - p.y) * 5;
     const D = (this.wantDist + (body.gliding ? 2.5 : 0) + sp * 0.06) * this.k; this.dist = snap ? D : damp(this.dist, D, 3, dt);
-    const at = _a.set(p.x + body.v.x * 0.10, this.y + 1.35, p.z + body.v.z * 0.10), cp = Math.cos(this.pitch); let dist = this.dist;
-    // pull in when a building or hill is in the way
-    for (let t = 1; t <= 8; t++) { const d = this.dist * t / 8, x = at.x + Math.sin(this.yaw) * cp * d, z = at.z + Math.cos(this.yaw) * cp * d, y = at.y + Math.sin(this.pitch) * d; if (this.w.blocks(x, y, z)) { dist = Math.max(2.4, d - this.dist / 8); break; } }
+    const at = _a.set(p.x + body.v.x * 0.10, this.y + 1.35, p.z + body.v.z * 0.10), dist0 = this.dist; let dist = this.dist, pit = this.pitch;
+    // climb over hills instead of going through them
+    for (let t = 1; t <= 6; t++) { const d = dist0 * t / 6, cq = Math.cos(this.pitch), x = at.x + Math.sin(this.yaw) * cq * d, z = at.z + Math.cos(this.yaw) * cq * d, need = Math.atan2(this.w.ground(x, z) + 1.1 - at.y, cq * d); if (need > pit) pit = Math.min(1.25, need); }
+    this.lifted = snap ? pit : damp(this.lifted ?? pit, pit, pit > (this.lifted ?? pit) ? 9 : 2.2, dt); const P = this.lifted, cp = Math.cos(P);
+    // pull in only when a cliff is in the way: buildings and trees melt away instead (see mat({fade}))
+    for (let t = 1; t <= 8; t++) { const d = dist0 * t / 8; if (this.w.ground(at.x + Math.sin(this.yaw) * cp * d, at.z + Math.cos(this.yaw) * cp * d) > at.y + Math.sin(P) * d - 0.2) { dist = Math.max(3.2, d - dist0 / 8); break; } }
     this.near = snap ? dist : damp(this.near ?? dist, dist, dist < (this.near ?? dist) ? 14 : 2.5, dt);
-    _b.set(at.x + Math.sin(this.yaw) * cp * this.near, at.y + Math.sin(this.pitch) * this.near, at.z + Math.cos(this.yaw) * cp * this.near); const g = Math.max(this.w.ground(_b.x, _b.z), -0.2) + 0.7; if (_b.y < g) _b.y = g;
+    _b.set(at.x + Math.sin(this.yaw) * cp * this.near, at.y + Math.sin(P) * this.near, at.z + Math.cos(this.yaw) * cp * this.near); const g = Math.max(this.w.ground(_b.x, _b.z), -0.2) + 0.7; if (_b.y < g) _b.y = g;
     if (snap) { this.pos.copy(_b); this.look.copy(at); } else { this.pos.x = damp(this.pos.x, _b.x, 12, dt); this.pos.y = damp(this.pos.y, _b.y, 9, dt); this.pos.z = damp(this.pos.z, _b.z, 12, dt); this.look.x = damp(this.look.x, at.x, 14, dt); this.look.y = damp(this.look.y, at.y, 10, dt); this.look.z = damp(this.look.z, at.z, 14, dt); }
     this.setFov(this.fovBase + (body.gliding ? 7 : 0) + clamp((sp - 8) * 1.2, 0, 10), dt, snap); this.apply(dt);
   }
