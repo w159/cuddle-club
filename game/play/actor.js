@@ -5,10 +5,11 @@ import { dressPet } from '../pet/items.js';
 import { Animator } from '../pet/anim.js';
 import { leaf } from '../world/models.js';
 import { sfx } from '../audio.js';
+import { A } from '../app.js';
 
 export class Actor {
   constructor(pet, scene, { shadow = true, scale = 1 } = {}) {
-    this.pet = pet; this.scene = scene; this.scale = scale; this.g = new THREE.Group(); this.inner = new THREE.Group(); this.inner.position.y = 0.6; this.g.add(this.inner); scene.add(this.g); this.yaw = 0; this.speed = 0; this.vy = 0; this.shadow = shadow; this.build();
+    this.pet = pet; this.scene = scene; this.scale = scale; this.g = new THREE.Group(); this.inner = new THREE.Group(); this.inner.position.y = 0.6; this.g.add(this.inner); scene.add(this.g); this.yaw = 0; this.speed = 0; this.vy = 0; this.shadow = shadow; this.blob = new THREE.Mesh(blobG, blobM); this.blob.renderOrder = 1; this.blob.position.y = 0.04; this.g.add(this.blob); this.floor = null; this.build();
   }
   build() {
     const old = this.P; if (old) { this.inner.remove(old.root); old.dispose(); }
@@ -20,11 +21,13 @@ export class Actor {
   head(o = new THREE.Vector3()) { return this.P.j.skull.getWorldPosition(o); }
   faceTo(x, z, dt, k = 8) { this.yaw = dampAngle(this.yaw, Math.atan2(x - this.p.x, z - this.p.z), k, dt); }
   lookAt(v) { if (!v) { this.anim.wantYaw = this.anim.wantPitch = 0; return; } const h = this.head(_v), dx = v.x - h.x, dy = v.y - h.y, dz = v.z - h.z; let a = (Math.atan2(dx, dz) - this.yaw) % (Math.PI * 2); if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; this.anim.wantYaw = Math.abs(a) > 2 ? 0 : a; this.anim.wantPitch = -clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.5, 0.5); }
-  update(dt, turn = 0) { this.g.rotation.y = this.yaw; this.anim.speed = this.speed; this.anim.vy = this.vy; this.anim.update(dt, { turn }); if (this.P.wings) { const f = Math.sin(this.anim.t * (this.vy ? 16 : 3)) * (this.vy ? 0.7 : 0.18); this.P.wings.forEach((w, i) => { w.rotation.y = (i ? -1 : 1) * (0.35 + f); }); } }
+  // a soft round shadow: shows where a jump will land, and stands in when real shadows are off
+  blobAt() { const h = this.floor === null ? 0 : Math.max(0, this.p.y - this.floor); this.blob.visible = A.tier === 0 || h > 0.25; this.blob.position.y = 0.05 - h; this.blob.scale.setScalar(Math.max(0.55, 1 - h * 0.05)); }
+  update(dt, turn = 0) { this.blobAt(); this.g.rotation.y = this.yaw; this.anim.speed = this.speed; this.anim.vy = this.vy; this.anim.update(dt, { turn }); if (this.P.wings) { const f = Math.sin(this.anim.t * (this.vy ? 16 : 3)) * (this.vy ? 0.7 : 0.18); this.P.wings.forEach((w, i) => { w.rotation.y = (i ? -1 : 1) * (0.35 + f); }); } }
   say() { sfx.voice(this.pet.species); }
   remove() { this.scene.remove(this.g); this.P.dispose(); if (this.P.worn) this.P.worn.forEach(o => o.traverse(q => q.geometry && q.geometry.dispose())); }
 }
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), blobG = new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), blobM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec2 v; void main(){ v = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }', fragmentShader: 'varying vec2 v; void main(){ gl_FragColor = vec4( 0.08, 0.13, 0.24, 0.34 * smoothstep( 0.72, 0.22, length( v ) ) ); }' });
 
 // ---------- gliders: held overhead with both hands ----------
 const two = mat({ side: THREE.DoubleSide });

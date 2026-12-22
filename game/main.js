@@ -25,11 +25,11 @@ const guess = () => { const g = A.renderer.getContext(), e = g.getExtension('WEB
   const w = innerWidth * innerHeight * Math.min(2, devicePixelRatio || 1) ** 2; return w > 5e6 ? 2 : 3; };
 function resize() { const w = window.innerWidth, h = window.innerHeight; if (!A.renderer) return; A.renderer.setSize(w, h, false); if (A.game) { if (A.game.rig) A.game.rig.aspect(w / h); A.game.fx.px.value = h * A.renderer.getPixelRatio() * 1.05; } if (A.stage && A.stage.resize) A.stage.resize(w, h); }
 
-let last = 0;
+let last = 0, drawn = 0;
 function frame(t) {
   requestAnimationFrame(frame); const most = A.catchUp || 0.1, raw = Math.min(Math.max(0.25, most), (t - last) / 1000); // tests on slow machines let the game catch up
-  last = t; if (document.hidden || raw <= 0) return; watch(raw); const g = A.game, st = A.stage; if (A.hold) return;
-  try { if (st) { let left = Math.min(raw, Math.max(0.05, A.catchUp || 0)); while (left > 0.0001 && A.stage === st) { const d = Math.min(left, 0.05); A.time += d; U.time.value += d; st.update(d); left -= d; } if (st.fx) st.fx.px.value = innerHeight * A.renderer.getPixelRatio() * 1.05; A.renderer.render(st.scene, st.cam); } else { let left = Math.min(raw, most); while (left > 0.0001) { const d = Math.min(left, 0.034); g.update(d); left -= d; } A.renderer.render(g.scene, g.cam); } } catch (e) { if (!A.err) { A.err = e; console.error(e); } }
+  last = t; if (document.hidden || raw <= 0) return; watch(raw); const g = A.game, st = A.stage; if (A.hold) return; const draw = !A.rest || t - drawn > A.rest; if (draw) drawn = t;
+  try { if (st) { let left = Math.min(raw, Math.max(0.05, A.catchUp || 0)); while (left > 0.0001 && A.stage === st) { const d = Math.min(left, 0.05); A.time += d; U.time.value += d; st.update(d); left -= d; } if (st.fx) st.fx.px.value = innerHeight * A.renderer.getPixelRatio() * 1.05; if (draw) A.renderer.render(st.scene, st.cam); } else { let left = Math.min(raw, most); while (left > 0.0001) { const d = Math.min(left, 0.034); g.update(d); left -= d; } if (draw) A.renderer.render(g.scene, g.cam); } } catch (e) { if (!A.err) { A.err = e; console.error(e); } }
 }
 // swap the whole view for another scene (home, dressing room), with a quick fade
 export function setStage(st) { const f = el('<div class="fade thru"></div>'); root().appendChild(f); return new Promise(r => setTimeout(() => { const old = A.stage; if (old && old.close) old.close(); A.stage = st; if (A.game && A.game.hud) { A.game.hud.show(!st && A.game.mode === 'play'); A.game.syncInput(); A.game.input.release(); } resize(); if (!st) A.game.song(); r(); requestAnimationFrame(() => { f.classList.add('out'); setTimeout(() => f.remove(), 320); }); }, 200)); }

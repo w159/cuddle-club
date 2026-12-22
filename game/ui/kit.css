@@ -4,7 +4,7 @@
   --ink: #22345a; --ink-2: #5b6d92; --paper: #fffaf0; --paper-2: #fbeed7; --line: #ecdcc0;
   --sun: #ffc53d; --sun-d: #e59a14; --coral: #ff6f59; --coral-d: #d94a35; --leaf: #35c081; --leaf-d: #1f9560; --sky: #38a9f5; --sky-d: #1c7fc9; --grape: #8f6bf2; --grape-d: #6b47cc; --rose: #ff5c8a; --rose-d: #d93567;
   --r: 22px; --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px);
-  --u: clamp(13px, 1.1vmin + 6px, 18px);
+  --u: clamp(13.5px, 1.45vmin + 6.5px, 20px);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #8fd6fb; position: fixed; inset: 0; width: 100%; }
@@ -18,7 +18,7 @@ svg.i { width: 1em; height: 1em; display: block; flex: none; overflow: visible; 
 #ui { position: fixed; inset: 0; pointer-events: none; overflow: hidden; } #ui > * { pointer-events: auto; } #ui .thru { pointer-events: none; }
 
 /* chunky button: a coloured face on a darker base that presses down */
-.btn { --c: var(--leaf); --d: var(--leaf-d); --t: #fff; display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 3.5em; padding: .55em 1.3em .7em; border-radius: 1.3em; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%); color: var(--t); font-weight: 600; font-size: 1.1em; box-shadow: inset 0 -.32em 0 var(--d), inset 0 .14em 0 rgba(255,255,255,.45), 0 .35em .9em rgba(24,44,84,.22); text-shadow: 0 1px 0 rgba(20,30,60,.22); transition: transform .09s, box-shadow .09s, filter .15s; position: relative; white-space: nowrap; }
+.btn { --c: var(--leaf); --d: var(--leaf-d); --t: #fff; display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 3.5em; padding: .55em 1.3em .7em; border-radius: 1.3em; background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,0) 55%), var(--c); color: var(--t); font-weight: 600; font-size: 1.1em; box-shadow: inset 0 -.32em 0 var(--d), inset 0 .14em 0 rgba(255,255,255,.45), 0 .35em .9em rgba(24,44,84,.22); text-shadow: 0 1px 0 rgba(20,30,60,.22); transition: transform .09s, box-shadow .09s, filter .15s; position: relative; white-space: nowrap; }
 .btn:active, .btn.down { transform: translateY(.18em) scale(.985); box-shadow: inset 0 -.1em 0 var(--d), inset 0 .14em 0 rgba(255,255,255,.3), 0 .1em .3em rgba(24,44,84,.25); }
 .btn svg.i { font-size: 1.6em; } .btn.sun { --c: var(--sun); --d: var(--sun-d); --t: #5a3700; text-shadow: none; } .btn.coral { --c: var(--coral); --d: var(--coral-d); } .btn.sky { --c: var(--sky); --d: var(--sky-d); } .btn.grape { --c: var(--grape); --d: var(--grape-d); } .btn.rose { --c: var(--rose); --d: var(--rose-d); }
 .btn.plain { --c: #fff; --d: #dccfb6; --t: var(--ink); text-shadow: none; } .btn[disabled] { filter: grayscale(.8) opacity(.55); pointer-events: none; }
