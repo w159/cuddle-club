@@ -114,12 +114,18 @@ class Ear:
 def ref_for(who, mood):
     f = os.path.join(HERE, "refs", f"{who}-{MOODS[mood]['id']}.flac"); return f if os.path.exists(f) else os.path.join(HERE, "refs", who + ".flac")
 
+LIFT = {"excited": 1, "cheer": 1, "giggle": 1, "curious": .6, "bright": .5, "bigger": 1, "soft": -1, "whisper": -1, "love": -1, "wonder": -.7, "secret": -1}
 def moods(what, job):
-    st, ear = Studio(), Ear(); who, kind = what.split("/"); m = next(v for v in MOODS.values() if v["id"] == kind)
-    for cfg in job["cfg"]:
+    """Says the sample in a few takes, keeps the one with the most feeling, and says it again from that one, for a few rounds: each round goes a little further, as long as it is still the same person."""
+    st, ear = Studio(), Ear(); who, kind = what.split("/"); m = next(v for v in MOODS.values() if v["id"] == kind); mood = next(k for k, v in MOODS.items() if v is m); ref, up = ref_for(who, mood), LIFT.get(kind, 0)
+    for r in range(job["rounds"]):
+        best = None
         for k in range(job["takes"]):
-            seed = 11 + 97 * k; x, rtf = st.say(f"({m['how']}){m['sample']}", seed, os.path.join(HERE, "refs", who + ".flac"), cfg=cfg); x = trim(x, st.sr); heard = st.hear(x); e, near = off(heard, m["sample"]); hz, move = tune(x, st.sr); near_who, like, lead = ear.who(x, st.sr, who); n = f"{who}-{kind}-{cfg}-{seed}"
-            print("TAKE", json.dumps({"who": who, "mood": kind, "cfg": cfg, "seed": seed, "secs": round(len(x) / st.sr, 1), "slow": round(rtf, 1), "wrong": e, "near": near, "hz": hz, "move": move, "like": like, "sounds": near_who, "loud": round(float(np.sqrt(np.mean(x ** 2))), 3), "heard": heard}), flush=True); send("REF", n + ".flac", flac16(x, st.sr))
+            seed = 11 + 97 * k + 1000 * r; x, rtf = st.say(f"({m['how']}){m['sample']}", seed, ref, cfg=job["cfg"], limit=len(m["sample"]) + 40); x = trim(x, st.sr); heard = st.hear(x); e, near = off(heard, m["sample"]); hz, move = tune(x, st.sr); near_who, like, lead = ear.who(x, st.sr, who); n = f"{who}-{kind}-{r}-{k}"; loud = float(np.sqrt(np.mean(x ** 2))); secs = len(x) / st.sr
+            score = up * (hz / 60 + 2 * np.log(loud) - secs / 6) + move / 3 * (up >= 0) - 30 * max(0, .8 - like) - 40 * max(0, near - .02)
+            print("TAKE", json.dumps({"who": who, "mood": kind, "round": r, "take": k, "secs": round(secs, 1), "slow": round(rtf, 1), "near": near, "hz": hz, "move": move, "like": like, "sounds": near_who, "loud": round(loud, 3), "score": round(float(score), 2), "heard": heard}), flush=True); data = flac16(x, st.sr); send("REF", n + ".flac", data)
+            if best is None or score > best[0]: best = (score, data)
+        ref = f"/tmp/{who}-{r}.flac"; open(ref, "wb").write(best[1])
 
 def share(lines, n):
     """Splits the work into n equal shares. Single words are said in rows of four, because a voice alone on one word is unsteady."""
@@ -140,14 +146,14 @@ def record(part, job):
         who, mood = row[0]["who"], row[0]["mood"]; texts = [spoken(l) for l in row]; text = " ... ".join(texts); best = None
         for k in range(tries):
             seed = job.get("seed", 1) + 1000 * k + row[0]["id"]; x, rtf = st.say(f"({MOODS[mood]['how']}){text}", seed, ref_for(who, mood), cfg=job.get("cfg", 2.0), limit=len(text) + 9 * (len(row) - 1)); x = trim(x, st.sr); secs = len(x) / st.sr
-            heard = st.hear(x); e, near = off(heard, text); n = len(re.sub(r"[^a-z]", "", text.lower())); pace = secs / max(1, n + 3)  # seconds a letter
-            bad = (0 if near < .1 else near * 10) + (0 if .035 < pace < .22 + .12 * (len(row) > 1) else 3); cuts = [x] if len(row) == 1 else split(x, st.sr, len(row))
+            heard = st.hear(x); e, near = min((off(heard, text), off(heard, " ".join(l["text"] for l in row))), key=lambda q: q[1]); n = len(re.sub(r"[^a-z]", "", text.lower())); pace = secs / max(1, n + 3)  # seconds a letter
+            bad = (0 if not e or near < .02 else .2 if near < .1 else near * 10) + (0 if .035 < pace < .22 + .4 * (len(row) > 1) else 3); cuts = [x] if len(row) == 1 else split(x, st.sr, len(row))
             if not cuts: bad += 5
             near_who, like, lead = ear.who(x, st.sr, who)
             if like < .7: bad += .5 * (n > 8)  # drifted away from this character
             if near_who not in (None, who) and n > 25: bad += .5
             if best is None or bad < best[0]: best = (bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead)
-            if bad == 0: break
+            if bad == 0 or (bad <= .2 and k >= 2): break  # a name or a pun may never be written down as we spell it
         bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead = best; hz, move = tune(x, st.sr)
         print("LINE", json.dumps({"ids": [l["id"] for l in row], "who": who, "mood": mood, "text": text, "heard": heard, "wrong": e, "near": near, "bad": round(bad, 2), "takes": k + 1, "secs": round(len(x) / st.sr, 2), "hz": hz, "move": move, "slow": round(rtf, 1), "cut": bool(cuts), "sounds": near_who, "like": like, "lead": lead}), flush=True)
         for l, c in zip(row, cuts or []): send("OUT", f"{l['id']}.mp3", mp3(level(trim(c, st.sr), st.sr, MOODS[mood]["loud"]), st.sr, "48k"))

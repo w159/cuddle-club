@@ -7,11 +7,12 @@ const { FRIENDS } = await import('../../game/play/friends.js'), { GEAR } = await
 const { LOVE_NOTES, JOKES, SPECIES_INFO } = await import('../../game/data/words.js'), { WORDS } = await import('../../game/data/lists.js'), { BRUSHES } = await import('../../game/paint/brushes.js');
 const { COLORS, HINT, MIRROR } = await import('../../game/paint/words.js'), { JOBS } = await import('../../game/data/jobs.js'), { LETTER_ALT } = await import('../../game/data/alt.js'), { lineKey } = await import('../../game/voice.js');
 
-const M = { // moods, written as directions to an actor
-  bright: 'cheerful and bright, smiling', excited: 'very excited, delighted, lots of energy', cheer: 'cheering and celebrating, joyful, loud and proud', kind: 'warm, kind and encouraging', soft: 'soft, gentle and slow', whisper: 'whispering softly, sleepy and tender', curious: 'curious and playful, with a rising questioning tone', wonder: 'full of wonder, magical storytelling', drama: 'dramatic storytelling, building suspense', oops: 'friendly and comforting, a small oops', teach: 'clear and friendly, helpful', giggle: 'giggling, cheeky and silly', love: 'full of love, tender and close', bigger: 'full of love, building with excitement', worried: 'worried and flustered', proud: 'proud and boastful, teasing', thanks: 'very happy and thankful', secret: 'quiet and secretive, in a hush',
+const M = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(new URL('moods.json', import.meta.url), 'utf8'))).map(([text, m]) => [m.id, text])); // the feelings
+const SAY = { // jokes that are spelled for the eye, spelled for the ear
+  'A dino-snore!': 'A dino snore!', 'A labra-cadabra-dor!': 'A labra cadabra door!', 'A vel-crow!': 'A vel crow!', 'Hoo-dini!': 'Hoo deeny!', 'Tweet-ment!': 'Tweetment!', 'Baa-sketball!': 'Baa sketball!', 'A baa-llerina!': 'A baa lerina!', 'A pup-sicle!': 'A pup sickle!', 'A mew-ntain climber!': 'A mewntain climber!', 'Tweet-hearts!': 'Tweet hearts!', 'With ten-tickles!': 'With ten tickles!',
 };
 const L = [], seen = new Map();
-const add = (who, text, mood = 'bright', o = {}) => { const key = lineKey(who, o.key || text), at = seen.get(key); if (at) return; if (!M[mood]) throw new Error('no such mood: ' + mood); const l = { who, text, mood: M[mood], ...(o.key ? { key: o.key } : {}), ...(o.pack ? { pack: o.pack } : {}), ...(o.say ? { say: o.say } : {}) }; seen.set(key, l); L.push(l); };
+const add = (who, text, mood = 'bright', o = {}) => { const key = lineKey(who, o.key || text), at = seen.get(key); if (at) return; if (!M[mood]) throw new Error('no such mood: ' + mood); const l = { who, text, mood: M[mood], ...(o.key ? { key: o.key } : {}), ...(o.pack ? { pack: o.pack } : {}), ...(o.say || SAY[text] ? { say: o.say || SAY[text] } : {}) }; seen.set(key, l); L.push(l); };
 const n = (text, mood, o) => add('narrator', text, mood, o);
 
 // ---------- the ten friends: asking, a hint half way, the thank you, and chatting after ----------
