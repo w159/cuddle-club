@@ -27,7 +27,7 @@ export const PLACES = {
   clubhouse: [0, -7], lighthouse: [-12, -30], mailbox: [6.5, -3.2], shop: [13.5, 10.5], garden: [-14.5, 13.5], easel: [9.5, -9.5], board: [-6.5, -2.6], fountain: [0, 13],
   playground: [15, 22], goal: [-20, 24], bridgeWest: [24.5, 4.6], bridgeEast: [39.5, 4.6], mushrooms: [-72, 14], treehouse: [-78, -14], bakery: [-14, -3],
   pier: [-10, 82], stage: [18, 70], sledTop: [6, -79], sledEnd: [18, -8], summit: [0, -76], cactus: [66, 6], oasis: [74, 6], arch: [96, -2],
-  hideWoods: [-54, 14], raceBeach: [-24, 66], stones: [-46, -22], bubbles: [22, 60], spawn: [0, 3.5],
+  hideWoods: [-54, 14], raceBeach: [-24, 66], stones: [-46, -22], bubbles: [-3, 70], spawn: [0, 3.5],
 };
 export const ISLETS = [[-30, 104, 6.5, 1.8], [2, 112, 7, 2.2], [26, 108, 5.5, 1.6], [-50, 92, 5, 1.6]];
 export const POND = [-60, 34, 7]; // x, z, radius

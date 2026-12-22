@@ -45,5 +45,5 @@ export const ICONS = {
 };
 ICONS.friends = ICONS.friends.replace('@cat', ICONS.cat).replace('@bear', ICONS.bear);
 Object.keys(ICONS).forEach(k => { const m = /^@(\w+)$/.exec(ICONS[k]); if (m) ICONS[k] = ICONS[m[1]]; });
-export const icon = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 64 64" aria-hidden="true">${(ICONS[name] || ICONS.star).replaceAll('style="fill:var(--gly,#fff)"', 'fill="#fff"').replaceAll('style="stroke:var(--gly,#fff)"', 'stroke="#fff"').replaceAll('style="stroke:var(--gls,rgba(34,52,90,.28))"', 'stroke="rgba(34,52,90,.28)"')}</svg>`;
-export const iconSVG = (name, size = 128) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">${ICONS[name] || ICONS.star}</svg>`;
+export const icon = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 64 64" aria-hidden="true">${ICONS[name] || ICONS.star}</svg>`;
+export const iconSVG = (name, size = 128) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">${(ICONS[name] || ICONS.star).replaceAll('style="fill:var(--gly,#fff)"', 'fill="#fff"').replaceAll('style="stroke:var(--gly,#fff)"', 'stroke="#fff"').replaceAll('style="stroke:var(--gls,rgba(34,52,90,.28))"', 'stroke="rgba(34,52,90,.28)"')}</svg>`;

@@ -18,8 +18,10 @@ import { THING } from './world/things.js';
 import { S, save, cur, track, reward, bus, level, love } from './save.js';
 import { sfx, playSong, speak, wake, loop } from './audio.js';
 import { A, wait, tickWaits } from './app.js';
+import { Solids } from './world/collide.js';
 
 const SONG = { green: 'green', woods: 'woods', beach: 'beach', canyon: 'canyon', peak: 'peak' };
+const WAY = {};
 export class Game {
   constructor(quality) { this.W = new World(quality); this.scene = this.W.scene; this.fx = new FX(this.scene); this.tweens = []; this.clock = 0.1; this.zone = 'green'; this.act = null; this.mode = 'title'; this.goalT = 0; this.cam = new THREE.PerspectiveCamera(48, 1, 0.1, 700); this.rig = new Rig(this.cam, this.W); A.mapImg = drawIsland(this.W.T); }
   start() { // once there is a pet to play as
@@ -78,7 +80,11 @@ export class Game {
   // ---------- small helpers ----------
   tween(secs, f, done) { return new Promise(r => { this.tweens.push({ t: 0, secs, f, done: () => { done && done(); r(); } }); }); }
   look(from, at, secs, f, speed = 3) { this.hold(true); this.rig.cut(from, at, { speed }); return this.tween(secs, (u, dt) => f && f(dt)).then(() => { this.freeShot(); this.hold(false); }); }
-  twoShot(a) { this.hold(true); const p = this.player, b = p.body; if (b.ground) b.v.set(0, 0, 0); const mx = (b.p.x + a.p.x) / 2, mz = (b.p.z + a.p.z) / 2, y = Math.max(b.p.y, a.p.y), an = Math.atan2(a.p.x - b.p.x, a.p.z - b.p.z), c = this.cam.position, side = Math.sin(Math.atan2(c.x - mx, c.z - mz) - an) > 0 ? 1 : -1; b.yaw = an; const q = an + side * 1.25; const far = Math.min(10, Math.max(5.4, 4.2 / this.cam.aspect)), from = [mx + Math.sin(q) * far, y + 1.4 + far * 0.13, mz + Math.cos(q) * far], g = this.W.ground(from[0], from[2]); from[1] = Math.max(from[1], g + 1); this.rig.cut(from, [mx, y + 0.75, mz], { speed: 5, fov: 40 }); }
+  inWay(f, p) { let n = 0; for (let i = 0; i < 9; i++) { const t = i / 10, x = f[0] + (p.x - f[0]) * t, y = f[1] + (p.y + 0.6 - f[1]) * t, z = f[2] + (p.z - f[2]) * t; if (Math.hypot(p.x - x, p.z - z) < 0.75) break; if (this.W.T.height(x, z) > y || this.W.solids.near(x, z).some(o => !o.off && Math.hypot(o.x - p.x, o.z - p.z) > 0.7 && (o.tree ? y > o.y1 - 1.2 && y < o.y1 + 2.5 && Solids.side(o, x, z, WAY) < 1.2 : false) || (!o.off && o.y1 > y - 0.3 && o.y0 < y + 0.5 && Math.hypot(o.x - p.x, o.z - p.z) > 0.7 && Solids.side(o, x, z, WAY) < 0.35))) n++; } return n; }
+  twoShot(a) { this.hold(true); const p = this.player, b = p.body; if (b.ground) b.v.set(0, 0, 0); const mx = (b.p.x + a.p.x) / 2, mz = (b.p.z + a.p.z) / 2, y = Math.max(b.p.y, a.p.y), an = Math.atan2(a.p.x - b.p.x, a.p.z - b.p.z), c = this.cam.position, side = Math.sin(Math.atan2(c.x - mx, c.z - mz) - an) > 0 ? 1 : -1; b.yaw = an; const far = Math.min(10, Math.max(5.4, 4.2 / this.cam.aspect)); let from = null, least = 99;
+    // the first angle with nothing in front of the two of them; if every angle has something, the one with the least
+    for (const t of [1.25, 1.7, 0.85, 2.1, -1.25, -1.7, -0.85, -2.1]) { const q = an + side * t, f = [mx + Math.sin(q) * far, y + 1.4 + far * 0.13, mz + Math.cos(q) * far]; f[1] = Math.max(f[1], this.W.ground(f[0], f[2]) + 1); const n = this.inWay(f, b.p) + this.inWay(f, a.p); if (n < least) { least = n; from = f; } if (!n) break; }
+    this.rig.cut(from, [mx, y + 0.75, mz], { speed: 5, fov: 40 }); }
   freeShot() { this.rig.free(); if (this.mode === 'cut' && !this.tweens.length) this.hold(false); }
   loopsOff() { loop('wind', 0); loop('sled', 0); if (this.player.gm) this.player.gm.visible = false; }
   dig(o, done) { const p = this.player; p.body.yaw = Math.atan2(o.position.x - p.p.x, o.position.z - p.p.z); p.busy = { pose: 'dig' }; let t = 0; this.tween(1.25, (u, dt) => { t -= dt; if (t < 0) { t = 0.2; sfx.dig(); this.fx.burst(o.position.x, o.position.y + 0.2, o.position.z, 5, { shape: 'crumb', color: ['#e9c07a', '#c79a5c'], size: 0.2, speed: 2.4, lift: 2.5, grav: 11, life: 0.7 }); } }, () => { p.busy = null; done(); }); }
