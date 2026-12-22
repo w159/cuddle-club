@@ -116,7 +116,7 @@ export const TOPICS = [
   { id: 'silly', icon: 'laugh', label: 'Be silly' },
   { id: 'wow', icon: 'brain', label: 'Tell me something' },
   { id: 'daddy', icon: 'hearts', label: '{dad}', local: true },
-  { id: 'next', icon: 'compass', label: 'What to play' },
+  { id: 'next', icon: 'compass', label: 'What to play', local: true },
 ];
 export const FEELINGS = [
   { id: 'happy', icon: 'sun', label: 'Happy' }, { id: 'tired', icon: 'moon', label: 'Tired' }, { id: 'bored', icon: 'cloud', label: 'Bored' },
