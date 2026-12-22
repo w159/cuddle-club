@@ -1,0 +1,187 @@
+// Shared look: lighting ramp, plush rim light, wind, colour helpers and a geometry builder.
+import * as THREE from '../vendor/three.js';
+
+// One set of uniforms that every custom material reads.
+export const U = {
+  time: { value: 0 },
+  wind: { value: 1 },
+  player: { value: new THREE.Vector3(0, -100, 0) },
+  skyTint: { value: new THREE.Color('#cfeaff') },
+  night: { value: 0 },
+};
+
+// A soft two-tone ramp instead of physically correct falloff: shapes read like painted toys.
+const CH = THREE.ShaderChunk;
+CH.lights_lambert_pars_fragment = CH.lights_lambert_pars_fragment
+  .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
+    'float ndl = dot( geometryNormal, directLight.direction );\n\tfloat dotNL = smoothstep( -0.05, 0.5, ndl ) * 0.86 + 0.14 * saturate( ndl );')
+  .replace('reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', `
+	vec3 ind = irradiance * BRDF_Lambert( material.diffuseColor );
+	#ifdef CC_RIM
+		float rimF = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 2.6 );
+		ind *= 1.0 + rimF * 0.9;
+		ind += irradiance * rimF * 0.05;
+	#endif
+	reflectedLight.indirectDiffuse += ind;`);
+
+export const NOISE = /* glsl */`
+float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
+float vnoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( h21( i ), h21( i + vec2( 1, 0 ) ), f.x ), mix( h21( i + vec2( 0, 1 ) ), h21( i + vec2( 1, 1 ) ), f.x ), f.y ); }
+float fbm( vec2 p ) { return vnoise( p ) * 0.6 + vnoise( p * 2.1 + 7.3 ) * 0.28 + vnoise( p * 4.3 + 1.7 ) * 0.12; }
+`;
+
+export const col = c => new THREE.Color(c);
+export const mixc = (a, b, t) => col(a).lerp(col(b), t);
+export const shade = (c, t) => t < 0 ? col(c).multiplyScalar(1 + t) : col(c).lerp(new THREE.Color(1, 1, 1), t);
+export const lum = c => { const k = col(c); return 0.3 * k.r + 0.59 * k.g + 0.11 * k.b; };
+export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+export function dampAngle(a, b, k, dt) {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * (1 - Math.exp(-k * dt));
+}
+export function rng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// ---------- materials ----------
+// opts: sway (metres of wind sway at the top), push (bends away from the player), rim, side, map, emissive, glow
+export function mat(opts = {}) {
+  const { sway = 0, push = 0, rim = true, glow = 0, flat = false, ...rest } = opts;
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...rest });
+  if (rim) m.defines = { ...(m.defines || {}), CC_RIM: '' };
+  if (sway || push || glow || flat) {
+    m.onBeforeCompile = s => {
+      s.uniforms.uTime = U.time; s.uniforms.uWind = U.wind; s.uniforms.uPlayer = U.player; s.uniforms.uNight = U.night;
+      if (sway || push) s.vertexShader = swayVertex(s.vertexShader, sway, push);
+      // thin leaves are lit as if they faced the sky from both sides
+      if (flat) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal = normalize( vNormal );');
+      if (glow) s.fragmentShader = 'uniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${glow.toFixed(2)} * ( 0.35 + 0.65 * uNight );`);
+    };
+    m.customProgramCacheKey = () => `cc${sway}|${push}|${glow}|${rim}|${flat}`;
+  }
+  return m;
+}
+const swayVertex = (vs, sway, push) => 'uniform float uTime; uniform float uWind; uniform vec3 uPlayer;\n' + vs.replace('#include <begin_vertex>', `
+  vec3 transformed = vec3( position );
+  {
+    mat4 im = mat4( 1.0 );
+    #ifdef USE_INSTANCING
+      im = instanceMatrix;
+    #endif
+    vec4 wp = modelMatrix * im * vec4( position, 1.0 );
+    vec3 base = ( modelMatrix * im * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
+    float up = max( position.y, 0.0 );
+    float ph = uTime * 1.7 + base.x * 0.35 + base.z * 0.27;
+    vec2 off = vec2( sin( ph ) + 0.4 * sin( ph * 2.3 + wp.y ), cos( ph * 0.8 ) * 0.6 ) * ${sway.toFixed(4)} * uWind * up;
+    ${push ? `vec2 away = base.xz - uPlayer.xz; float d = length( away );
+    float near = ( 1.0 - smoothstep( 0.25, 1.35, d ) ) * ( 1.0 - smoothstep( 0.6, 1.8, abs( base.y - uPlayer.y ) ) );
+    off += normalize( away + 0.001 ) * near * ${push.toFixed(3)} * up; transformed.y *= 1.0 - near * 0.45;` : ''}
+    // the offset is in world space, so take it back through the instance rotation
+    mat3 r = mat3( modelMatrix ) * mat3( im );
+    float sc = max( dot( r[0], r[0] ), 0.0001 );
+    transformed += ( transpose( r ) * vec3( off.x, 0.0, off.y ) ) / sc;
+  }`);
+
+// Shadow material that sways with the plant it belongs to.
+export function swayDepth(sway, push = 0) {
+  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  d.onBeforeCompile = s => { s.uniforms.uTime = U.time; s.uniforms.uWind = U.wind; s.uniforms.uPlayer = U.player; s.vertexShader = swayVertex(s.vertexShader, sway, push); };
+  d.customProgramCacheKey = () => `ccd${sway}|${push}`;
+  return d;
+}
+
+// ---------- geometry builder ----------
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+// Collects coloured primitives and merges them into one geometry with vertex colours.
+// color: a colour, or [bottom, top] for a gradient along local Y, or fn(x, y, z, normal) -> THREE.Color
+export class Builder {
+  constructor() { this.parts = []; }
+  add(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = 1, flat = false, jitter = 0, seed = 1 } = {}) {
+    let g = geo;
+    if (flat && g.index) g = g.toNonIndexed(); else if (g === geo) g = geo.clone();
+    if (!flat && !g.index) { const n = g.attributes.position.count, ix = []; for (let i = 0; i < n; i++) ix.push(i); g.setIndex(ix); }
+    if (flat) { g.deleteAttribute('normal'); }
+    if (jitter) {
+      const a = g.attributes.position, map = new Map(), rand = rng(seed);
+      for (let i = 0; i < a.count; i++) {
+        const k = a.getX(i).toFixed(3) + a.getY(i).toFixed(3) + a.getZ(i).toFixed(3);
+        if (!map.has(k)) map.set(k, [rand() - 0.5, rand() - 0.5, rand() - 0.5]);
+        const j = map.get(k); a.setXYZ(i, a.getX(i) + j[0] * jitter, a.getY(i) + j[1] * jitter, a.getZ(i) + j[2] * jitter);
+      }
+    }
+    if (flat || jitter) g.computeVertexNormals();
+    const pos = g.attributes.position, n = pos.count, c = new Float32Array(n * 3);
+    g.computeBoundingBox();
+    const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y;
+    const grad = Array.isArray(color) ? [col(color[0]), col(color[1])] : null, flatC = !grad && typeof color !== 'function' ? col(color) : null, t = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const k = grad ? t.copy(grad[0]).lerp(grad[1], (pos.getY(i) - y0) / (y1 - y0 || 1)) : flatC || color(pos.getX(i), pos.getY(i), pos.getZ(i));
+      c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    ['uv', 'uv1', 'uv2', 'tangent'].forEach(a => g.attributes[a] && g.deleteAttribute(a));
+    _s.set(...(Array.isArray(s) ? s : [s, s, s]));
+    g.applyMatrix4(_m.compose(_p.set(...p), _q.setFromEuler(_e.set(...r)), _s));
+    if (flat) { const ix = []; for (let i = 0; i < n; i++) ix.push(i); g.setIndex(ix); }
+    this.parts.push(g);
+    return this;
+  }
+  // adds an already coloured geometry
+  put(geo, o = {}) {
+    const g = geo.clone(); const { p = [0, 0, 0], r = [0, 0, 0], s = 1 } = o;
+    _s.set(...(Array.isArray(s) ? s : [s, s, s]));
+    g.applyMatrix4(_m.compose(_p.set(...p), _q.setFromEuler(_e.set(...r)), _s));
+    this.parts.push(g); return this;
+  }
+  build() { const g = THREE.mergeGeometries(this.parts, false); g.computeBoundingSphere(); g.computeBoundingBox(); return g; }
+}
+
+// short names for primitives
+export const G = {
+  sph: (r = 1, w = 24, h = 16) => new THREE.SphereGeometry(r, w, h),
+  ico: (r = 1, d = 1) => new THREE.IcosahedronGeometry(r, d),
+  cyl: (a, b, h, n = 16, open = false) => new THREE.CylinderGeometry(a, b, h, n, 1, open),
+  cone: (r, h, n = 16) => new THREE.ConeGeometry(r, h, n),
+  box: (x, y, z) => new THREE.BoxGeometry(x, y, z),
+  tor: (R, r, a = 10, b = 24, arc = Math.PI * 2) => new THREE.TorusGeometry(R, r, a, b, arc),
+  cap: (r, l, a = 6, b = 14) => new THREE.CapsuleGeometry(r, l, a, b),
+  lathe: (pts, n = 24) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n),
+  // rounded box: a box with softened edges, reads as moulded plastic or carved wood
+  rbox: (x, y, z, r = 0.08, seg = 3) => {
+    const g = new THREE.BoxGeometry(x, y, z, seg * 2, seg * 2, seg * 2), a = g.attributes.position, nrm = g.attributes.normal, v = new THREE.Vector3(), c = new THREE.Vector3();
+    const hx = x / 2 - r, hy = y / 2 - r, hz = z / 2 - r;
+    // push grid lines into the corners so the rounding has vertices to work with
+    for (let i = 0; i < a.count; i++) {
+      v.fromBufferAttribute(a, i);
+      const f = (p, h, full) => { const s = Math.sign(p), k = Math.abs(p) / (full / 2); return k < 0.01 ? 0 : s * (h + (full / 2 - h) * clamp((k - 1 / seg) / (1 - 1 / seg))); };
+      v.set(f(v.x, hx, x), f(v.y, hy, y), f(v.z, hz, z));
+      c.set(clamp(v.x, -hx, hx), clamp(v.y, -hy, hy), clamp(v.z, -hz, hz));
+      v.sub(c); if (v.lengthSq() > 1e-9) v.normalize(); else v.fromBufferAttribute(nrm, i);
+      nrm.setXYZ(i, v.x, v.y, v.z);
+      a.setXYZ(i, c.x + v.x * r, c.y + v.y * r, c.z + v.z * r);
+    }
+    return g;
+  },
+  // flat shape pushed into 3D with a soft bevel
+  ext: (shape, depth = 0.1, bevel = 0.03, seg = 10) => { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: seg }); g.translate(0, 0, -depth / 2); return g; },
+  tube: (pts, r = 0.05, n = 20, k = 8) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), n, r, k, false),
+};
+export function starShape(R = 1, r = 0.5, n = 5) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < n * 2; i++) { const a = Math.PI / 2 + i * Math.PI / n, k = i % 2 ? r : R; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * k, Math.sin(a) * k); }
+  s.closePath(); return s;
+}
+export function heartShape(k = 1) {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.85 * k); s.bezierCurveTo(-1.35 * k, 0.05 * k, -0.75 * k, 1.05 * k, 0, 0.35 * k); s.bezierCurveTo(0.75 * k, 1.05 * k, 1.35 * k, 0.05 * k, 0, -0.85 * k);
+  return s;
+}
+export const mesh = (geo, m, shadow = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = shadow; o.receiveShadow = true; return o; };
+export { THREE };
