@@ -1,0 +1,45 @@
+// One set of controls from touch, keys, mouse and game pads.
+export class Input {
+  constructor(el, ui) {
+    this.el = el; this.x = 0; this.y = 0; this.camX = 0; this.camY = 0; this.zoom = 0; this.jumpHeld = false; this.keys = new Set(); this.enabled = true; this.stick = null; this.drag = null; this.on = {}; this.touch = matchMediaCoarse(); this.ui = ui; this.pads = {};
+    const o = { passive: false };
+    el.addEventListener('pointerdown', e => this.down(e), o); window.addEventListener('pointermove', e => this.move(e), o); window.addEventListener('pointerup', e => this.up(e)); window.addEventListener('pointercancel', e => this.up(e));
+    el.addEventListener('contextmenu', e => e.preventDefault()); el.addEventListener('wheel', e => { e.preventDefault(); this.zoom += Math.sign(e.deltaY) * 0.6; }, o);
+    window.addEventListener('keydown', e => this.key(e, true)); window.addEventListener('keyup', e => this.key(e, false)); window.addEventListener('blur', () => this.release());
+  }
+  release() { this.keys.clear(); this.jumpHeld = false; this.stick = null; this.drag = null; this.x = this.y = 0; if (this.ui) this.ui.stick(null); }
+  key(e, d) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (!this.enabled) { if (d && this.on.menuKey) this.on.menuKey(k, e); if (!d) { this.keys.delete(k); if (k === ' ') this.jumpHeld = false; } return; }
+    if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
+    if (d && !e.repeat) { if (k === ' ') { this.jumpHeld = true; this.fire('jump'); } else if (k === 'e' || k === 'Enter') { e.preventDefault(); this.fire('act'); } else if (k === 'm') this.fire('map'); else if (k === 'Escape') this.fire('menu'); else if (k === 'q') this.fire('emote'); else if (k === 'f') this.fire('find'); this.keyUsed = true; }
+    if (d) this.keys.add(k); else { this.keys.delete(k); if (k === ' ') { this.jumpHeld = false; this.fire('jumpUp'); } }
+  }
+  fire(n, d) { if (this.on[n]) this.on[n](d); }
+  down(e) {
+    e.preventDefault(); this.fire('wake'); if (!this.enabled) { this.fire('sceneDown', e); return; } if (e.pointerType !== 'mouse') this.touch = true;
+    const left = e.clientX < window.innerWidth * 0.5;
+    if (e.pointerType !== 'mouse' && left && !this.stick) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; if (this.ui) this.ui.stick(this.stick, 0, 0); }
+    else if (!this.drag) this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), far: 0 };
+  }
+  move(e) {
+    if (!this.enabled) { this.fire('sceneMove', e); return; }
+    if (this.stick && e.pointerId === this.stick.id) {
+      e.preventDefault(); const s = this.stick, R = 58; let dx = e.clientX - s.x, dy = e.clientY - s.y; const d = Math.hypot(dx, dy); s.far = Math.max(s.far, d);
+      if (d > R * 1.25) { s.x += dx * (1 - R * 1.25 / d); s.y += dy * (1 - R * 1.25 / d); dx = e.clientX - s.x; dy = e.clientY - s.y; } // the stick follows a finger that wanders
+      const m = Math.min(1, Math.hypot(dx, dy) / R), a = Math.atan2(dy, dx), k = m < 0.14 ? 0 : (m - 0.14) / 0.86; this.x = Math.cos(a) * k; this.y = Math.sin(a) * k; if (this.ui) this.ui.stick(s, Math.cos(a) * m * R, Math.sin(a) * m * R);
+    } else if (this.drag && e.pointerId === this.drag.id) { const g = this.drag; this.camX += e.clientX - g.x; this.camY += e.clientY - g.y; g.x = e.clientX; g.y = e.clientY; g.far = Math.max(g.far, Math.hypot(e.clientX - g.sx, e.clientY - g.sy)); }
+  }
+  up(e) {
+    if (!this.enabled) this.fire('sceneUp', e);
+    if (this.stick && e.pointerId === this.stick.id) { const s = this.stick; this.stick = null; this.x = this.y = 0; if (this.ui) this.ui.stick(null); if (s.far < 12 && performance.now() - s.t < 350) this.fire('tap', { x: e.clientX, y: e.clientY }); }
+    if (this.drag && e.pointerId === this.drag.id) { const g = this.drag; this.drag = null; if (g.far < 12 && performance.now() - g.t < 350) this.fire('tap', { x: e.clientX, y: e.clientY }); }
+  }
+  read() { // direction on screen: x right, y down
+    let x = this.x, y = this.y; const k = this.keys; if (k.has('a') || k.has('ArrowLeft')) x -= 1; if (k.has('d') || k.has('ArrowRight')) x += 1; if (k.has('w') || k.has('ArrowUp')) y -= 1; if (k.has('s') || k.has('ArrowDown')) y += 1;
+    const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected) : null;
+    if (gp) { const dz = v => Math.abs(v) > 0.18 ? v : 0; x += dz(gp.axes[0] || 0); y += dz(gp.axes[1] || 0); this.camX += dz(gp.axes[2] || 0) * 9; this.camY += dz(gp.axes[3] || 0) * 6; const b = i => gp.buttons[i] && gp.buttons[i].pressed; [['jump', 0], ['act', 2], ['emote', 3], ['menu', 9], ['map', 8]].forEach(([n, i]) => { const p = b(i); if (p && !this.pads[n]) { if (n === 'jump') this.jumpHeld = true; this.fire(n); } if (!p && this.pads[n] && n === 'jump') this.jumpHeld = false; this.pads[n] = p; }); }
+    const l = Math.hypot(x, y); return l > 1 ? { x: x / l, y: y / l } : { x, y };
+  }
+}
+export const matchMediaCoarse = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
