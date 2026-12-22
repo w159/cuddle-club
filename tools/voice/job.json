@@ -1,1 +1,1 @@
-{"mode": "moods", "takes": 3, "rounds": 3, "cfg": 2.8, "who": ["narrator/excited", "narrator/cheer", "narrator/giggle", "narrator/soft", "narrator/whisper", "narrator/love", "narrator/wonder", "narrator/curious", "narrator/bright", "pet/excited", "pet/giggle", "pet/curious"]}
+{"mode": "record", "tries": 4, "seed": 5, "only": [0, 1, 2, 5, 19, 36, 42, 43, 50, 51, 52, 61, 1119, 1135, 1139, 1142, 1151, 1155, 1156, 1161, 1163], "who": [0, 1, 2, 3]}
