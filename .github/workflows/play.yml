@@ -2,6 +2,7 @@ name: play
 on:
   push:
     branches: ['feature/**']
+    paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml']
   pull_request:
   workflow_dispatch:
 concurrency:
