@@ -15,7 +15,7 @@ Set these in Vercel, under Environment Variables of the project. A change counts
 | `TYPED_CHAT` | Leave it out. `on` allows a child's own typed words, if the parent corner allows them too |
 | `TALK_MODEL`, `DECIDE_MODEL` | Leave them out for `deepseek-v4.1-flash:1214` and `clef-2` |
 
-A private Vercel Blob store must be connected to the project. It holds one small file a day with the number of calls, and nothing else.
+The day's count of calls is kept in Vercel's Runtime Cache, which is free and needs no setting up. A cache may forget, so treat the limits as a guard against runaway use. The credit on the Ollama account is the hard stop.
 
 ## What it does
 
@@ -31,7 +31,7 @@ A private Vercel Blob store must be connected to the project. It holds one small
 - Every new sentence passes the word rules in `lib/guard.js`, then a second check by the decision model. Without a clear yes, the child hears only the recorded line.
 - Sad, scared, unsafe or private words never reach a model. They get a fixed answer that sends the child to a grown-up.
 - A talk has five turns at most. Its earlier words travel in a signed note, so they cannot be changed on the way.
-- Limits: 20 calls a minute and 200 a day for each device, 400 a day for the family. When the counter cannot be read, nothing is let through.
+- Limits: 20 calls a minute and 200 a day for each device, 400 a day for the family. When the counter fails, nothing is let through.
 - It answers only the game's own address, and only with the family code. Ten wrong codes close the door for an hour.
 - Nothing about a child is stored or logged.
 

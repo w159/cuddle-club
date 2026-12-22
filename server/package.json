@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
-  "dependencies": { "@vercel/blob": "^2.0.0" }
+  "dependencies": { "@vercel/functions": "^4.0.7" }
 }

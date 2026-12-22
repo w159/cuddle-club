@@ -69,7 +69,7 @@ export const BANK = {
   },
   dot: {
     hello: ['Oh, good! I was just doing some science. Do you want to talk?', 'Hi! I have been counting stars. I am up to nine hundred and four.'],
-    love: ['I did the math. Your {dad} loves you to the moon and back, times a million!', 'I am building a rocket that goes really far. But your {dad} loves you even farther than that.', 'My computer says your {dad} wishes he was here with you. It is a very smart computer.'],
+    love: ['I did the math. Your {dad} loves you to the moon and back, times a million!', 'I am building a rocket that goes really far. But your {dad} loves you even farther than that.', 'I checked it twice. Your {dad} loves you, and he wishes he was here with you.'],
     loved: ['I did the math. You are loved to the moon and back, times a million!'],
     win: ['Wow! I need a bigger chart for that score!', 'That was one hundred percent amazing!'], try: ['Scientists try and try again. That is how we find things out!', 'That was not a mistake. That was a test flight!'],
     next: ['I worked out the perfect game for you!'], happy: ['Yes! Happiness level, ten out of ten!'], tired: ['Your brain sorts out the day while you sleep. That is science!'], bored: ['Then we need an experiment! Let us play something.'], cross: ['Let us count down from five, like a rocket. Five, four, three, two, one. Whoosh!'], sad: ['I am sorry. I do not have an invention for that. But a grown-up can really help.'], lonely: ['Even in space, people send messages home. Far away is not the same as gone.'],

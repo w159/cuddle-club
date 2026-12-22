@@ -1,7 +1,7 @@
 // The Vercel function. Its address is /api/friend.
-import * as blob from '@vercel/blob';
+import { getCache } from '@vercel/functions';
 import { makeApp } from '../lib/app.js';
-import { limits, blobStore } from '../lib/limits.js';
+import { limits, cacheStore } from '../lib/limits.js';
 
-const app = makeApp({ env: process.env, take: limits({ store: blobStore(blob) }) });
+const app = makeApp({ env: process.env, take: limits({ store: cacheStore(getCache()) }) });
 export default { fetch: app };

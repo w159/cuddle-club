@@ -21,11 +21,14 @@ export function limits({ store, now = Date.now, max = LIMITS }) {
   };
 }
 export function memoryStore() { const m = new Map(); let tag = 0; return { get: async k => m.has(k) ? { value: JSON.parse(m.get(k)[0]), tag: m.get(k)[1] } : null, put: async (k, v, t) => { const at = m.get(k); if ((at ? at[1] : null) !== t) return false; m.set(k, [JSON.stringify(v), String(++tag)]); return true; } }; }
-// Vercel Blob, private. A write only counts when nobody else wrote in between.
-export function blobStore(blob) {
-  const path = k => `limits/${k}.json`;
+// Vercel's Runtime Cache, which every running copy of the server in a region shares and which outlives a restart. It is free, but it
+// is a cache: it has no locks and may forget. So a write first looks whether someone else wrote meanwhile, and each copy
+// remembers the highest count it has seen. A burst can go a few calls over; the credit on the Ollama account is the hard stop.
+export function cacheStore(cache) {
+  const key = k => `cuddle-club-friends:limits:${k}`, seen = new Map();
+  const look = async k => { const c = await cache.get(key(k)), s = seen.get(k); return c && s ? (c.n >= s.n ? c : s) : c || s || null; };
   return {
-    async get(k) { const r = await blob.get(path(k), { access: 'private', useCache: false }); if (!r || !r.stream) return null; return { value: await new Response(r.stream).json(), tag: r.blob.etag }; },
-    async put(k, v, tag) { try { await blob.put(path(k), JSON.stringify(v), { access: 'private', contentType: 'application/json', ttlDays: 3, ...(tag ? { allowOverwrite: true, ifMatch: tag } : { allowOverwrite: false }) }); return true; } catch (e) { if (e instanceof blob.BlobPreconditionFailedError || /already exists/i.test(e.message)) return false; throw e; } },
+    async get(k) { const c = await look(k); return c ? { value: c.v, tag: c.n } : null; },
+    async put(k, v, tag) { const c = await look(k); if ((c ? c.n : null) !== tag) return false; const next = { n: (tag || 0) + 1, v }; for (const o of seen.keys()) if (o !== k) seen.delete(o); seen.set(k, next); await cache.set(key(k), next, { ttl: 172800 }); return true; },
   };
 }
