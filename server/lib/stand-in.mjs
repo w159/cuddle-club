@@ -1,0 +1,13 @@
+// A stand-in for Ollama, for tests without a key or a cost. It answers in the shape of the real thing but does not think: it
+// picks the first choice and writes set sentences, good or bad as a test asks for.
+import http from 'node:http';
+export function standIn(o = {}) {
+  const calls = [], say = o.say || (() => ({ say: 'I once saw a whale do a big splash! Would you rather swim or fly?', picks: ['Swim!', 'Fly!', 'Both!'] }));
+  const answer = (path, b) => {
+    if (path === '/v1/systemone') { const answers = {}; for (const [k, q] of Object.entries(b.questions)) { const own = o.ask && o.ask(k, q, b.state); if (own !== undefined) answers[k] = own; else if (q.type === 'choice') { const l = Object.keys(q.criteria); answers[k] = { type: 'choice', choice: l[0], confidence: 0.9, probabilities: Object.fromEntries(l.map((c, i) => [c, i ? 0.1 / (l.length - 1 || 1) : 0.9])) }; } else if (q.type === 'noul') answers[k] = { type: 'noul', noul: { ok: 0.97, worry: 0.02, personal: 0.02, love: 0.8 }[k] ?? 0.5 }; else answers[k] = { type: 'score', score: 1, confidence: 0.9 }; } return { model: b.model, answers, usage: { input_tokens: 1 } }; }
+    const text = b.messages[1].content, w = /riddle about: (.*)\./.exec(text) ? { clues: ['I am in a picture.', 'Children know me well.', 'You can find me on this island.'] } : /^Write a story/.test(text) ? { title: 'The Very Windy Day', pages: ['Once there was a small hero with a big hat. The hat had a mind of its own.', 'Whoosh! The wind took it over the hill. It landed on a sleepy cow.', 'A kind friend asked the cow very nicely. The cow said moo, and gave it back.', 'They all shared a cake and laughed. The hat stayed on, all the way home.'] } : say(text);
+    return { model: b.model, message: { role: 'assistant', content: typeof w === 'string' ? w : JSON.stringify(w) }, done: true, done_reason: 'stop' };
+  };
+  const reply = (path, key, b) => { calls.push({ path, key, body: b }); if (o.fail) return [o.fail, { error: 'made to fail' }]; if (key !== 'Bearer ' + (o.key || 'stand-in-key')) return [401, { error: 'unauthorized' }]; return [200, answer(path, b)]; };
+  return { calls, o, fetch: async (url, i) => { const [s, j] = reply(new URL(url).pathname, i.headers.authorization, JSON.parse(i.body)); return new Response(JSON.stringify(j), { status: s }); }, listen: port => http.createServer((q, s) => { let d = ''; q.on('data', c => { d += c; }).on('end', () => { const [st, j] = reply(new URL(q.url, 'http://x').pathname, q.headers.authorization, JSON.parse(d || '{}')); s.writeHead(st, { 'content-type': 'application/json' }); s.end(JSON.stringify(j)); }); }).listen(port) };
+}

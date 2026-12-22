@@ -1,0 +1,38 @@
+# The friends' server
+
+A small server between the game and Ollama. The game is a public web page, so the Ollama key cannot be in it. This server holds the key, and it is the only thing that calls Ollama.
+
+It runs on Vercel as the project `cuddle-club-friends`. Its one address is `/api/friend`.
+
+## Settings
+
+Set these in Vercel, under Environment Variables of the project. A change counts from the next deployment.
+
+| Name | What it is |
+|---|---|
+| `OLLAMA_API_KEY` | The key from ollama.com. Never put it in a file here |
+| `FAMILY_CODE` | 12 or more characters. The same code is typed once in the parent corner of the game |
+| `TYPED_CHAT` | Leave it out. `on` allows a child's own typed words, if the parent corner allows them too |
+| `TALK_MODEL`, `DECIDE_MODEL` | Leave them out for `deepseek-v4.1-flash:1214` and `clef-2` |
+
+A private Vercel Blob store must be connected to the project. It holds one small file a day with the number of calls, and nothing else.
+
+## What it does
+
+- `hello` checks the code.
+- `pick` asks the decision model for a recorded line to say, whether to pass on Daddy's love, the next game and how hard it should be.
+- `say` picks a recorded line, then has the talk model add a sentence or two.
+- `riddle` has the talk model write a clue in three parts. The decision model must then solve it from four pictures.
+- `story` turns three pictures into four short pages.
+
+## What keeps it safe
+
+- Every instruction to a model is in `lib/prompts.js`. The game can only send names from fixed lists and a few numbers.
+- Every new sentence passes the word rules in `lib/guard.js`, then a second check by the decision model. Without a clear yes, the child hears only the recorded line.
+- Sad, scared, unsafe or private words never reach a model. They get a fixed answer that sends the child to a grown-up.
+- A talk has five turns at most. Its earlier words travel in a signed note, so they cannot be changed on the way.
+- Limits: 20 calls a minute and 200 a day for each device, 400 a day for the family. When the counter cannot be read, nothing is let through.
+- It answers only the game's own address, and only with the family code. Ten wrong codes close the door for an hour.
+- Nothing about a child is stored or logged.
+
+`lib/guard.js` and `lib/bank.js` are exact copies of the files in `game/ai/`. `npm test` in the main folder checks that, and tests this server against a stand-in for Ollama.
