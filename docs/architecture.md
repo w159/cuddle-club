@@ -31,7 +31,7 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 | `play/body.js` | Walking, jumping, swimming, gliding against ground and solids |
 | `play/camera.js` | The follow camera and fixed shots. `settle()` brings it behind the pet, `steer()` says which way "up" on the stick is while it swings. An activity with `calm: true` keeps a gentler camera |
 | `play/input.js` | Touch, keys, mouse and gamepad turned into one set of values |
-| `play/act.js` | Runs an activity: how to play, countdown, medals, prizes. The activities are in `acts-move.js` and `acts-think.js` |
+| `play/act.js` | Runs an activity: how to play, countdown, medals, prizes. The activities are in `acts-move.js`, `acts-think.js` and `acts-more.js` |
 
 Trees and buildings between the camera and the pet are drawn as a dot pattern that melts away (`fade` in `gfx/core.js`).
 
@@ -64,6 +64,26 @@ To add or change a spoken line:
 4. Put `job.json` back to `{ "mode": "check", "who": [0, 1, 2, 3] }` and push: the workflow then listens to the finished files and prints what it hears next to each line.
 5. Change the name of `VOICES` and raise `CACHE` in `sw.js`.
 
+## The AI friends
+
+| File | Job |
+|---|---|
+| `game/play/chat.js` | The chats, the friend who pops up, what comes after a game, Story Spinner |
+| `game/ai/brain.js` | Asks the server, and has an answer of its own when it cannot |
+| `game/ai/bank.js` | Every line a friend can say in a chat, and the lists of pictures |
+| `game/ai/guard.js` | The safety rules: what a child may send, what a model may say, and the fixed answers |
+| `game/ai/where.js` | The server's address, the only outside address in the game |
+| `server/` | The server on Vercel that holds the Ollama key. See `server/README.md` |
+
+Two models do two different jobs:
+
+- The **decision model** (`clef-2`) only chooses: a recorded line, whether to pass on Daddy's love, the next game, easier or harder. It also checks whatever the talk model writes, and has to solve a riddle before a child gets it.
+- The **talk model** (`deepseek-v4.1-flash:1214`) writes the new sentences, riddles and stories. They have no recording, so they are shown and not spoken. A recorded line always comes first, so a child who cannot read yet still gets an answer. New riddles and stories are only offered at the level for ages 8 to 10.
+
+What is sent: the age group, the time of day, the names and medals of games, the pictures that were tapped, and the friend's last words. Names, photos, recordings, paintings and letters are never sent. Words about Daddy come only from the recorded lines: anything a model writes about family is thrown away.
+
+What a child types (off by default, on the server and in the parent corner) goes through `sortTyped` on the device first. Only harmless words are sent. The rest get a fixed answer from `CARE`. The written list of examples is `tests/child-messages.json`, and `npm test` holds the rules to it.
+
 ## Offline
 
 `sw.js` keeps every file and answers from there first. When it replaces one of the first game's versions it moves open windows on to the new one. Raise `CACHE` on every release.
@@ -71,7 +91,7 @@ To add or change a spoken line:
 ## Rules
 
 - Never punish. No lives, no streaks, nothing lost by staying away.
-- Nothing leaves the device. No links out. The parent corner is behind a multiplication question.
+- Nothing leaves the device unless a parent has switched on the AI friends, and then only what is listed under The AI friends. No links out. The parent corner is behind a multiplication question.
 - What a child must know is spoken as well as shown.
 - Buttons are at least 44 px. Every window must fit a phone and an iPad both ways up.
 - No emoji, no assets from elsewhere. See `licenses.md`.

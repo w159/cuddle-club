@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-22 (v9: friends who talk back, and four new games)
+
+- Every friend can chat. The child answers with pictures: how I feel, be silly, tell me something, Daddy, what to play. 260 new recorded lines, in each friend's own voice.
+- The friends pass on that Daddy loves the child and wishes he could be there: when asked, after a game, and once in a while during play. They never speak as Daddy and never promise a visit.
+- With the AI friends switched on in the parent corner, a decision model picks the line that fits, what to play next and how hard it should be. A talk model adds a sentence or two that is new each time, new riddles and new stories. Both run on Ollama, behind a small server that holds the key (`server/`).
+- Off, or with no internet, all of it still works with the recorded lines and simple rules on the device.
+- Four new games: Pip Says, Riddle Reef, Four Stars and Story Spinner. They give hearts and medals, not Star Lights, so the island still has 50.
+- Sad, scared, unsafe or private words get fixed answers that send the child to a grown-up. Typing is off until a parent switches it on.
+- Parent corner: AI friends on and off, the family code, what is sent, what was said, and more than one child, each with their own levels.
+
 ## 2026-12-22 (v8: a stick you can see, and a camera that follows)
 
 - On a touch screen a joystick now waits in the bottom left corner. Push it to run. A thumb that lands elsewhere on the left still brings the stick to it. It is gone in menus, while someone talks, in the dance and in pet care, and for keyboard and mouse players.

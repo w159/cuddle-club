@@ -69,11 +69,24 @@ Ten, each a different skill. Finishing always counts. Gold is for practice. Hard
 | Canyon Glide | Steer in the air | Name shapes |
 | Sled Run | Steer downhill, dodge | React |
 
+Four more are for fun, played face to face with a friend. They give medals and hearts but no Star Lights.
+
+| Activity | With | What your head does |
+|---|---|---|
+| Pip Says | Captain Pip | Listen, and hold still when he does not say it |
+| Riddle Reef | Coral | Guess from as few clues as you can |
+| Four Stars | Rusty | Plan ahead: four in a row |
+| Story Spinner | Fern | Pick three pictures and hear the story |
+
+## The friends talk
+
+A child can chat with any friend by tapping pictures. No reading or typing is needed: every answer starts with a recorded line. The friends know they are pretend and say so when asked. They pass on Daddy's love in their own way, and never speak as him. They keep no secrets and ask nothing private. When a child is sad, scared or in trouble, they say one kind thing and send the child to a grown-up.
+
 ## What brings a child back
 
 Things left to find that they have already seen, a pet that is theirs, a clubhouse they are filling, a time to beat, paintings on the wall, and a new letter from Daddy.
 
-What is left out on purpose: no streaks, no "come back tomorrow or lose", no lives, no timers that sell something, no loot boxes, no ads, no accounts, no chat, no links out. A pet that has not been cared for is never sad or ill. The daily present is the same size whether you came yesterday or not. After 20 minutes (a parent can change it) the pet asks for a stretch.
+What is left out on purpose: no streaks, no "come back tomorrow or lose", no lives, no timers that sell something, no loot boxes, no ads, no accounts, no chat with other people, no links out. A pet that has not been cared for is never sad or ill. The daily present is the same size whether you came yesterday or not. After 20 minutes (a parent can change it) the pet asks for a stretch.
 
 ## Where each old part went
 
