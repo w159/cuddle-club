@@ -30,10 +30,11 @@ You have just said out loud: "${said}"
 Write what you say next, following on from that: at most 2 short sentences, 25 words in all, in your own way of talking. ${last ? 'End the talk warmly and send the child off to play on the island.' : 'End with one easy, fun question about games, animals, food, colors or make believe.'}
 Then write 3 different answers the child could tap, each 1 to 4 words, in the child's voice.`,
 });
-export const riddlePrompt = answer => ({ format: obj({ clues: list(3) }), text: `Write a riddle about: ${nameOf(answer)}.
+const MEANT = { letter: 'the kind that comes in an envelope, in the mail', glasses: 'the kind you wear to see better', boots: 'the kind you wear' }; // words with two meanings: the picture shows this one
+export const riddlePrompt = answer => ({ format: obj({ clues: list(3) }), text: `Write a riddle about: ${nameOf(answer)}${MEANT[answer] ? ` (${MEANT[answer]})` : ''}.
 Three clues, each one short sentence of at most 10 words, spoken by the thing itself ("I ..."). The first clue is the hardest and the last is the easiest. Every clue must be true. Never write the word "${nameOf(answer)}" or any part of it.` });
 export const storyPrompt = p => ({ format: obj({ title: str, pages: list(4) }), text: `Write a story in exactly 4 pages about ${STORY.hero.find(q => q.id === p.hero).label}, ${STORY.place.find(q => q.id === p.place).label}, and ${STORY.thing.find(q => q.id === p.thing).label}.
-Each page is 2 short sentences, at most 28 words. There is a small funny problem, a kind friend helps, and it ends happily. The title is at most 6 words.` });
+Each page is 2 short sentences, at most 28 words. There is a small funny problem, a kind friend helps, and it ends happily. Do not give anyone a name. The title is at most 6 words.` });
 
 // ---------- questions for the decision model ----------
 export const pickLine = (friend, kinds) => ({ type: 'choice', instructions: 'Which line should the friend say to the child now?', criteria: Object.fromEntries(linesOf(friend, kinds).map(([id, t]) => [id, t.replace(/\{dad\}/g, 'dad')])) });
