@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-22 (v6, branch feature/island-rebuild, not yet on main: Star Island)
+
+The game is rebuilt from the ground up for ages 6 to 10. The cards and tap scenes are replaced by a 3D island you explore as your own pet. What the game is: `design.md`. How it is built: `architecture.md`.
+
+- New: five regions, running, jumping, swimming and gliding, 50 Star Lights, ten friends with quests, ten activities with medals, moves that unlock, a day and night, music for each region.
+- Rebuilt: pets and dressing room in 3D, hands-on pet care, a clubhouse to walk around in and decorate, garden, playground, shop, badges, helper jobs, jokes, photos.
+- Paint Studio rebuilt: bucket with patterns, 12 brushes, lines that bend, 16 shapes, stamps, words, pick up and move, four mirrors, two-finger zoom, more coloring pages, any color.
+- Kept: every pet, heart, item, badge, painting, photo and voice clip. Daddy's letters, Briar Briar, the hug and the album are in the mailbox, word for word.
+- The save moved to `cuddle-club-v3`. The old save is read once and left as it was.
+- `js/`, `css/`, `tools/` and `test.js` are gone. Tests are `tests/unit.mjs` and `tests/play.mjs`.
+
 ## 2026-12-01 (round 3, branch feature/polish-layout-fill, not yet merged to main: layout, fill bucket, park, tooling)
 
 17 commits since `df70586`.
