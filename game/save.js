@@ -46,10 +46,13 @@ export function fromV1(old) {
   s.pets = arr(old.cats).filter(Boolean).map(c => { const p = { ...c, species: 'cat', age: c.age === 'kitten' ? 'baby' : 'grown', love: 0 }; SLOTS.forEach(k => { if (!p[k] || !ITEMS[k].some(i => i.id === p[k])) p[k] = 'none'; if (p[k] !== 'none' && !s.owned.includes(p[k])) s.owned.push(p[k]); }); return p; });
   s.cur = old.cur; return s;
 }
+// a clubhouse that nobody has furnished yet starts with a few cozy things
+const START = [['rug', 4.5, 3.6], ['bed', 8, 4.7], ['books', 3.1, 0.6], ['lampfloor', 5.9, 0.6], ['picture', 4.5, 0], ['plant', 0.5, 5.6], ['beanbag', 1.3, 3.4]];
 function clean(raw) {
   const f = fresh(), s = { ...f, ...raw };
   ['settings', 'skill', 'daily', 'love', 'gear', 'room', 'home'].forEach(k => { s[k] = { ...f[k], ...obj(raw[k]) }; }); ['counts', 'pantry', 'quests', 'medals', 'seen'].forEach(k => { s[k] = obj(raw[k]); }); ['owned', 'stickers', 'art', 'stars', 'dug'].forEach(k => { s[k] = arr(raw[k]); });
   s.home.items = arr(s.home.items).filter(i => i && DECOR.some(d => d.id === i.id)); s.home.art = arr(s.home.art);
+  if (!s.home.set) { s.home.set = 1; if (!s.home.items.length) START.forEach(([id, x, z]) => { s.home.items.push({ id, on: DECOR.find(d => d.id === id).on, x, z, r: 0 }); if (!s.owned.includes(id)) s.owned.push(id); }); }
   s.art = s.art.filter(u => typeof u === 'string' && /^data:image\//.test(u));
   s.garden = Array.from({ length: 6 }, (_, i) => { const p = arr(raw.garden)[i]; return p && CROPS.some(c => c.id === p.crop) ? { crop: p.crop, planted: num(p.planted, Date.now()), water: cl(num(p.water), 0, 2) } : null; });
   s.hearts = Math.max(0, Math.floor(num(s.hearts))); s.pets = arr(raw.pets).filter(p => p && typeof p === 'object').map(fixPet); s.stars = [...new Set(s.stars)];

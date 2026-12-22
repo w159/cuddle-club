@@ -78,7 +78,7 @@ self.addEventListener('activate', event => {
   // pick up a new version by itself: when its cache is found, open windows are moved on to the new game.
   event.waitUntil(caches.keys().then(async keys => {
     const old = keys.filter(k => k.startsWith('cuddle-club-') && k !== CACHE), first = old.some(k => /^cuddle-club-v[1-5]$/.test(k)); await Promise.all(old.map(k => caches.delete(k))); await self.clients.claim();
-    if (first) for (const c of await self.clients.matchAll({ type: 'window' })) { try { await c.navigate(c.url); } catch (e) { /* the next opening shows it */ } }
+    if (first) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {}); // not awaited: the page can only load once this step is over
   }));
 });
 self.addEventListener('fetch', event => {

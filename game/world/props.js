@@ -39,7 +39,7 @@ export function dress(scene, T, { grass = 1 } = {}) {
   // ---- buildings ----
   const place = (name, x, z, yaw = 0, y = null, s = 1) => {
     const d = BUILD[name](), g = new THREE.Group(); const yy = y ?? T.height(x, z); g.position.set(x, yy, z); g.rotation.y = yaw; g.scale.setScalar(s);
-    d.geos.forEach(q => g.add(mesh(q, !['fountain', 'easel', 'pier', 'goal', 'mailbox'].includes(name) ? matBig : matStill))); if (d.glow) { const o = mesh(d.glow, matGlow, false); g.add(o); }
+    d.geos.forEach(q => g.add(mesh(q, !['fountain', 'easel', 'pier', 'goal'].includes(name) ? matBig : matStill))); if (d.glow) { const o = mesh(d.glow, matGlow, false); g.add(o); }
     scene.add(g); g.updateMatrixWorld(true); g.traverse(o => { o.matrixAutoUpdate = false; }); solids.model(d.col, x, yy, z, yaw, s); nodes[name] = g; g.userData.def = d; return g;
   };
   place('clubhouse', ...PLACES.clubhouse); place('lighthouse', ...PLACES.lighthouse, 0.35); place('shop', ...PLACES.shop, -PI * 0.62); place('mailbox', ...PLACES.mailbox, -0.25); place('board', ...PLACES.board, 0.35); place('fountain', ...PLACES.fountain); place('easel', ...PLACES.easel, -0.5); place('bakery', ...PLACES.bakery, 0.55);

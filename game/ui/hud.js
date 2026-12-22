@@ -28,7 +28,7 @@ export class Hud {
   setAct(s) { const k = s ? s.icon + '|' + (typeof s.label === 'function' ? s.label() : s.label) : ''; if (k === this.actK) return; this.actK = k; if (!s) { this.act.hidden = true; return; } this.act.innerHTML = icon(s.icon) + `<span>${k.split('|')[1]}</span>`; this.act.hidden = true; void this.act.offsetWidth; this.act.hidden = false; }
   setGoal(text, ang, dist) { const g = this.goal; if (!text) { if (!g.hidden) g.hidden = true; this.goalK = ''; return; } g.hidden = false; const near = dist < 6, k = text + near + (near ? '' : Math.round(dist / 5) * 5); if (k !== this.goalK) { this.goalK = k; $('.t', g).innerHTML = `${text} ${near ? '<b>Right here!</b>' : `<b>${Math.max(5, Math.round(dist / 5) * 5)} steps</b>`}`; $('.dir', g).classList.toggle('there', near); } $('.dir svg', g).style.transform = near ? 'rotate(180deg)' : `rotate(${ang}rad)`; }
   zone(name) { this.h.querySelectorAll('.zone').forEach(z => z.remove()); const z = el(`<div class="zone">${name}</div>`); this.h.appendChild(z); setTimeout(() => z.remove(), 3100); }
-  big(text) { const b = el(`<div class="big thru">${text}</div>`); root().appendChild(b); setTimeout(() => b.remove(), 950); }
+  big(text) { const b = el(`<div class="shout thru">${text}</div>`); root().appendChild(b); setTimeout(() => b.remove(), 950); }
   // hint box, bottom left; stays until cleared
   hint(html, ic) { this.clearHint(); this.hintEl = el(`<div class="hint">${ic ? icon(ic) : ''}<span>${html}</span></div>`); this.h.appendChild(this.hintEl); return this.hintEl; }
   clearHint() { if (this.hintEl) { this.hintEl.remove(); this.hintEl = null; } }

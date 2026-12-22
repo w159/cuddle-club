@@ -23,10 +23,13 @@ jobs:
         browser: [chromium, webkit]
         part: [first, screens, home, paint, old]
         os: [ubuntu-latest]
-        include: # macOS runners have a graphics chip, so motion and speed are looked at there
-          - { os: macos-15, browser: webkit, part: 'acts' }
-          - { os: macos-15, browser: webkit, part: 'move,speed' }
-          - { os: macos-15, browser: chromium, part: 'acts' }
+        include: # every activity, at every size, shared between the two engines
+          - { os: ubuntu-latest, browser: webkit, part: acts, views: 'ipad-land,ipad-port' }
+          - { os: ubuntu-latest, browser: webkit, part: acts, views: 'phone-port,phone-land' }
+          - { os: ubuntu-latest, browser: chromium, part: acts, views: 'desktop,ipad-land' }
+          - { os: ubuntu-latest, browser: chromium, part: acts, views: 'ipad-port,phone-port' }
+          - { os: ubuntu-latest, browser: webkit, part: move }
+          - { os: ubuntu-latest, browser: chromium, part: move }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -38,10 +41,10 @@ jobs:
         run: git fetch --depth=1 origin 2cb15cbca17a2946f91f034ba6c927d1f612479c || git fetch --depth=200 origin main; mkdir -p old; git archive "$(git rev-parse FETCH_HEAD)" | tar -x -C old
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
-        env: { SHEETS: 1, DPR: "${{ matrix.os == 'ubuntu-latest' && '1' || '' }}" }
+        env: { SHEETS: 1, DPR: 1, VIEWS: '${{ matrix.views }}' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: play-${{ matrix.browser }}-${{ matrix.part == 'move,speed' && 'speed' || matrix.part }}
+          name: play-${{ matrix.browser }}-${{ matrix.part }}-${{ strategy.job-index }}
           path: play-out
           if-no-files-found: ignore

@@ -42,7 +42,7 @@ function begin(g, d, opts) {
     prompt(html, say) { if (prompt) prompt.remove(); prompt = null; if (html) { prompt = el(`<div class="prompt">${html}</div>`); bar.appendChild(prompt); } if (say) speak(say); },
     add(node) { bar.appendChild(node); return node; }, finish(v, medal, extra) { if (!over) done(v, medal, extra); }, stop: () => close(), later: (s, f) => wait(s, f, act),
   };
-  g.act = null; g.hud.setAct(null); g.hud.setGoal(); g.stars.point(); g.leave = null; const act = d.make(X); act.pause = pause; const song = act.song; g.act = act; act.d = d; act.live = false; g.rig.free(); g.hud.h.classList.add('acting'); if (act.solo) g.hud.show(false); if (song) playSong(song, true);
+  g.act = null; g.hud.setAct(null); g.hud.setGoal(); g.stars.point(); g.leave = null; const act = d.make(X); act.pause = pause; act.win = X.finish; const song = act.song; g.act = act; act.d = d; act.live = false; g.rig.free(); g.hud.h.classList.add('acting'); if (act.solo) g.hud.show(false); if (song) playSong(song, true);
   const real = act.update.bind(act); act.update = (dt, inp, play) => { if (paused) return; if (!act.live) { inp.x = inp.y = 0; inp.held = false; } real(dt, inp, play && act.live); };
   function pause() { if (paused || over) return; paused = true; panel({ title: 'Paused', icon: d.icon, html: `<p class="mid" style="font-size:1.2em">Keep playing ${d.name}?</p>`, x: false, buttons: [{ label: 'Stop', cls: 'plain', act: () => { close(); } }, { label: 'Keep playing', icon: 'play' }], onClose: () => { paused = false; } }); }
   quit.onclick = () => { sfx.tap(); pause(); };
