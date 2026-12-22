@@ -11,16 +11,18 @@ def line_key(l):  # the same as lineKey in game/voice.js
 
 def read(run):
     """The clips and the notes on them from every finished job of a run."""
-    jobs = [j["id"] for j in json.loads(api(f"runs/{run}/jobs?per_page=100"))["jobs"] if j["name"].startswith("make") and j["status"] == "completed"]; clips, notes = {}, []
+    jobs = [j["id"] for j in json.loads(api(f"runs/{run}/jobs?per_page=100"))["jobs"] if j["name"].startswith("make") and j["status"] == "completed"]; best = {}
     with concurrent.futures.ThreadPoolExecutor(6) as ex:
         for log in ex.map(lambda i: api(f"jobs/{i}/logs"), jobs):
-            parts = collections.defaultdict(dict)
+            parts, note = collections.defaultdict(dict), {}
             for l in log.splitlines():
                 l = re.sub(r"^\S+Z ", "", l); m = re.match(r"OUT (\d+)\.mp3 (\d+) (\S+)$", l)
                 if m: parts[int(m[1])][int(m[2])] = m[3]
-                elif l.startswith("LINE {"): notes.append(json.loads(l[5:]))
-            for i, p in parts.items(): clips[i] = base64.b64decode("".join(p[k] for k in sorted(p)))
-    return clips, notes
+                elif l.startswith("LINE {"): n = json.loads(l[5:]); note.update({i: n for i in n["ids"]})
+            for i, p in parts.items():  # when several machines said the same line, the best take is kept
+                n = note.get(i)
+                if n and (i not in best or (n["bad"], -n["like"]) < (best[i][1]["bad"], -best[i][1]["like"])): best[i] = (base64.b64decode("".join(p[k] for k in sorted(p))), n)
+    return {i: c for i, (c, n) in best.items()}, [n for c, n in best.values()]
 
 def main(runs):
     lines = json.load(open(os.path.join(HERE, "lines.json"), encoding="utf-8")); have, notes = {}, {}; os.makedirs(OUT, exist_ok=True); index = os.path.join(OUT, "index.json")
