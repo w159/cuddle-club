@@ -1,14 +1,16 @@
 """Makes the game's voices with VoxCPM2 (Apache-2.0). Runs on the repository's build machines, never in the game.
+Every voice is invented from a written description. None is a copy of a real person or of a known character.
 
 audition: invents each character in cast.json from its description, a few takes each, and prints them for choosing.
+record: says every line of lines.json in its character's chosen voice (refs/) with its mood, and prints the clips for pack.py.
 Every take is written out again by a speech recognizer, so a take that says the wrong words is easy to see.
 """
-import base64, io, json, os, re, subprocess, sys, time
-import numpy as np, soundfile as sf, librosa, torch
+import base64, difflib, io, json, os, re, subprocess, sys, time
+import inflect, librosa, numpy as np, soundfile as sf, torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 load = lambda name: json.load(open(os.path.join(HERE, name), encoding="utf-8"))
-T0 = time.time()
+NUM = inflect.engine(); T0 = time.time()
 def log(*a): print(f"{time.time() - T0:.0f}s", *a, flush=True)
 
 def words(t):
@@ -40,7 +42,7 @@ def flac16(x, sr):
     b = io.BytesIO(); sf.write(b, librosa.resample(x, orig_sr=sr, target_sr=16000), 16000, format="FLAC"); return b.getvalue()
 
 def mp3(x, sr, rate="64k"):
-    b = io.BytesIO(); sf.write(b, x, sr, format="WAV"); return subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "-", "-ac", "1", "-ar", "24000", "-b:a", rate, "-f", "mp3", "-"], input=b.getvalue(), stdout=subprocess.PIPE, check=True).stdout
+    b = io.BytesIO(); sf.write(b, x, sr, format="WAV"); return subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "-", "-ac", "1", "-ar", "24000", "-b:a", rate, "-write_xing", "0", "-id3v2_version", "0", "-f", "mp3", "-"], input=b.getvalue(), stdout=subprocess.PIPE, check=True).stdout
 
 class Studio:
     def __init__(self):
@@ -49,8 +51,8 @@ class Studio:
         torch.set_num_threads(os.cpu_count())
         self.m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False, optimize=False, device="cpu"); self.sr = self.m.tts_model.sample_rate
         self.ear = WhisperModel("small.en", device="cpu", compute_type="int8"); log("ready", self.sr, os.cpu_count(), "cores")
-    def say(self, text, seed, ref=None, steps=10, cfg=2.0):
-        t = time.time(); torch.manual_seed(seed); x = self.m.generate(text=text, reference_wav_path=ref, cfg_value=cfg, inference_timesteps=steps, retry_badcase=False, max_len=400)
+    def say(self, text, seed, ref=None, steps=10, cfg=2.0, limit=0):
+        t = time.time(); torch.manual_seed(seed); x = self.m.generate(text=text, reference_wav_path=ref, cfg_value=cfg, inference_timesteps=steps, retry_badcase=False, max_len=int(16 + limit * .9) if limit else 400)  # 6.25 steps make one second of sound
         x = np.asarray(x, dtype=np.float32); return x, (time.time() - t) / max(0.1, len(x) / self.sr)
     def hear(self, x):
         y = librosa.resample(x, orig_sr=self.sr, target_sr=16000); return " ".join(s.text.strip() for s in self.ear.transcribe(y, language="en", beam_size=5)[0])
@@ -62,6 +64,66 @@ def audition(who, takes):
         hz, move = tune(x, st.sr); print("TAKE", json.dumps({"who": who, "seed": seed, "secs": round(len(x) / st.sr, 1), "slow": round(rtf, 1), "wrong": errors(words(heard), want), "of": len(want), "hz": hz, "move": move, "heard": heard}), flush=True)
         send("REF", f"{who}-{seed}.flac", flac16(x, st.sr)); send("MP3", f"{who}-{seed}.mp3", mp3(x, st.sr))
 
+# ---------- recording ----------
+def spoken(l):
+    """The words to say: numbers as words, no shouting capitals (the mood does that)."""
+    t = l.get("say") or l["text"]; t = re.sub(r"\d+", lambda m: NUM.number_to_words(int(m[0])).replace("-", " "), t)
+    return re.sub(r"\b[A-Z]{2,}\b", lambda m: m[0].capitalize(), t).replace('"', "").replace("...", "...")
+
+def trim(x, sr):
+    """Cuts the silence at both ends, with soft edges."""
+    _, (a, b) = librosa.effects.trim(x, top_db=36, frame_length=1024, hop_length=256); a, b = max(0, a - int(.02 * sr)), min(len(x), b + int(.12 * sr))
+    y = x[a:b].copy(); n, m = int(.008 * sr), int(.06 * sr); y[:n] *= np.linspace(0, 1, n); y[-m:] *= np.linspace(1, 0, m); return y
+
+def level(x, sr):
+    """The same loudness for every line, measured on the voiced parts only, with the peaks rounded off."""
+    f = librosa.feature.rms(y=x, frame_length=1024, hop_length=256)[0]; loud = f[f > f.max() * .15]; x = x * (.11 / max(1e-4, float(np.sqrt(np.mean(loud ** 2)))))
+    return np.where(np.abs(x) < .7, x, np.sign(x) * (.7 + .28 * np.tanh((np.abs(x) - .7) / .28))).astype(np.float32)
+
+def split(x, sr, n):
+    """Cuts a take of n separate words at its n - 1 longest silences; None when they do not stand apart."""
+    p = librosa.effects.split(x, top_db=34, frame_length=1024, hop_length=256)
+    if len(p) < n: return None
+    gaps = sorted(range(1, len(p)), key=lambda i: p[i][0] - p[i - 1][1], reverse=True)[:n - 1]
+    if gaps and min(p[i][0] - p[i - 1][1] for i in gaps) < .13 * sr: return None
+    at = [0] + [(p[i][0] + p[i - 1][1]) // 2 for i in sorted(gaps)] + [len(x)]; return [x[a:b] for a, b in zip(at, at[1:])]
+
+SAME = {"2": "two", "too": "two", "to": "two", "4": "four", "for": "four", "hi": "high", "ok": "okay", "colour": "color", "hee": "he", "hehe": "he", "arr": "ar", "your": "youre", "whoa": "woah", "grey": "gray"}
+def plain(t): return [SAME.get(w, w) for w in words(re.sub(r"\d+", lambda m: NUM.number_to_words(int(m[0])).replace("-", " "), t))]
+def off(heard, want):
+    """How far the heard words are from the script: 0 is exact, and the letters are compared too, so a name spelled another way is not a mistake."""
+    a, b = plain(heard), plain(want); e = errors(a, b); near = 1 - difflib.SequenceMatcher(None, "".join(a), "".join(b), autojunk=False).ratio(); return e, round(near, 3)
+
+def share(lines, n):
+    """Splits the work into n equal shares. Single words are said in rows of four, because a voice alone on one word is unsteady."""
+    rows, by = [], {}
+    for l in lines:
+        t = spoken(l)
+        if len(t.split()) == 1 and l["who"] == "narrator": by.setdefault((l["who"], l["mood"], l.get("key", "")[:6] if l.get("key", "").startswith("letter") else l.get("pack")), []).append(l)
+        else: rows.append([l])
+    for g in by.values(): rows += [g[i:i + 4] for i in range(0, len(g), 4)]
+    cost = lambda r: 25 + sum(len(spoken(l)) for l in r); out = [[0, []] for _ in range(n)]
+    for r in sorted(rows, key=cost, reverse=True): s = min(out, key=lambda o: o[0]); s[0] += cost(r); s[1].append(r)
+    return [s[1] for s in out]
+
+def record(part, job):
+    lines = load("lines.json"); lines = [l for l in lines if not job.get("only") or l["id"] in job["only"]]; mine = share(lines, len(job["who"]))[part]; log(sum(map(len, mine)), "lines in this share")
+    st = Studio(); tries = job.get("tries", 4)
+    for row in mine:
+        who, mood = row[0]["who"], row[0]["mood"]; texts = [spoken(l) for l in row]; text = " ... ".join(texts); best = None
+        for k in range(tries):
+            seed = job.get("seed", 1) + 1000 * k + row[0]["id"]; x, rtf = st.say(f"({mood}){text}", seed, os.path.join(HERE, "refs", who + ".flac"), limit=len(text) + 9 * (len(row) - 1)); x = trim(x, st.sr); secs = len(x) / st.sr
+            heard = st.hear(x); e, near = off(heard, text); n = len(re.sub(r"[^a-z]", "", text.lower())); pace = secs / max(1, n + 3)  # seconds a letter
+            bad = (0 if near < .1 else near * 10) + (0 if .035 < pace < .22 + .12 * (len(row) > 1) else 3); cuts = [x] if len(row) == 1 else split(x, st.sr, len(row))
+            if not cuts: bad += 5
+            if best is None or bad < best[0]: best = (bad, x, cuts, heard, e, near, k, rtf)
+            if bad == 0: break
+        bad, x, cuts, heard, e, near, k, rtf = best; hz, move = tune(x, st.sr)
+        print("LINE", json.dumps({"ids": [l["id"] for l in row], "who": who, "mood": mood, "text": text, "heard": heard, "wrong": e, "near": near, "bad": round(bad, 2), "takes": k + 1, "secs": round(len(x) / st.sr, 2), "hz": hz, "move": move, "slow": round(rtf, 1), "cut": bool(cuts)}), flush=True)
+        for l, c in zip(row, cuts or []): send("OUT", f"{l['id']}.mp3", mp3(level(trim(c, st.sr), st.sr), st.sr, "48k"))
+    log("done")
+
 if __name__ == "__main__":
     job = load("job.json")
     if job["mode"] == "audition": audition(sys.argv[1], job["takes"])
+    else: record(job["who"].index(json.loads(sys.argv[1]) if sys.argv[1].isdigit() else sys.argv[1]), job)

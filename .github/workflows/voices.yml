@@ -4,9 +4,6 @@ on:
   push:
     branches: ['feature/**']
     paths: ['tools/voice/**', '.github/workflows/voices.yml']
-concurrency:
-  group: voices-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   plan:
     runs-on: ubuntu-latest
