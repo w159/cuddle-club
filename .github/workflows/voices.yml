@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -q uv && uv pip install --system -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-      - run: uv pip install --system -q 'transformers<5' einops librosa soundfile huggingface-hub pydantic tqdm safetensors inflect regex wetext faster-whisper simplejson sortedcontainers addict && uv pip install --system -q --no-deps voxcpm==2.0.3
+      - run: uv pip install --system -q 'transformers<5' einops librosa soundfile huggingface-hub pydantic tqdm safetensors inflect regex wetext faster-whisper simplejson sortedcontainers addict && uv pip install --system -q --no-deps voxcpm==2.0.3 resemblyzer==0.1.4 webrtcvad-wheels
       - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - run: python tools/voice/make.py ${{ matrix.who }}
   before: # the voice the game had until now, for comparing: the one built into Apple devices

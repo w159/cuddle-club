@@ -94,6 +94,16 @@ def off(heard, want):
     """How far the heard words are from the script: 0 is exact, and the letters are compared too, so a name spelled another way is not a mistake."""
     a, b = plain(heard), plain(want); e = errors(a, b); near = 1 - difflib.SequenceMatcher(None, "".join(a), "".join(b), autojunk=False).ratio(); return e, round(near, 3)
 
+class Ear:
+    """Tells the characters apart: which reference voice is a clip closest to (Resemblyzer, Apache-2.0)."""
+    def __init__(self):
+        from resemblyzer import VoiceEncoder, preprocess_wav
+        self.pre, self.net = preprocess_wav, VoiceEncoder("cpu", verbose=False); d = os.path.join(HERE, "refs"); self.refs = {f[:-5]: self.net.embed_utterance(self.pre(os.path.join(d, f))) for f in sorted(os.listdir(d))}
+    def who(self, x, sr, me):
+        w = self.pre(x, source_sr=sr)
+        if len(w) < 4800: return None, 0, 0
+        v = self.net.embed_utterance(w); s = {k: float(np.dot(v, r)) for k, r in self.refs.items()}; best = max(s, key=s.get); return best, round(s[me], 2), round(s[me] - max(q for k, q in s.items() if k != me), 2)
+
 def share(lines, n):
     """Splits the work into n equal shares. Single words are said in rows of four, because a voice alone on one word is unsteady."""
     rows, by = [], {}
@@ -108,7 +118,7 @@ def share(lines, n):
 
 def record(part, job):
     lines = load("lines.json"); lines = [l for l in lines if not job.get("only") or l["id"] in job["only"]] + job.get("extra", []); mine = share(lines, len(job["who"]))[part]; log(sum(map(len, mine)), "lines in this share")
-    st = Studio(); tries = job.get("tries", 4)
+    st, ear = Studio(), Ear(); tries = job.get("tries", 4)
     for row in mine:
         who, mood = row[0]["who"], row[0]["mood"]; texts = [spoken(l) for l in row]; text = " ... ".join(texts); best = None
         for k in range(tries):
@@ -116,10 +126,13 @@ def record(part, job):
             heard = st.hear(x); e, near = off(heard, text); n = len(re.sub(r"[^a-z]", "", text.lower())); pace = secs / max(1, n + 3)  # seconds a letter
             bad = (0 if near < .1 else near * 10) + (0 if .035 < pace < .22 + .12 * (len(row) > 1) else 3); cuts = [x] if len(row) == 1 else split(x, st.sr, len(row))
             if not cuts: bad += 5
-            if best is None or bad < best[0]: best = (bad, x, cuts, heard, e, near, k, rtf)
+            near_who, like, lead = ear.who(x, st.sr, who)
+            if like < .7: bad += .5 * (n > 8)  # drifted away from this character
+            if near_who not in (None, who) and n > 25: bad += .5
+            if best is None or bad < best[0]: best = (bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead)
             if bad == 0: break
-        bad, x, cuts, heard, e, near, k, rtf = best; hz, move = tune(x, st.sr)
-        print("LINE", json.dumps({"ids": [l["id"] for l in row], "who": who, "mood": mood, "text": text, "heard": heard, "wrong": e, "near": near, "bad": round(bad, 2), "takes": k + 1, "secs": round(len(x) / st.sr, 2), "hz": hz, "move": move, "slow": round(rtf, 1), "cut": bool(cuts)}), flush=True)
+        bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead = best; hz, move = tune(x, st.sr)
+        print("LINE", json.dumps({"ids": [l["id"] for l in row], "who": who, "mood": mood, "text": text, "heard": heard, "wrong": e, "near": near, "bad": round(bad, 2), "takes": k + 1, "secs": round(len(x) / st.sr, 2), "hz": hz, "move": move, "slow": round(rtf, 1), "cut": bool(cuts), "sounds": near_who, "like": like, "lead": lead}), flush=True)
         for l, c in zip(row, cuts or []): send("OUT", f"{l['id']}.mp3", mp3(level(trim(c, st.sr), st.sr), st.sr, "48k"))
     log("done")
 
