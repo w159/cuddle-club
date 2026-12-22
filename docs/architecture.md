@@ -29,7 +29,7 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 | `world/collide.js` | Solid boxes and cylinders in a grid |
 | `world/world.js` | Joins these. `spot()` adds something you can use when near; `nearest()` finds it |
 | `play/body.js` | Walking, jumping, swimming, gliding against ground and solids |
-| `play/camera.js` | The follow camera and fixed shots |
+| `play/camera.js` | The follow camera and fixed shots. `settle()` brings it behind the pet, `steer()` says which way "up" on the stick is while it swings. An activity with `calm: true` keeps a gentler camera |
 | `play/input.js` | Touch, keys, mouse and gamepad turned into one set of values |
 | `play/act.js` | Runs an activity: how to play, countdown, medals, prizes. The activities are in `acts-move.js` and `acts-think.js` |
 

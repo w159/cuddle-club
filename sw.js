@@ -1,6 +1,6 @@
 // Offline support: keeps the whole game on the device and answers from there first.
 // BUMP THE VERSION ON EVERY RELEASE, or installed copies keep playing the old files. `npm test` checks the list below.
-const CACHE = 'cuddle-club-v7';
+const CACHE = 'cuddle-club-v8';
 // The recorded voices are bigger than the rest of the game together, so they have a cache of their own: they are fetched once the
 // child is playing, and stay when the game gets a new version. Change this name only when the recordings change.
 const VOICES = 'cuddle-club-voices-1';

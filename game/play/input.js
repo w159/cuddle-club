@@ -7,32 +7,37 @@ export class Input {
     el.addEventListener('contextmenu', e => e.preventDefault()); el.addEventListener('wheel', e => { e.preventDefault(); this.zoom += Math.sign(e.deltaY) * 0.6; }, o);
     window.addEventListener('keydown', e => this.key(e, true)); window.addEventListener('keyup', e => this.key(e, false)); window.addEventListener('blur', () => this.release());
   }
+  // where the stick is held: on the pad itself it stays put, anywhere else on the left it comes to the thumb
+  grip(e) { const r = this.ui ? this.ui.rest() : { x: e.clientX, y: e.clientY, r: 66 }, on = Math.hypot(e.clientX - r.x, e.clientY - r.y) < r.r * 1.25; return { id: e.pointerId, x: on ? r.x : e.clientX, y: on ? r.y : e.clientY, R: r.r * 0.86, on, t: performance.now(), sx: e.clientX, sy: e.clientY, far: 0 }; }
+  push(e) {
+    const s = this.stick, R = s.R; let dx = e.clientX - s.x, dy = e.clientY - s.y; const d = Math.hypot(dx, dy);
+    if (!s.on && d > R * 1.25) { s.x += dx * (1 - R * 1.25 / d); s.y += dy * (1 - R * 1.25 / d); dx = e.clientX - s.x; dy = e.clientY - s.y; } // away from its pad the stick follows a thumb that wanders
+    const m = Math.min(1, Math.hypot(dx, dy) / R), a = Math.atan2(dy, dx), k = m < 0.16 ? 0 : Math.min(1, (m - 0.16) / 0.64); this.x = Math.cos(a) * k; this.y = Math.sin(a) * k; if (this.ui) this.ui.stick(s, Math.cos(a) * m * R, Math.sin(a) * m * R);
+  }
   release() { this.keys.clear(); this.jumpHeld = false; this.stick = null; this.drag = null; this.x = this.y = 0; if (this.ui) this.ui.stick(null); }
   key(e, d) {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (!this.enabled) { if (d && this.on.menuKey) this.on.menuKey(k, e); if (!d) { this.keys.delete(k); if (k === ' ') this.jumpHeld = false; } return; }
     if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
-    if (d && !e.repeat) { if (k === ' ') { this.jumpHeld = true; this.fire('jump'); } else if (k === 'e' || k === 'Enter') { e.preventDefault(); this.fire('act'); } else if (k === 'm') this.fire('map'); else if (k === 'Escape') this.fire('menu'); else if (k === 'q') this.fire('emote'); else if (k === 'f') this.fire('find'); this.keyUsed = true; }
+    if (d && !e.repeat) { if (k === ' ') { this.jumpHeld = true; this.fire('jump'); } else if (k === 'e' || k === 'Enter') { e.preventDefault(); this.fire('act'); } else if (k === 'm') this.fire('map'); else if (k === 'Escape') this.fire('menu'); else if (k === 'q') this.fire('emote'); else if (k === 'f') this.fire('find'); this.touch = false; }
     if (d) this.keys.add(k); else { this.keys.delete(k); if (k === ' ') { this.jumpHeld = false; this.fire('jumpUp'); } }
   }
   fire(n, d) { if (this.on[n]) this.on[n](d); }
   down(e) {
-    e.preventDefault(); this.fire('wake'); if (!this.enabled) { this.fire('sceneDown', e); return; } if (e.pointerType !== 'mouse') this.touch = true;
+    e.preventDefault(); this.fire('wake'); if (!this.enabled) { this.fire('sceneDown', e); return; } this.touch = e.pointerType !== 'mouse';
     const left = e.clientX < window.innerWidth * 0.5;
-    if (e.pointerType !== 'mouse' && left && !this.stick) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), far: 0 }; if (this.ui) this.ui.stick(this.stick, 0, 0); }
+    if (e.pointerType !== 'mouse' && left && !this.stick) { this.stick = this.grip(e); this.push(e); }
     else if (!this.drag) this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), far: 0 };
   }
   move(e) {
     if (!this.enabled) { this.fire('sceneMove', e); return; }
     if (this.stick && e.pointerId === this.stick.id) {
-      e.preventDefault(); const s = this.stick, R = 58; let dx = e.clientX - s.x, dy = e.clientY - s.y; const d = Math.hypot(dx, dy); s.far = Math.max(s.far, d);
-      if (d > R * 1.25) { s.x += dx * (1 - R * 1.25 / d); s.y += dy * (1 - R * 1.25 / d); dx = e.clientX - s.x; dy = e.clientY - s.y; } // the stick follows a finger that wanders
-      const m = Math.min(1, Math.hypot(dx, dy) / R), a = Math.atan2(dy, dx), k = m < 0.14 ? 0 : (m - 0.14) / 0.86; this.x = Math.cos(a) * k; this.y = Math.sin(a) * k; if (this.ui) this.ui.stick(s, Math.cos(a) * m * R, Math.sin(a) * m * R);
+      e.preventDefault(); const s = this.stick; s.far = Math.max(s.far, Math.hypot(e.clientX - s.sx, e.clientY - s.sy)); this.push(e);
     } else if (this.drag && e.pointerId === this.drag.id) { const g = this.drag; this.camX += e.clientX - g.x; this.camY += e.clientY - g.y; g.x = e.clientX; g.y = e.clientY; g.far = Math.max(g.far, Math.hypot(e.clientX - g.sx, e.clientY - g.sy)); }
   }
   up(e) {
     if (!this.enabled) this.fire('sceneUp', e);
-    if (this.stick && e.pointerId === this.stick.id) { const s = this.stick; this.stick = null; this.x = this.y = 0; if (this.ui) this.ui.stick(null); if (s.far < 12 && performance.now() - s.t < 350) this.fire('tap', { x: e.clientX, y: e.clientY }); }
+    if (this.stick && e.pointerId === this.stick.id) { const s = this.stick; this.stick = null; this.x = this.y = 0; if (this.ui) this.ui.stick(null); if (!s.on && s.far < 12 && performance.now() - s.t < 350) this.fire('tap', { x: e.clientX, y: e.clientY }); }
     if (this.drag && e.pointerId === this.drag.id) { const g = this.drag; this.drag = null; if (g.far < 12 && performance.now() - g.t < 350) this.fire('tap', { x: e.clientX, y: e.clientY }); }
   }
   read() { // direction on screen: x right, y down

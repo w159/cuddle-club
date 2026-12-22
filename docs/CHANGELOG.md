@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 (v8: a stick you can see, and a camera that follows)
+
+- On a touch screen a joystick now waits in the bottom left corner. Push it to run. A thumb that lands elsewhere on the left still brings the stick to it. It is gone in menus, while someone talks, in the dance and in pet care, and for keyboard and mouse players.
+- The camera swings in behind the pet by itself, whichever way it runs and after it stops. Drag on the right to look around, and it comes back.
+- Holding the stick still runs straight on while the camera swings. A new push goes where the thumb points on the screen.
+- Games played in one small spot (Star Kick, Cookie Catch, Word Bubbles, Mushroom Music, Stepping Stones) keep the calmer camera they had.
+
 ## 2026-12-22 (v7: real voices)
 
 - Every friend, the pets, Daddy's letters and a storyteller now have a voice of their own, with a feeling chosen for each line. The device's robot voice is gone.

@@ -12,7 +12,7 @@ import { FRIENDS } from './friends.js';
 import { el, icon } from '../ui/kit.js';
 
 const PI = Math.PI, npc = id => FRIENDS.find(f => f.id === id).pet;
-const drive = (g, dt, inp) => g.player.update(dt, inp, g.rig.yaw, true); // ordinary running about
+const drive = (g, dt, inp) => g.player.update(dt, inp, g.rig.steer(dt, inp), true); // ordinary running about
 const clock = t => Math.max(0, Math.ceil(t));
 
 // ---------- Star Kick ----------
@@ -21,7 +21,7 @@ export function StarKick(X) {
   const spot = () => { const far = 7.5 + Math.random() * 3.5, a = (Math.random() - 0.5) * 1.1; B.reset(gx + Math.cos(a) * far, gz + Math.sin(a) * far); g.fx.sparkle(B.p.x, B.p.y, B.p.z, 8); };
   p.body.teleport(gx + 12.5, gz); p.body.yaw = -PI / 2; p.actor.yaw = -PI / 2; g.rig.snap(p.body); spot();
   const goal = () => { n++; cool = 1.1; const big = n % 5 === 0; sfx.yay(); g.fx.confetti(gx, gy + 1.8, B.p.z, 34); g.hud.big(big ? 'Super goal!' : pick(['Goal!', 'Yes!', 'Boom!'])); track('goal'); keeper.anim.play('dizzy', 1); p.actor.anim.play('cheer', 0.8); if (big) t += 8; X.pill('n', 'ball', n); };
-  return { song: 'race', goal: `${X.hard ? 9 : 6} goals`, back: [gx + 12.5, gz + 1.5], begin() { sfx.whistle(); X.pill('time', 'clock', secs); X.pill('n', 'ball', 0); },
+  return { song: 'race', calm: true, goal: `${X.hard ? 9 : 6} goals`, back: [gx + 12.5, gz + 1.5], begin() { sfx.whistle(); X.pill('time', 'clock', secs); X.pill('n', 'ball', 0); },
     update(dt, inp, on) {
       drive(g, dt, inp); if (on) { t -= dt; X.pill('time', 'clock', clock(t)); }
       const lv = Math.min(1, n / 10), sp = (X.hard ? 2.4 : 1.5) + lv * 2.4, want = on && B.v.x < -3 ? clamp(B.p.z - gz, -1.75, 1.75) : Math.sin(A.time * (0.8 + lv)) * 1.45; kz += clamp(want - kz, -1, 1) * sp * dt; keeper.g.position.z = gz + kz; keeper.yaw = PI / 2; keeper.speed = 0.5; keeper.anim.set(B.v.x < -4 ? 'jump' : 'walk'); keeper.update(dt);

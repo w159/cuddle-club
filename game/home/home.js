@@ -53,6 +53,7 @@ export class Home {
   update(dt) {
     const g = this.g, b = this.body, m = this.mode, inp = g.input.read(); this.tw = (this.tw || []).filter(f => !f(dt)); this.fx.update(dt); this.items.forEach(e => e.o.userData.tick && e.o.userData.tick(A.time)); this.hemi.intensity = damp(this.hemi.intensity, this.dimmed ? 0.7 : 1.95, 4, dt); this.sun.intensity = damp(this.sun.intensity, this.dimmed ? 0.5 : 2.2, 4, dt);
     if (this.start !== undefined && !panelOpen()) { const s = this.start; this.start = undefined; if (s) this.care(s === true ? null : s); }
+    g.hud.pad(g.input.touch && g.input.enabled);
     if (m) { m.update(dt); if (m.hides) this.pals.forEach(a => { a.g.visible = false; }); return; } this.pals.forEach(a => { a.g.visible = true; });
     const on = !panelOpen(); if (this.seatOn) { const s = this.seatOn; if ((inp.x || inp.y) && on) { this.seatOn = null; b.teleport(s.x + Math.sin(s.yaw) * 1.1, s.z + Math.cos(s.yaw) * 1.1, 0); } else { b.p.set(s.x, s.y - 0.1, s.z); b.yaw = s.yaw; b.v.set(0, 0, 0); } } if (!this.seatOn) { b.update(dt, on ? inp.x : 0, on ? inp.y : 0, this.held || g.input.jumpHeld); b.p.z = Math.min(b.p.z, 4.7); }
     const sp = b.speed || 0, a = this.me; a.anim.set(this.seatOn ? 'sit' : !b.ground && b.air > 0.06 ? (b.v.y > 0 ? 'jump' : 'fall') : sp > 0.4 ? 'walk' : 'idle'); a.speed = clamp(sp / 6); a.vy = b.ground ? 0 : b.v.y; a.g.position.copy(b.p); a.yaw = b.yaw; a.update(dt, b.turn); if (b.ground && sp > 1) { this.st = (this.st || 0) - dt; if (this.st < 0) { this.st = 0.3; sfx.step('wood'); } }
