@@ -6,17 +6,18 @@ on:
     paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml', '.github/workflows/mail.yml', 'server/public/**', 'tests/play-mail.mjs', 'tests/live.mjs']
   workflow_dispatch:
 concurrency:
-  group: speed-${{ github.ref }}
+  group: speed-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   speed:
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - { browser: webkit, part: 'speed,move' }
           - { browser: chromium, part: 'speed' }
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +25,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm i --no-save playwright@1.63.0 && npx playwright install ${{ matrix.browser }}
       - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
-        env: { SHEETS: 1 }
+        env: { STRICT: 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
