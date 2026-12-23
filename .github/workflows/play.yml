@@ -68,6 +68,10 @@ jobs:
           - { os: ubuntu-latest, browser: webkit, part: kids, views: 'ipad-port,phone-land' }
           - { os: ubuntu-latest, browser: chromium, part: cuts }
           - { os: ubuntu-latest, browser: webkit, part: cuts }
+          - { os: ubuntu-latest, browser: chromium, part: upgrade }
+          - { os: ubuntu-latest, browser: webkit, part: upgrade }
+          - { os: ubuntu-latest, browser: chromium, part: letters, views: 'ipad-land,phone-land' } # letters.yml has the other half
+          - { os: ubuntu-latest, browser: webkit, part: letters, views: 'ipad-port,phone-port' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -77,6 +81,9 @@ jobs:
       - name: Fetch the first game for the upgrade test
         if: contains(matrix.part, 'old')
         run: git fetch --depth=1 origin 2cb15cbca17a2946f91f034ba6c927d1f612479c || git fetch --depth=200 origin main; mkdir -p old; git archive "$(git rev-parse FETCH_HEAD)" | tar -x -C old
+      - name: Fetch v15, the last game with one save for all children
+        if: matrix.part == 'upgrade'
+        run: git fetch --depth=1 origin b0727d6b097975b0c8e5de4f29e4b732ddd5d3d5; mkdir -p old; git archive b0727d6b097975b0c8e5de4f29e4b732ddd5d3d5 | tar -x -C old
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - id: play
         run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out

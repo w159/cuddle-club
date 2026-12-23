@@ -18,7 +18,7 @@
 - Things made for one child stay with that child, however the name is typed: `isFor('briar')`, `isFor('jude')` in `game/save.js`.
 - Names that were already listed under More children shared one game until now. All of it stays Briar's; the others start their own, at the puzzle level they had.
 - Shared by all children: sound and other settings, the photo album, Daddy's recordings except the name call and the special message, the family code.
-- Save a copy holds every child's game. Copies made before still work.
+- Save a copy holds every child's game. Copies made before still work. `tests/play-upgrade.mjs` opens a v15 game and a v15 copy with this one in a real browser and compares every value.
 - A picture is only hung up while enough room stays free for everyone's stars to be saved.
 - A few slow seconds no longer leave the plainest picture for the rest of the visit.
 - The voice files are 2.7 MB smaller: old sound that nothing plays is gone. A device fetches them once more.
