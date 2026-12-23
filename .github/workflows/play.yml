@@ -35,6 +35,19 @@ jobs:
         os: [ubuntu-latest]
         include: # every activity, at every size, shared between the two engines
           - { os: ubuntu-latest, browser: chromium, part: trip } # proves that a problem fails a job
+          - { os: ubuntu-latest, browser: chromium, part: check }
+          - { os: ubuntu-latest, browser: webkit, part: check }
+          - { os: ubuntu-latest, browser: chromium, part: tales, views: 'ipad-land,phone-port' }
+          - { os: ubuntu-latest, browser: webkit, part: tales, views: 'ipad-land,phone-land' }
+          - { os: ubuntu-latest, browser: webkit, part: tales, views: 'ipad-port,phone-port' }
+          - { os: ubuntu-latest, browser: chromium, part: kids, views: 'ipad-land,phone-port' }
+          - { os: ubuntu-latest, browser: chromium, part: kids, views: 'ipad-port,phone-land' }
+          - { os: ubuntu-latest, browser: webkit, part: kids, views: 'ipad-land,phone-port' }
+          - { os: ubuntu-latest, browser: webkit, part: kids, views: 'ipad-port,phone-land' }
+          - { os: ubuntu-latest, browser: chromium, part: upgrade }
+          - { os: ubuntu-latest, browser: webkit, part: upgrade }
+          - { os: ubuntu-latest, browser: chromium, part: letters, views: 'ipad-land,phone-land' } # letters.yml has the other half
+          - { os: ubuntu-latest, browser: webkit, part: letters, views: 'ipad-port,phone-port' }
           - { os: ubuntu-latest, browser: chromium, part: backup, views: 'ipad-land' }
           - { os: ubuntu-latest, browser: chromium, part: backup, views: 'phone-port,phone-land' }
           - { os: ubuntu-latest, browser: webkit, part: backup, views: 'ipad-land' }
@@ -57,26 +70,13 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: stick, views: 'ipad-small,phone-port,phone-land' }
           - { os: ubuntu-latest, browser: webkit, part: stick, views: 'ipad-land,ipad-port' }
           - { os: ubuntu-latest, browser: webkit, part: stick, views: 'ipad-small,phone-port,phone-land' }
-          - { os: ubuntu-latest, browser: chromium, part: tales, views: 'ipad-land,phone-port' }
-          - { os: ubuntu-latest, browser: webkit, part: tales, views: 'ipad-land,phone-land' }
-          - { os: ubuntu-latest, browser: webkit, part: tales, views: 'ipad-port,phone-port' }
-          - { os: ubuntu-latest, browser: chromium, part: check }
-          - { os: ubuntu-latest, browser: webkit, part: check }
           - { os: ubuntu-latest, browser: chromium, part: sound }
           - { os: ubuntu-latest, browser: chromium, part: voices }
           - { os: ubuntu-latest, browser: webkit, part: voices }
           - { os: ubuntu-latest, browser: chromium, part: film }
           - { os: ubuntu-latest, browser: chromium, part: move }
-          - { os: ubuntu-latest, browser: chromium, part: kids, views: 'ipad-land,phone-port' }
-          - { os: ubuntu-latest, browser: chromium, part: kids, views: 'ipad-port,phone-land' }
-          - { os: ubuntu-latest, browser: webkit, part: kids, views: 'ipad-land,phone-port' }
-          - { os: ubuntu-latest, browser: webkit, part: kids, views: 'ipad-port,phone-land' }
           - { os: ubuntu-latest, browser: chromium, part: cuts }
           - { os: ubuntu-latest, browser: webkit, part: cuts }
-          - { os: ubuntu-latest, browser: chromium, part: upgrade }
-          - { os: ubuntu-latest, browser: webkit, part: upgrade }
-          - { os: ubuntu-latest, browser: chromium, part: letters, views: 'ipad-land,phone-land' } # letters.yml has the other half
-          - { os: ubuntu-latest, browser: webkit, part: letters, views: 'ipad-port,phone-port' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
