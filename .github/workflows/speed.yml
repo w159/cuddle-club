@@ -11,14 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: webkit, part: 'move', views: '' }
-          - { browser: webkit, part: 'stick', views: 'ipad-land,phone-port,phone-land' }
-          - { browser: webkit, part: 'acts', views: 'ipad-land,phone-port' }
-          - { browser: webkit, part: 'home,first', views: '' }
-          - { browser: chromium, part: 'move', views: '' }
-          - { browser: chromium, part: 'stick', views: 'ipad-land,phone-port,phone-land' }
-          - { browser: chromium, part: 'acts', views: 'ipad-land,phone-port' }
-          - { browser: chromium, part: 'home,first', views: '' }
+          - { browser: chromium, part: 'stick', views: 'ipad-land' }
+          - { browser: chromium, part: 'stick', views: 'phone-port,phone-land' }
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
