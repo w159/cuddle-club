@@ -80,7 +80,8 @@ for (const k of ['hero', 'place', 'thing']) Object.values(TALES[k]).forEach(t =>
 
 // What is said out loud in the voice Daddy chose on Dec 23, 2026: a group of letters ('winter'), one letter ('winter.4') or 'fun', the small games.
 // Anything else is text, and the game shows no "Read it to me" for a line with no recording. Letters are added here a batch at a time, once they are recorded.
-export const ALOUD = ['christmaseve', 'christmas', 'newyear', 'newyearseve'], aloud = (g, i) => ALOUD.includes(g) || ALOUD.includes(`${g}.${i}`);
+export const ALOUD = ['christmaseve', 'christmas', 'newyear', 'newyearseve',
+  'winter.4', 'winter.10', 'winter.8', 'winter.3', 'winter.7', 'winter.6', 'winter.9', 'winter.0', 'winter.11', 'winter.2', 'winter.1', 'winter.5', 'love.18', 'storm.13', 'cold.1', 'cold.9', 'night.2', 'love.8', 'storm.4', 'cold.8', 'cold.2', 'cold.7', 'storm.9', 'milestone.0', 'animals.2', 'grow.7', 'cold.5', 'trying.9', 'weekend.0', 'weekend.2', 'cold.3', 'home.3', 'cold.6', 'you.0', 'friends.5', 'kind.3', 'oops.6', 'curious.5', 'school.4', 'friday.1', 'curious.0', 'friday.2', 'smalldays.3', 'home.0', 'sunny.5', 'rain.5', 'night.13', 'body.0', 'friends.4', 'oops.2', 'storm.1'], aloud = (g, i) => ALOUD.includes(g) || ALOUD.includes(`${g}.${i}`);
 
 // ---------- the small games in the mailbox and the paper planes, in a file of their own ----------
 const F = await import('../../game/data/today.js'), fun = (t, mood) => { if (ALOUD.includes('fun')) n(t, mood, { pack: 'fun' }); }, GROUP = { any: 'bright', calm: 'soft', wet: 'bright', hot: 'bright', cold: 'bright', two: 'excited' };
