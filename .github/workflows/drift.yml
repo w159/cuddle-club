@@ -3,7 +3,7 @@ name: drift
 on:
   push:
     branches: ['feature/**']
-    paths: ['game/drift/**', 'game/play/**', 'game/main.js', 'game/game.js', 'tests/play-drift.mjs', 'tests/drift*.mjs', '.github/workflows/drift.yml']
+    paths: ['game/drift/**', 'game/play/**', 'game/ui/**', 'game/*.js', 'sw.js', 'tests/play.mjs', 'tests/play-drift.mjs', 'tests/drift*.mjs', '.github/workflows/drift.yml']
   workflow_dispatch:
 concurrency:
   group: drift-${{ github.ref }}
