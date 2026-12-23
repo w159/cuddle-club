@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-23 (v10: letters and voice notes from Daddy's phone)
+## 2026-12-23 (v11: letters and voice notes from Daddy's phone)
 
 - Daddy has a page of his own for his phone. He writes a letter, records his voice, or both, listens to it, and sends it to one child or to all. He sees when it reached the mailbox and when it was opened, and can take it back.
 - In the game a card says that a letter has come. It waits in the mailbox in a pink envelope, opens before the letter of the day, plays his voice, and stays there to open again, with or without internet.
@@ -8,6 +8,12 @@
 - Letters and recordings are locked before they are stored, in a private database that only the family's server can reach.
 - Parent corner: a switch for these letters, a button to look for them now, and what is sent. The privacy text says it too.
 - The save, paintings, photos, voice clips and the letters of the day are unchanged.
+
+## v10, branch feature/christmas-letters: letters for the holidays
+
+- On Christmas Eve, Christmas Day, New Year's Eve and New Year's Day the letter of the day is about that day. Daddy read and kept every one of them. Briar and Jude each get a different one, with their own name.
+- His first thirty letters are unchanged and go on on every other day. The letters a child had stay in the letter box, and older ones come out a few at a time.
+- How a new letter gets into the game: `tools/letters/README.md`.
 
 ## 2026-12-22 (v9: friends who talk back, and four new games)
 

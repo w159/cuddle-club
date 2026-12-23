@@ -55,4 +55,4 @@ Daddy writes and records at https://cuddle-club-friends.vercel.app/send/, with a
 | `docs/architecture.md` | How the code fits together |
 | `docs/licenses.md` | Where every asset comes from |
 
-The letters of the day are in `game/data/words.js`. Add a line, raise the number in `sw.js`, and it arrives in the mailbox. A new letter has no recording until one is made (`docs/architecture.md`, Voices); until then it has no Read it to me button.
+Daddy's first thirty letters are in `game/data/words.js` and do not change. More of them go through `tools/letters/README.md`, which starts with him reading them. A new letter has no recording until one is made (`docs/architecture.md`, Voices); until then it has no Read it to me button.
