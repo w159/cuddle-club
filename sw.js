@@ -120,6 +120,7 @@ self.addEventListener('message', event => {
 });
 self.addEventListener('fetch', event => {
   const { request } = event; if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  if (request.url.endsWith('.bin')) { event.respondWith(caches.open(VOICES).then(cache => cache.match(request)).then(hit => hit || fetch(request))); return; }
+  // a voice that is heard before the rest are fetched is kept on its way through, so it is there without a network from the first minute
+  if (request.url.endsWith('.bin')) { event.respondWith(caches.open(VOICES).then(cache => cache.match(request).then(hit => hit || fetch(request.url, { cache: 'no-cache' }).then(r => { if (r.status === 200) event.waitUntil(cache.put(request, r.clone()).catch(() => {})); return r; })))); return; }
   event.respondWith(caches.open(CACHE).then(cache => cache.match(request, { ignoreSearch: true }).then(hit => hit || (request.mode === 'navigate' ? cache.match('index.html') : null))).then(hit => hit || fetch(request)));
 });

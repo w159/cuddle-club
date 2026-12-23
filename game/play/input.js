@@ -6,6 +6,7 @@ export class Input {
     const o = { passive: false };
     el.addEventListener('pointerdown', e => this.down(e), o); window.addEventListener('pointermove', e => this.move(e), o); window.addEventListener('pointerup', e => this.up(e)); window.addEventListener('pointercancel', e => this.up(e));
     ['touchend', 'touchcancel'].forEach(n => window.addEventListener(n, e => { if (!e.touches.length) this.lift(); })); // with no finger left on the glass nothing is held, even if the browser never said that one was lifted
+    el.addEventListener('touchstart', e => e.preventDefault(), o); // see steady() below
     el.addEventListener('contextmenu', e => e.preventDefault()); el.addEventListener('wheel', e => this.wheel(e), o);
     window.addEventListener('keydown', e => this.key(e, true)); window.addEventListener('keyup', e => this.key(e, false)); window.addEventListener('blur', () => this.release());
   }
@@ -61,4 +62,15 @@ export class Input {
   }
 }
 const WAY = { a: [-1, 0], ArrowLeft: [-1, 0], d: [1, 0], ArrowRight: [1, 0], w: [0, -1], ArrowUp: [0, -1], s: [0, 1], ArrowDown: [0, 1] };
+// Safari makes the page bigger when it is tapped twice quickly or pinched, and then the stick is off the screen. It does so even where touch-action says no (WebKit bug 218015), so
+// the second of two quick taps is taken from it. A button under that tap still gets its click, which would be lost with it.
+export function steady(doc) {
+  let was = null, from = null; const at = e => { const t = e.changedTouches[0]; return { x: t.clientX, y: t.clientY, t: e.timeStamp }; }, near = (a, b, ms) => a && b.t - a.t < ms && Math.hypot(a.x - b.x, a.y - b.y) < 40;
+  doc.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+  doc.addEventListener('touchstart', e => { from = at(e); }, { passive: true, capture: true });
+  doc.addEventListener('touchend', e => {
+    const now = at(e), twice = near(was, now, 500); was = now; if (!twice || !e.cancelable || e.defaultPrevented || !near(from, now, 500) || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: doc.defaultView, detail: 1, clientX: now.x, clientY: now.y }));
+  }, { passive: false });
+}
 export const matchMediaCoarse = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);

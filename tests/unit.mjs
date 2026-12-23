@@ -335,3 +335,9 @@ test('a timer that ends a game takes the other timers of that game with it', asy
   wait(1, () => ran.push('a'), me); wait(1, () => ran.push('b'), me); wait(1, () => ran.push('other')); wait(1, () => { ran.push('end'); dropWaits(me); }, me);
   tickWaits(1); assert.deepEqual(ran, ['end', 'other']); tickWaits(5); assert.equal(ran.length, 2);
 });
+test('two quick taps never reach Safari as one double tap, which makes the page bigger, and the button under them is still pressed twice', async () => {
+  const { steady } = await import('../game/play/input.js'), on = {}, had = globalThis.MouseEvent; globalThis.MouseEvent = class { constructor(type, o) { Object.assign(this, { type }, o); } }; steady({ addEventListener: (n, f, o) => { on[n] = f; if (n !== 'touchstart') assert.strictEqual(o.passive, false); } });
+  const tap = (t, x, tag = 'BUTTON', hold = 60, moved = 0) => { let stopped = false, clicks = 0; const target = { tagName: tag, dispatchEvent: e => { if (e.type === 'click') clicks++; } }, e = (timeStamp, clientX) => ({ timeStamp, target, cancelable: true, defaultPrevented: false, changedTouches: [{ clientX, clientY: 50 }], preventDefault() { stopped = true; } }); on.touchstart(e(t, x)); on.touchend(e(t + hold, x + moved)); return [stopped, clicks].join(); };
+  assert.strictEqual(tap(1000, 50), 'false,0'); assert.strictEqual(tap(1200, 52), 'true,1', 'the second quick tap'); assert.strictEqual(tap(1400, 52), 'true,1', 'the third'); assert.strictEqual(tap(2600, 52), 'false,0', 'a slow one'); assert.strictEqual(tap(2800, 300), 'false,0', 'somewhere else'); assert.strictEqual(tap(3000, 300, 'INPUT'), 'false,0', 'a box to type in'); assert.strictEqual(tap(3200, 240, 'BUTTON', 60, 60), 'false,0', 'a swipe that ends there');
+  let no = false; on.gesturestart({ preventDefault() { no = true; } }); assert(no, 'two fingers do not make it bigger either'); globalThis.MouseEvent = had;
+});

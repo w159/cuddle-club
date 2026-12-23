@@ -10,11 +10,13 @@ import { warm } from './gfx/thumbs.js';
 import { $, el, root, btn, icon, curtain } from './ui/kit.js';
 import { wake, suspend, resume, sfx, playSong, speak, refreshMusic, quiet } from './audio.js';
 import { loadIndex, loadPack } from './voice.js';
+import { steady } from './play/input.js';
 import { screens } from './ui/screens.js';
 import { talk } from './ui/hud.js';
 import { PLACES, SIZE } from './world/layout.js';
 
 A.lib = { Actor, FX };
+steady(document);
 const boot = $('#boot'), bar = $('#boot .bar i'), step = (v) => new Promise(r => { bar.style.width = v + '%'; setTimeout(r, 30); });
 window.addEventListener('error', e => { if (!A.ready && boot) { const m = $('#boot .msg'); if (m) m.textContent = 'Something went wrong starting the game. Close it and open it again.'; } });
 
