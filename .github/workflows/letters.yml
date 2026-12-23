@@ -1,9 +1,9 @@
-# The letter of the day, apart from the long play run, so a change to it is known in minutes
+# The letter of the day, the small games, Jude's paper planes and the weather, apart from the long play run, so a change to them is known in minutes
 name: letters
 on:
   push:
     branches: ['feature/**']
-    paths: ['game/data/mailbag.js', 'game/data/letters.js', 'game/ui/daily.js', 'tests/play-letters.mjs', 'tests/letters.mjs', '.github/workflows/letters.yml']
+    paths: ['game/data/mailbag.js', 'game/data/letters.js', 'game/data/today.js', 'game/data/planes.js', 'game/data/weather.js', 'game/ui/daily.js', 'game/ui/letters.js', 'game/ui/fun.js', 'game/ui/planes.js', 'game/ui/skybox.js', 'game/ui/mailbox.css', 'tests/play-letters.mjs', 'tests/letters.mjs', '.github/workflows/letters.yml']
   workflow_dispatch:
 concurrency:
   group: letters-${{ github.ref }}
@@ -16,9 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: webkit, part: letters, views: 'ipad-land,phone-port' }
-          - { browser: webkit, part: voices, views: '' }
-          - { browser: chromium, part: 'letters,screens', views: 'ipad-land' }
+          - { browser: webkit, views: 'ipad-land,phone-land' }
+          - { browser: chromium, views: 'ipad-port,phone-port' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,5 +26,5 @@ jobs:
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
         if: ${{ !cancelled() }} # play it even when a unit test fails, so one run shows everything
       - if: ${{ !cancelled() }}
-        run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
+        run: node tests/play.mjs ${{ matrix.browser }} letters play-out
         env: { SHEETS: 1, DPR: 1, STRICT: 1, VIEWS: '${{ matrix.views }}' } # goes red when it finds a problem

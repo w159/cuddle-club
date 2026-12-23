@@ -19,6 +19,30 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 
 `watch()` in `main.js` measures the frame rate every 2 seconds and moves between five quality tiers (pixel density, shadow size, grass distance). A parent can fix the tier.
 
+## Movement and camera, the rules
+
+1. A push means the same thing at every moment. Nothing may keep an older meaning of a held stick or key.
+2. The view trails behind on a long lead (`LEAD` in `camera.js`), as in Roblox's "Follow" camera: running away from it or at it turns nothing, running to one side brings it round slowly, standing still never does.
+3. Nothing in the picture is chased with `damp()` toward a moving pet, because the gap then changes with every uneven frame. The camera is worked out from the pet's own place plus small smoothed offsets, exact for any time between two pictures.
+4. A place, a speed or a facing that other code sets (`teleport`, `body.v.set`, `body.yaw =`) is noticed by `tick()`, which starts its springs afresh from there.
+
+5. The time between two pictures goes through `Beat` in `app.js`. The browser tells it with a wobble of a few milliseconds, the screen has none. Each picture counts as whole beats of the screen.
+6. Round things (trees, stumps, friends) are run round, not run into: see `by` in `body.js`.
+
+The numbers follow games children know. In body heights, since the sizes differ:
+
+| | Here | Unity Starter Assets, sprint | ecctrl 2, run | Roblox |
+|---|---|---|---|---|
+| Speed, heights a second | 3.7 | 3.0 | 3.6 | about 3 |
+| To 90% speed | 0.16 s | 0.23 s | | |
+| Turning the figure | a quarter of a second | `RotationSmoothTime` 0.12 | | |
+| Goes where pushed | at once, whichever way it faces | the same | the same | the same |
+| View | comes round at 28 degrees a second at most | player only | player only | "automatically rotates if the player walks left or right" |
+
+Sources: Unity's `ThirdPersonController` (`SprintSpeed` 5.335, `SpeedChangeRate` 10, a figure 1.8 high), ecctrl's API reference (`maxRunVel` 5, a capsule 1.2 high on a 0.2 gap), Roblox's reference for `StarterPlayer` and `DevTouchCameraMovementMode` (`CharacterWalkSpeed` 16 studs). Only the numbers were taken, no code.
+
+`tests/unit.mjs` holds these to numbers, at 30, 60, 120 and uneven frames. `node tests/play.mjs webkit smooth` runs the same way through an older copy of the game (`OLD_GAME`, or the folder `old`) and this one, and prints every picture: its time, its cost, where the pet and the view were.
+
 ## The island
 
 | Module | Job |
@@ -32,8 +56,8 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 | `world/strings.js` | Strings of small lights, one mesh for all beads |
 | `world/season.js` | Snow (`U.snow`) and the Christmas tree by date. `?day=12-25` shows another day |
 | `world/water.js`, `world/life.js` | The fountain; birds, butterflies, gulls, crabs, fireflies |
-| `play/body.js` | Walking, jumping, swimming, gliding against ground and solids |
-| `play/camera.js` | The follow camera and fixed shots. `settle()` brings it behind the pet, `steer()` says which way "up" on the stick is while it swings. An activity with `calm: true` keeps a gentler camera |
+| `play/body.js` | Walking, jumping, swimming, gliding against ground and solids. `tick()` always runs in steps of about 1/120 s. On the ground the pet runs the way it faces, and turning and speed are springs that do not overshoot (`spring()` in `gfx/core.js`) |
+| `play/camera.js` | The follow camera and fixed shots. `steer()` hands out the camera's way, which is always "up" for the stick and the keys. `follow()` lets it trail behind on its lead. An activity with `calm: true` holds the view still |
 | `play/input.js` | Touch, keys, mouse and gamepad turned into one set of values |
 | `play/act.js` | Runs an activity: how to play, countdown, medals, prizes. The activities are in `acts-move.js`, `acts-think.js` and `acts-more.js` |
 
@@ -53,12 +77,69 @@ All models are built by `Builder` in `gfx/core.js` from simple shapes with color
 
 ## The save
 
-`localStorage['cuddle-club-v3']`, written by `game/save.js`.
+`game/save.js` writes one whole game for each child, all of the same shape:
+
+| Key in `localStorage` | What it is |
+|---|---|
+| `cuddle-club-v3` | The first child's game, where it always was. The version before this one can still open it |
+| `cuddle-club-kid-<id>` | Each other child's game |
+| `cuddle-club-family` | Who there is and who is playing: `{ v: 1, now, list: [{ id, name, mark, start }] }`. First written when there is a second child |
+
+`S` is the game of the child who is playing and is only ever written to the key it came from. Changing the child writes the other game first and `now` last, so a cut in between leaves everyone where they were. In the middle of play the page then starts again; at the title `load()` is enough, because nothing has been built from `S` yet.
+
+- **Whose is it?** What is put in `S` is per child by itself. Something kept outside the save uses `mine('name')` as its key. `S.settings` is the same for everyone apart from `OWN_SET` (name, age group). What belongs to the device, such as the family code, is listed in `DEVICE`.
+- **Made for one child?** Ask `isFor('briar')` or `isFor('jude')`, never the name. `kid()` is who is playing, `players()` is everyone. `S.about` holds who it is and the birthday (`MM-DD`).
+- **No list, or a damaged one**: `gather()` makes it again from the games that are there. Children who were only names so far shared one game: it stays with the name in the first game's save, else Briar.
+- **Room**: Safari and Chrome give a site about 5 MB here for all children together. `roomy()` keeps some of it free: a picture that would use it up is not hung, and a new game is not begun.
+- **A way back**: `game/data/before.js` keeps the first child's save as it was before the first start of this version, in the database `cuddle-club-before`. To use it, run this on the page and then reload: `(await import('./game/data/before.js')).wayBack()`.
 
 - The first game's keys, `cuddle-club-v2` and `kitty-cuddle-club`, are read once and never written or removed. If something goes wrong they are still whole.
-- Paintings: small pictures in the save (`art`), full size in IndexedDB `cuddle-club-paint`, store `kv`, under `src:` and a hash of the small picture. The same place and names as before. The unfinished painting is `draft3`; the old `draft` is read and kept.
-- Photos and voice clips: IndexedDB `cuddle-club-media`, unchanged.
+- Paintings: small pictures in the save (`art`), full size in IndexedDB `cuddle-club-paint`, store `kv`, under `src:` and a hash of the small picture. The same place and names as before. The unfinished painting is `draft3`, for another child `draft3-<id>`; the old `draft` is read and kept.
+- Photos and voice clips: IndexedDB `cuddle-club-media`, for all children. Only the name call (`briar`) and the special message (`special`) are per child, with `-<id>` behind the key.
+- Letters from Daddy's phone: IndexedDB `cuddle-club-mail`, store `letters`, one record for each (`id`, `t`, `to`, `text`, `secs`, `type`, `data`, `by`, `opened`, `told`). A store of its own, so an older version of the game still opens the photos and clips.
 - A damaged save is copied to `<key>-bad` and the game starts from the next older one.
+
+## A copy of the whole game
+
+`game/data/backup.js` makes and reads the file, `game/ui/backup.js` is what a parent sees. The file is made on the device and sent nowhere.
+
+The file is 16 letters (`CUDDLE-CLUB-COPY`), the format number, the length of the list, the list's SHA-256, the list as JSON, then every piece of bytes one after the other. The list holds every child's save, every record of every store, and the length and SHA-256 of each piece. All of it is checked before a parent is asked anything.
+
+A restore is all or nothing:
+
+1. Read the whole file into memory. Stop everything else from writing: `freeze()` in `save.js`, which the stores ask with `frozen()`.
+2. Write the old records to a database of their own, `cuddle-club-undo`.
+3. Set `cuddle-club-restoring` in `localStorage` to the SHA-256 of all the new saves together.
+4. Replace the paintings, the photos and clips, and the phone letters, each database in one transaction, and read them back.
+5. Write the saves, the list of children last. When all of them are there the new game counts. Remove the mark and the old records.
+
+When a step fails, the old records are put back at once. When the device goes off in between, `main.js` finds the mark at the next start and `recover()` finishes the job: if the saves are already the new ones it only tidies up, otherwise it puts the old records back.
+
+- **A new store** in one of the databases in `BASES` is copied without any change. **A new database** needs one line in `BASES`, and its `store()` has to ask `frozen()` before it writes, and `npm test` fails until it is there.
+- **Something that belongs to the device** and not to the game, such as the family code, goes in `DEVICE` in `game/save.js`. It is never written to a file, and a restore keeps the device's own. Put every new secret there.
+- A store that the file does not know, because the file is older, is left as it is. A file with a store that the game does not know is refused as newer.
+- Raise `FORMAT` only when an older game could no longer read the file correctly.
+- Format 1 holds one game: `{ made, game, bases, parts }`, and is still what a device with one child writes. Format 2 adds `family` (the list) and `kids` (the other games by id). A game that knows only format 1 refuses format 2 as newer and changes nothing. Restoring replaces every child's game on the device, and the parent is shown whose.
+- On a touch screen the file goes through the share window (Save to Files), because an installed iPad app has no way back from a download page. Elsewhere it is a download.
+
+## The mailbox
+
+| File | Job |
+|---|---|
+| `game/data/mailbag.js` | Which letter comes. No clock, storage or network of its own, so `tests/letters.mjs` can play years of days |
+| `game/data/letters.js` | The letters Daddy has kept, beside his first thirty in `words.js` |
+| `game/ui/daily.js` | Hands the chooser what it needs and writes down what came |
+| `game/data/today.js`, `game/ui/fun.js` | Something fun under the letter: the words, and the windows |
+| `game/data/planes.js`, `game/ui/planes.js` | Paper planes: the rules and how a plane flies, and the screen |
+| `game/data/weather.js`, `game/ui/skybox.js` | The weather, and its switch in the parent corner |
+
+`choose()` looks at a day in this order: a day that comes once a year (birthday, holiday), counting letters (the 10th, the 100th), the weather, the season and the day of the week, and then any letter, from the group with the most left. A letter that needs daylight, the morning or the evening waits for it. An id is the group and the number in it (`storm.4`, his own are `first.0` to `first.29`) and never changes, because `S.love.got` holds them with their days. A save from before that list counted the first thirty, and `gotten()` turns the count into the list.
+
+`ONLY` in `mailbag.js` names the letters with words that are only Briar's. They never reach another child, and neither do her game and badge (`who` in `catalog.js`).
+
+`S.love.fun` holds which small games came and `S.love.planes` the planes: both are per child and are copied with the game.
+
+**Weather.** Off until a parent picks an airport. Then `https://api.weather.gov/stations/<airport>/observations/latest` is asked at the start and about twice an hour. It is the National Weather Service of the United States: open data, no account, no key. Nothing else is sent: no town, no name, no position. The airport is in `DEVICE`, so it is shared by the children and is in no copy of the game. A report older than two and a half hours does not count. With no answer the letters go by the season.
 
 ## Voices
 
@@ -69,7 +150,7 @@ All speech is recorded. `speak(text, { who, key, alt })` in `game/audio.js` look
 To add or change a spoken line:
 
 1. Change the words in the game, then run `node tools/voice/lines.mjs`. It lists every line with its speaker and mood in `tools/voice/lines.json`. `npm test` names each line that has no recording.
-2. Put the ids of the new lines in `only` in `tools/voice/job.json` and push to a feature branch. The `voices` workflow says them with VoxCPM2 in the voices of `tools/voice/refs/` (`<who>.flac`, or `<who>-<mood>.flac` where a feeling has a reference of its own), writes each take down again with a speech recognizer, checks that it still sounds like the same character, keeps the best one and prints the clips. `job.json`: `{ "mode": "record", "tries": 4, "cfg": 2, "only": [ids], "who": [0, 1] }`, with one number in `who` for each machine.
+2. Put the ids of the new lines in `only` in `tools/voice/job.json` and push to a feature branch. The `voices` workflow says them with VoxCPM2 in the voices of `tools/voice/refs/` (`<who>.flac`, or `<who>-<mood>.flac` where a feeling has a reference of its own), writes each take down again with a speech recognizer, checks that it still sounds like the same character, keeps the best one and prints the clips. Daddy is said with Qwen3-TTS (`"program": "qwen"` in `cast.json`): every take is also measured for its rhythm and melody (`tools/voice/rhythm.py`) and the one closest to people reading to children is kept, so give it 6 `tries`. `job.json`: `{ "mode": "record", "tries": 4, "cfg": 2, "only": [ids], "who": [0, 1] }`, with one number in `who` for each machine.
 3. Run `python3 tools/voice/pack.py <run id>`. It reads the clips from the workflow's log and writes `game/voice/`.
 4. Put `job.json` back to `{ "mode": "check", "who": [0, 1, 2, 3] }` and push: the workflow then listens to the finished files and prints what it hears next to each line.
 5. Raise `CACHE` in `sw.js`. Change the name of `VOICES` too, but only if a file changed that devices already have: it makes every device fetch all the files again.
@@ -94,7 +175,7 @@ New lines go in a file of their own (`pack` in `lines.mjs`, and `PACKS` in `sw.j
 | `game/ai/brain.js` | Asks the server, and has an answer of its own when it cannot |
 | `game/ai/bank.js` | Every line a friend can say in a chat, and the lists of pictures |
 | `game/ai/guard.js` | The safety rules: what a child may send, what a model may say, and the fixed answers |
-| `game/ai/where.js` | The server's address, the only outside address in the game |
+| `game/ai/where.js` | The server's address, the only outside address in the game. Daddy's letters use it too |
 | `server/` | The server on Vercel that holds the Ollama key. See `server/README.md` |
 
 Two models do two different jobs:
@@ -102,9 +183,26 @@ Two models do two different jobs:
 - The **decision model** (`clef-2`) only chooses: a recorded line, whether to pass on Daddy's love, the next game, easier or harder. It also checks whatever the talk model writes, and has to solve a riddle before a child gets it.
 - The **talk model** (`deepseek-v4.1-flash:1214`) writes the new sentences, riddles and stories. They have no recording, so they are shown and not spoken. A recorded line always comes first, so a child who cannot read yet still gets an answer. New riddles and stories are only offered at the level for ages 8 to 10.
 
-What is sent: the age group, the time of day, the names and medals of games, the pictures that were tapped, and the friend's last words. Names, photos, recordings, paintings and letters are never sent. Words about Daddy come only from the recorded lines: anything a model writes about family is thrown away.
+What is sent: the age group, the time of day, the names and medals of games, the pictures that were tapped, and the friend's last words. Names, photos, recordings, paintings and letters are never sent to the AI friends. Words about Daddy come only from the recorded lines: anything a model writes about family is thrown away.
 
 What a child types (off by default, on the server and in the parent corner) goes through `sortTyped` on the device first. Only harmless words are sent. The rest get a fixed answer from `CARE`. The written list of examples is `tests/child-messages.json`, and `npm test` holds the rules to it.
+
+## Daddy's letters
+
+| File | Job |
+|---|---|
+| `server/public/send/` | Daddy's page on his phone. An unsent letter is kept there until it has gone out |
+| `server/lib/mail.js`, `mail-store.js` | The post office: two codes, the limits, the locked storage (`server/README.md`, Daddy's letters) |
+| `game/data/mail.js` | Collects letters and keeps them on the device |
+| `game/ui/letters.js` | The mailbox: what Daddy sent, then the letter of the day |
+
+The game looks for letters when it starts, when it is opened again, when the internet comes back, every five minutes, and when the mailbox is opened. Without the family code, or with the switch in the parent corner off, it never asks. A letter counts as arrived only when all of it, recording too, is stored on the device. A letter leaves the device only when the server says that Daddy took it back. One that is merely missing from the server stays.
+
+A letter can be for one child (`to`, matched with the name of who is playing) or for all. The device keeps all of them, `mine()` picks what the child who is playing may see, and `by` remembers which children have opened it.
+
+His recordings are shown as his and played as they are. A written letter has no sound unless he adds his voice, because the made voice only has the lines that were recorded for the game.
+
+An iPhone records AAC in an MP4 file, which an iPad plays. The page asks for that first and falls back to WebM on browsers that have nothing else.
 
 ## Offline
 
@@ -113,7 +211,7 @@ What a child types (off by default, on the server and in the parent corner) goes
 ## Rules
 
 - Never punish. No lives, no streaks, nothing lost by staying away.
-- Nothing leaves the device unless a parent has switched on the AI friends, and then only what is listed under The AI friends. No links out. The parent corner is behind a multiplication question.
+- Nothing leaves the device unless a parent saves a copy of the game somewhere, or has typed the family code, and then only what is listed under The AI friends, and which of Daddy's letters arrived and were opened. No links out. The parent corner is behind a multiplication question.
 - What a child must know is spoken as well as shown.
 - Buttons are at least 44 px. Every window must fit a phone and an iPad both ways up.
 - No emoji, no assets from elsewhere. See `licenses.md`.

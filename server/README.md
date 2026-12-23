@@ -1,8 +1,10 @@
 # The friends' server
 
-A small server between the game and Ollama. The game is a public web page, so the Ollama key cannot be in it. This server holds the key, and it is the only thing that calls Ollama.
+Two jobs: the AI friends (`/api/friend`) and Daddy's letters (`/api/mail`, further down).
 
-It runs on Vercel as the project `cuddle-club-friends`. Its one address is `/api/friend`.
+For the AI friends it is a small server between the game and Ollama. The game is a public web page, so the Ollama key cannot be in it. This server holds the key, and it is the only thing that calls Ollama.
+
+It runs on Vercel as the project `cuddle-club-friends`.
 
 ## Settings
 
@@ -33,9 +35,57 @@ The day's count of calls is kept in Vercel's Runtime Cache, which is free and ne
 - A talk has five turns at most. Its earlier words travel in a signed note, so they cannot be changed on the way.
 - Limits: 20 calls a minute and 200 a day for each device, 400 a day for the family. When the counter fails, nothing is let through.
 - It answers only the live site and the copy beside it, and only with the family code. Ten wrong codes close the door for an hour.
-- Nothing about a child is stored or logged.
+- Nothing a child does with the friends is stored or logged.
 
 `lib/guard.js` and `lib/bank.js` are exact copies of the files in `game/ai/`. `npm test` in the main folder checks that, and tests this server against a stand-in for Ollama.
+
+## Daddy's letters
+
+Daddy writes or records on his phone at https://cuddle-club-friends.vercel.app/send/, to one child or to all. The game on their iPad collects it, keeps it there and plays it from then on without internet.
+
+### Setting it up
+
+1. In Vercel, open the project, then Storage, and create a Neon Postgres database on the free plan. Connect it to this project for Production. That sets `DATABASE_URL` by itself. The tables make themselves.
+2. Under Environment Variables add `DADDY_CODE` for Production: 12 or more characters, and not the family code.
+3. Deploy again. Open `/send/` on the phone and type `DADDY_CODE` once.
+4. On their iPad the family code has to be typed once in the parent corner. The same code switches on the AI friends.
+5. With more than one child: type their names once on Daddy's page, spelled as in the parent corner.
+
+Until then `/api/mail` answers 503 and says which step is missing, and the game carries on as before.
+
+### Two codes
+
+| Code | Where it is typed | What it can do |
+|---|---|---|
+| `FAMILY_CODE` | Their iPad | Collect letters, and say which ones arrived and were opened |
+| `DADDY_CODE` | Daddy's phone, never their iPad | Write, look back, take back |
+
+So a person who has their iPad and the family code cannot write to them as Daddy. The server also refuses `DADDY_CODE` from any page but `/send/` on its own address. Ten wrong codes shut the door to that internet address for an hour, and a restart does not reset the count.
+
+### The calls
+
+All are `POST /api/mail` with JSON, except `send`, which is a form with the parts `letter` (JSON) and `clip` (the recording). `clip` and `play` answer with the recording itself.
+
+| `do` | Header | Sends | Gets |
+|---|---|---|---|
+| `sync` | `x-family-code` | `device`, `have`, and what is new in `got`, `opened`, `cant` (lists of ids) | `letters` it does not have (20 at most, newest first): `id`, `t`, `to`, `text`, `secs`, `type`, `has` (a recording). `gone`: ids that were taken back |
+| `clip` | `x-family-code` | `id` | the recording |
+| `hello` | `x-daddy-code` | | `ok` |
+| `send` | `x-daddy-code` | `id` (12 to 32 of a-z, 0-9), `to` (a child's name, or empty for all), `text`, `secs`, and the clip | `ok`. The same id twice is kept once |
+| `sent` | `x-daddy-code` | | `letters`, each with `seen`: where (`live` or `copy`), what (`got`, `opened`, `cant`) and when |
+| `play` | `x-daddy-code` | `id` | the recording |
+| `back` | `x-daddy-code` | `id` | `ok` |
+
+### What is kept
+
+- `cuddle_letters`: one row for each letter. The words, the name and the recording are locked with AES-256-GCM, with a key made from `DADDY_CODE`, before they go into the database. If `DADDY_CODE` is changed, older letters can no longer be opened here. Those already on their iPad are not touched.
+- `cuddle_seen`: which device got or opened which letter, and when.
+- `cuddle_counts`: the day's limits and wrong codes, kept for a week.
+- Taking a letter back wipes its words and recording at once. Only its id stays, so that their iPad knows to take it out.
+- Limits: 2,000 letters of text, 4 MB for a recording (Vercel takes 4.5 MB in one request), 60 letters a day. Neon's free plan holds 1 GB. At 700 MB the oldest recordings that are already on their iPad are let go here. One that has not arrived yet is never let go.
+- The log gets an error's code and nothing of a letter.
+
+`npm test` checks all of this against a store in memory. With `TEST_DATABASE_URL` set and `pg` installed it runs the same checks on a real Postgres, as GitHub Actions does.
 
 ## Hearing the real models
 
@@ -45,4 +95,4 @@ It runs inside Vercel, where the key is. Deploy once with the build command `nod
 
 ## A copy to try
 
-`npm run build` puts a copy of the game beside the server, at https://cuddle-club-friends.vercel.app. The AI friends work there and on the live site, and nowhere else. A page at any other address is refused. Shared preview hosts are left out on purpose: every page on them has the same address, so another page there could read the saved family code.
+`npm run build` puts a copy of the game beside the server, at https://cuddle-club-friends.vercel.app. The AI friends and Daddy's letters work there and on the live site, and nowhere else. The copy has a mailbox of its own on that device, but reads the same letters: one sent to try things out also reaches their iPad unless it is taken back. A page at any other address is refused. Shared preview hosts are left out on purpose: every page on them has the same address, so another page there could read the saved family code.

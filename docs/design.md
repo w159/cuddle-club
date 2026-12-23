@@ -104,6 +104,16 @@ Things left to find that they have already seen, a pet that is theirs, a clubhou
 
 What is left out on purpose: no streaks, no "come back tomorrow or lose", no lives, no timers that sell something, no loot boxes, no ads, no accounts, no chat with other people, no links out. A pet that has not been cared for is never sad or ill. The daily present is the same size whether you came yesterday or not. After 20 minutes (a parent can change it) the pet asks for a stretch.
 
+## The mailbox
+
+A letter a day, and it should feel written for that day: a birthday, the first snow, a Monday, a storm outside the window. The letters are written ahead of time and Daddy reads every one before a child does. The game only chooses which approved letter fits. It never writes one.
+
+A letter never promises a visit, gives a reason why he is not there, asks for anything back or says goodbye. In a storm it says what the noise is, that a house is strong, and to find a grown-up.
+
+Under the letter lies something small to do away from the screen or in a minute on it. Those are in the game's own voice, so that nothing sounds like Daddy that is not his.
+
+Each child has one game that is theirs alone. Briar has the call and answer that she and Daddy made up. Jude's planes carry Daddy's own letters. What Daddy and Jude say to each other is theirs, and goes in when Daddy tells us, not before.
+
 ## Where each old part went
 
 | First version | Now |
@@ -116,7 +126,7 @@ What is left out on purpose: no streaks, no "come back tomorrow or lose", no liv
 | Park | A real playground: swings, slide, trampoline, bubbles, a ball |
 | Learning games | Folded into the activities above |
 | Paint Studio | Rebuilt: see below |
-| Daddy's letters, Briar Briar, hug, album, voice | The mailbox by the clubhouse door. His words are unchanged. |
+| Daddy's letters, Briar Briar, hug, album, voice | The mailbox by the clubhouse door. His words are unchanged. What he sends from his phone comes in there too. Briar Briar is only for Briar; Jude has Paper planes. |
 | Jokes, silly things, photo booth | A joke button, silly moves, and a camera that works anywhere on the island |
 | Helper jobs | The notice board: three little jobs a day |
 
@@ -138,8 +148,8 @@ Each region has its own tune, written for the game and played by small synthesis
 
 | | Move | Camera | Jump | Do |
 |---|---|---|---|---|
-| Touch | The stick in the left corner, a thumb anywhere on the left, or tap a spot | Follows by itself; drag on the right to look | Big button | Button that shows what it will do |
-| Keys | WASD or arrows | Follows by itself; mouse drag to look | Space | E or Enter |
+| Touch | The stick in the left corner, a thumb anywhere on the left, or tap a spot | Drifts round gently as the pet runs and comes behind it at rest; drag on the right to look | Big button | Button that shows what it will do |
+| Keys | WASD or arrows | The same; mouse drag to look | Space | E or Enter |
 
 There is one "do" button, and its picture changes with what is near. A tap on the ground also walks you there, which is easiest for the youngest.
 

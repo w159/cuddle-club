@@ -1,7 +1,7 @@
 // Small things you find, carry, chase and dig up, plus the signs that mark an activity.
 import { THREE, G, Builder, mat, mesh, col, shade, starShape, heartShape, U } from '../gfx/core.js';
 import { star3d, heart3d, mush } from './models.js';
-import { matStill, matGlow } from './props.js';
+import { matStill, matGlow, matBig } from './props.js';
 import { iconSVG } from '../ui/icons.js';
 
 const PI = Math.PI, m = (b, glow) => mesh(b.build(), glow ? matGlow : matStill);
@@ -33,8 +33,8 @@ export const THING = {
 };
 // a round sign on a post with the activity's picture
 export function signPost(icon, color = '#38a9f5') {
-  const g = new THREE.Group(), b = new Builder(); b.add(G.cyl(0.09, 0.12, 1.5, 10), ['#8f5b3d', '#d9a066'], { p: [0, 0.75, 0] }); b.add(G.cyl(0.42, 0.5, 0.16, 16), ['#b9a7a0', '#e6ddd6'], { p: [0, 0.05, 0] }); b.add(G.cyl(0.86, 0.86, 0.16, 32), [color, '#' + shade(color, 0.25).getHexString()], { r: [PI / 2, 0, 0], p: [0, 2.1, 0] }); b.add(G.tor(0.86, 0.09, 10, 36), '#fff', { p: [0, 2.1, 0] }); g.add(m(b));
-  const t = iconTexture(icon), f = new THREE.MeshBasicMaterial({ map: t, transparent: true }), d = new THREE.CircleGeometry(0.7, 28); [0.1, -0.1].forEach(z => { const o = new THREE.Mesh(d, f); o.position.set(0, 2.1, z); if (z < 0) o.rotation.y = PI; g.add(o); }); return g;
+  const g = new THREE.Group(), b = new Builder(); b.add(G.cyl(0.09, 0.12, 1.5, 10), ['#8f5b3d', '#d9a066'], { p: [0, 0.75, 0] }); b.add(G.cyl(0.42, 0.5, 0.16, 16), ['#b9a7a0', '#e6ddd6'], { p: [0, 0.05, 0] }); b.add(G.cyl(0.86, 0.86, 0.16, 32), [color, '#' + shade(color, 0.25).getHexString()], { r: [PI / 2, 0, 0], p: [0, 2.1, 0] }); b.add(G.tor(0.86, 0.09, 10, 36), '#fff', { p: [0, 2.1, 0] }); g.add(mesh(b.build(), matBig)); // melts away when it stands in front of the pet
+  const t = iconTexture(icon), f = mat({ fade: true, rim: false, vertexColors: false, color: '#000000', map: t, emissive: '#ffffff', emissiveMap: t, transparent: true }), d = new THREE.CircleGeometry(0.7, 28); [0.1, -0.1].forEach(z => { const o = new THREE.Mesh(d, f); o.position.set(0, 2.1, z); if (z < 0) o.rotation.y = PI; g.add(o); }); return g;
 }
 const tx = {};
 export function iconTexture(name, size = 128) { if (tx[name]) return tx[name]; const c = document.createElement('canvas'); c.width = c.height = size; const t = tx[name] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const i = new Image(); i.onload = () => { c.getContext('2d').drawImage(i, 0, 0, size, size); t.needsUpdate = true; }; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSVG(name, size)); return t; }

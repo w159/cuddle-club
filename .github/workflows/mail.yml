@@ -1,0 +1,38 @@
+# Daddy's letters: his page, the server code and the mailbox together, apart from the long play run, so a change to them is known in minutes
+name: mail
+on:
+  push:
+    branches: ['feature/**']
+    paths: ['server/**', 'game/data/mail.js', 'game/ui/letters.js', 'game/ui/look.css', 'game/ui/hud.css', 'game/play/chat.js', 'tests/play-mail.mjs', 'tests/live.mjs', '.github/workflows/mail.yml']
+  workflow_dispatch:
+concurrency:
+  group: mail-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  live: # what the family's server on Vercel says to a stranger
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tests/live.mjs
+  mail:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, browser: chromium }
+          - { os: ubuntu-latest, browser: webkit }
+          - { os: macos-latest, browser: webkit } # records and plays with Apple's own sound code, as an iPhone and an iPad do
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/play.mjs ${{ matrix.browser }} mail play-out
+        env: { SHEETS: 1, DPR: 1, STRICT: 1 } # goes red when it finds a problem
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'mail-${{ matrix.os }}-${{ matrix.browser }}', path: play-out, if-no-files-found: ignore }

@@ -6,6 +6,7 @@ import { sfx, speak, hush } from '../audio.js';
 import { $, $$, el, root, icon, btn, esc, panel, panelOpen, confetti } from '../ui/kit.js';
 import { talk } from '../ui/hud.js';
 import { dad } from '../ui/love.js';
+import { unread } from '../data/mail.js';
 import { petThumb } from '../gfx/thumbs.js';
 import { ACTS, EXTRA } from './act.js';
 import { lineOf, TOPICS, FEELINGS } from '../ai/bank.js';
@@ -60,14 +61,20 @@ function ask() { return new Promise(r => { let v = null; const p = panel({ title
 // ---------- a friend pops up for a moment while you play ----------
 let card = null; export const callerOff = () => { if (card) card(); };
 export function caller(g, id, l, button) {
-  callerOff(); const n = g.friends.get(id), short = n.pet.name.replace('Captain ', ''), b = el(`<div class="caller" role="status"><img alt="" src="${petThumb(n.pet, 'head')}"><p><b>${esc(short)}</b>${esc(l.t)}</p>${button ? btn(button.label, button.icon, 'go sky') : ''}<button type="button" class="x" aria-label="Close">${icon('close')}</button></div>`); root().appendChild(b); let t = 0; const watch = setInterval(() => { if (A.stage || A.hold || g.act) off(); }, 250), off = card = () => { clearTimeout(t); clearInterval(watch); b.remove(); if (card === off) card = null; }; $('.x', b).onclick = () => { hush(); off(); }; const go = $('.go', b); if (go) go.onclick = () => { sfx.tap(); hush(); off(); button.act(); }; sfx.chime(); note(short, l.t, 'line'); speak(l.t, { who: id, alt: l.alt }).then(s => { t = setTimeout(off, Math.max(button ? 9000 : 6000, (s || 0) * 1000 + 3000)); });
+  callerOff(); const n = id && g.friends.get(id), short = n ? n.pet.name.replace('Captain ', '') : 'You have mail!', b = el(`<div class="caller" role="status">${n ? `<img alt="" src="${petThumb(n.pet, 'head')}">` : icon('letter', 'mail')}<p><b>${esc(short)}</b>${esc(l.t)}</p>${button ? btn(button.label, button.icon, 'go sky') : ''}<button type="button" class="x" aria-label="Close">${icon('close')}</button></div>`); root().appendChild(b); let t = 0; const watch = setInterval(() => { if (A.stage || A.hold || g.act) off(); }, 250), off = card = () => { clearTimeout(t); clearInterval(watch); b.remove(); if (card === off) card = null; }; $('.x', b).onclick = () => { hush(); off(); }; const go = $('.go', b); if (go) go.onclick = () => { sfx.tap(); hush(); off(); button.act(); }; sfx.chime(); if (n) note(short, l.t, 'line'); speak(l.t, { who: id || 'narrator', alt: l.alt }).then(s => { t = setTimeout(off, Math.max(button ? 9000 : 6000, (s || 0) * 1000 + 3000)); });
 }
 const HOST = { green: ['pip', 'poppy'], woods: ['bruno', 'fern'], beach: ['coral', 'sandy'], canyon: ['rusty', 'dot'], peak: ['frost', 'breeze'] };
 const near = g => { const l = HOST[g.zone] || HOST.green; return l[Math.floor(Math.random() * l.length)]; };
 // once in a while, when nothing else is going on: the nearest friend passes on that Daddy loves them
 let nextLook = 0;
 export function visit(g) {
-  if (A.time < nextLook) return; nextLook = A.time + 15; if (panelOpen() || g.act || A.stage || A.talking || g.mode !== 'play' || card || document.querySelector('.toast, .zone, .hint')) return; if (sinceLove() < 12) return; const id = near(g); told(); g.fx.hearts(g.player.p.x, g.player.p.y + 1.5, g.player.p.z, 10); caller(g, id, line(id, fresh(id, ['love'])), { label: 'My letters', icon: 'letter', act: () => A.open('mail', 'letters') });
+  if (A.time < nextLook) return; nextLook = A.time + 15; if (panelOpen() || g.act || A.stage || A.talking || g.mode !== 'play' || card || document.querySelector('.toast, .zone, .hint')) return; if (postman(g)) return; if (sinceLove() < 12) return; const id = near(g); told(); g.fx.hearts(g.player.p.x, g.player.p.y + 1.5, g.player.p.z, 10); caller(g, id, line(id, fresh(id, ['love'])), { label: 'My letters', icon: 'letter', act: () => A.open('mail', 'letters') });
+}
+// something Daddy sent from his phone has come in: said once for each letter, to the child it is for
+const called = new Set();
+function postman(g) {
+  const id = q => q.id + ' ' + S.settings.childName, l = unread().filter(q => !called.has(id(q))); if (!l.length) return false; l.forEach(q => called.add(id(q))); g.fx.hearts(g.player.p.x, g.player.p.y + 1.5, g.player.p.z, 14);
+  caller(g, null, { t: `There is a letter from ${dad()}!`, alt: 'There is a letter for you!' }, { label: 'Open it', icon: 'letter', act: () => A.open('mail', 'letters') }); return true;
 }
 // ---------- after a game: a word about how it went, how hard it is next time, and what to try next ----------
 const SKILL = { cookies: 'math', bubbles: 'letters', music: 'memory', stones: 'pattern', glide: 'shapes', says: 'says', riddles: 'riddles', four: 'four' };

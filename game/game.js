@@ -12,11 +12,12 @@ import { Garden } from './play/garden.js';
 import { Toys } from './play/toys.js';
 import { ACTS, FUN, runAct, actPosts } from './play/act.js';
 import { visit } from './play/chat.js';
+import { watchMail } from './data/mail.js';
 import { Hud, talking, talkNext } from './ui/hud.js';
-import { panel, panelOpen, onPanels, toast, confetti, el, root, icon, escape, $ } from './ui/kit.js';
+import { panel, panelOpen, onPanels, toast, confetti, el, root, icon, escape, $, kidMark } from './ui/kit.js';
 import { petThumb } from './gfx/thumbs.js';
 import { THING } from './world/things.js';
-import { S, save, cur, track, reward, bus, level, love } from './save.js';
+import { S, save, cur, track, reward, bus, level, love, kid, kids } from './save.js';
 import { sfx, playSong, speak, wake, loop } from './audio.js';
 import { A, wait, tickWaits } from './app.js';
 import { ambience } from './ambience.js';
@@ -29,10 +30,10 @@ export class Game {
   start() { // once there is a pet to play as
     const at = S.at && this.safe(S.at) ? S.at : PLACES.spawn; this.player = new Player(this.W, this.scene, this.fx, at[0], at[1]); this.body = this.player.body; this.body.yaw = Math.PI; this.stars = new Stars(this.W, this.fx); this.stars.game = this; this.friends = new Friends(this.W, this.fx, this); this.W.life.onFly = () => { sfx.rustle(); }; this.garden = new Garden(this); this.toys = new Toys(this); actPosts(this); this.places(); this.player.abilities(S.stars.length); this.pals(); this.lamp();
     this.hud = new Hud(k => this.press(k)); this.input = new Input(A.canvas, this.hud); const on = this.input.on; on.jump = () => this.press('jump'); on.jumpUp = () => this.press('jumpUp'); on.act = () => this.press('act'); on.map = () => this.press('map'); on.menu = () => this.press('menu'); on.emote = () => this.emote(); on.find = () => this.press('goal'); on.wake = () => wake(); on.tap = e => { if (!A.stage) this.tap(e); }; on.menuKey = (k, e) => this.menuKey(k, e);
-    onPanels(n => { this.syncInput(); if (n) this.input.release(); }); this.mailDot(); this.portrait(); bus.on('pet', () => { this.player.swap(); this.portrait(); this.palsRefresh(); }); bus.on('dress', () => { this.player.actor.redress(); this.portrait(); }); bus.on('gear', () => this.player.gear()); this.rig.aspect(innerWidth / innerHeight); this.rig.snap(this.body);
+    onPanels(n => { this.syncInput(); if (n) this.input.release(); }); this.mailDot(); this.portrait(); bus.on('pet', () => { this.player.swap(); this.portrait(); this.palsRefresh(); }); bus.on('dress', () => { this.player.actor.redress(); this.portrait(); }); bus.on('gear', () => this.player.gear()); bus.on('mail', () => this.mailDot()); watchMail(); this.rig.aspect(innerWidth / innerHeight); this.rig.snap(this.body);
   }
   safe(p) { return Array.isArray(p) && Number.isFinite(p[0] + p[1]) && this.W.T.height(p[0], p[1]) > 0.3; }
-  portrait() { this.hud.portrait(petThumb(cur(), 'head')); }
+  portrait() { this.hud.portrait(petThumb(cur(), 'head'), kids().length > 1 ? kidMark(kid().mark) : ''); }
   play() { this.mode = 'play'; this.began = performance.now(); this.hud.show(true); this.syncInput(); this.rig.free(); this.song(); }
   hold(v = true) { this.mode = v ? 'cut' : 'play'; this.hud.show(!v); this.syncInput(); if (v) this.input.release(); }
   song() { if (this.act && this.act.song) return; playSong(SONG[this.zone]); }
@@ -116,17 +117,18 @@ export class Game {
   goal() { const p = this.player.p; if (this.track) { const t = this.track(p); if (t) return t; this.track = null; } const q = this.friends.target(p); if (q) return q; if (!S.seen.pip) return { x: 3.4, z: -0.6, y: 3.3, text: 'Say hello to Captain Pip' }; const s = this.stars.next(p, this.zone); if (s && Math.hypot(s.x - p.x, s.z - p.z) < 95) return { x: s.x, y: s.y, z: s.z, text: `${s.name}: ${s.hint}`, star: true }; const f = this.friends.list.filter(f => this.friends.q(f.id).s === 0 && (f.need || 0) <= S.stars.length).sort((a, b) => Math.hypot(a.at[0] - p.x, a.at[1] - p.z) - Math.hypot(b.at[0] - p.x, b.at[1] - p.z))[0]; if (f) return { x: f.at[0], y: f.a.p.y, z: f.at[1], text: `${f.pet.name.replace('Captain ', '')} needs help` }; if (s) return { x: s.x, y: s.y, z: s.z, text: `${s.name}: ${s.hint}`, star: true }; const a = ACTS.find(a => !S.stars.includes(`a-${a.id}-2`)); if (a) return { x: a.at[0], y: this.W.T.height(...a.at), z: a.at[1], text: S.stars.includes(`a-${a.id}-1`) ? `Win gold in ${a.name}` : `Try ${a.name}` }; return null; }
   pointer(dt) {
     this.goalT -= dt; const p = this.player.p, h = this.hud; if (this.goalT < 0) { this.goalT = 0.2; this.g = this.act ? null : this.goal(); if (this.g && !this.g.soft) { const d = Math.hypot(this.g.x - p.x, this.g.z - p.z); if (d > 7) this.stars.point(this.g.x, Math.min(this.g.y, this.W.T.height(this.g.x, this.g.z) + 1), this.g.z); else this.stars.point(); } else this.stars.point(); this.mapNow(); }
+    this.mapT = (this.mapT || 0) - dt; if (this.mapT < 0) { this.mapT = 0.1; h.heading = this.body.yaw; h.drawMap(p.x, p.z, this.rig.yaw, this.marks); } // the little map turns with the view, so it is drawn far more often than its marks are worked out
     const g = this.g; if (!g) { h.setGoal(); return; } const dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz), y = this.rig.yaw, c = Math.cos(y), n = Math.sin(y); h.setGoal(g.text, Math.atan2(dx * c - dz * n, -(dx * n + dz * c)), d);
   }
   // what the camera is looking at, for melting trees that get in the way
   eye() { const c = this.cam, t = this.rig.shot ? _e.lerpVectors(c.position, this.rig.shot.at, 0.62) : _e.set(this.player.p.x, this.player.p.y + 0.8, this.player.p.z); c.updateMatrixWorld(); U.eye.value.copy(t).applyMatrix4(c.matrixWorldInverse.copy(c.matrixWorld).invert()); }
-  mapNow() { const p = this.player.p, m = [], h = this.hud; h.heading = this.body.yaw; [...ACTS, ...FUN].forEach(a => m.push({ x: a.at[0], z: a.at[1], icon: a.icon })); this.friends.list.forEach(f => { if (this.friends.q(f.id).s !== 2) m.push({ x: f.at[0], z: f.at[1], icon: f.pet.species }); }); [['clubhouse', 'house'], ['shop', 'bag'], ['mailbox', 'letter'], ['easel', 'palette'], ['garden', 'sprout'], ['lighthouse', 'lighthouse']].forEach(([k, i]) => m.push({ x: PLACES[k][0], z: PLACES[k][1], icon: i })); if (this.g) m.push({ x: this.g.x, z: this.g.z, icon: 'star', edge: true, big: true }); h.drawMap(p.x, p.z, this.rig.yaw, m); }
+  mapNow() { const p = this.player.p, m = []; [...ACTS, ...FUN].forEach(a => m.push({ x: a.at[0], z: a.at[1], icon: a.icon })); this.friends.list.forEach(f => { if (this.friends.q(f.id).s !== 2) m.push({ x: f.at[0], z: f.at[1], icon: f.pet.species }); }); [['clubhouse', 'house'], ['shop', 'bag'], ['mailbox', 'letter'], ['easel', 'palette'], ['garden', 'sprout'], ['lighthouse', 'lighthouse']].forEach(([k, i]) => m.push({ x: PLACES[k][0], z: PLACES[k][1], icon: i })); if (this.g) m.push({ x: this.g.x, z: this.g.z, icon: 'star', edge: true, big: true }); this.marks = m; }
 
   update(dt) {
     const W = this.W; A.time += dt; U.time.value += dt; if (!panelOpen() || this.mode !== 'play') tickWaits(dt); for (const t of this.tweens.slice()) { t.t += dt; t.f && t.f(Math.min(1, t.t / t.secs), dt); if (t.t >= t.secs) { this.tweens.splice(this.tweens.indexOf(t), 1); t.done(); } }
     if (!this.player) { W.update(dt, this.focus || _z, this.cam); this.fx.update(dt); if (this.titleCam) this.titleCam(dt); return; }
     if (this.night) { this.rig.update(dt, this.body, this.input); U.eye.value.set(0, 0, 0); this.beams.rotation.y += dt * 0.25; this.toys.update(dt, false); W.update(dt, _z, this.cam); this.fx.update(dt); this.hear(dt); return; } // everyone is asleep, see opening.js
-    const stop = panelOpen(), play = this.mode === 'play' && !stop, p = this.player, inp = this.input.read(); if (!play || this.act && this.act.locks) { inp.x = inp.y = 0; }
+    const stop = panelOpen(), play = this.mode === 'play' && !stop, p = this.player, inp = this.input.read(dt); if (!play || this.act && this.act.locks) { inp.x = inp.y = 0; }
     this.rig.mode = p.busy ? 'still' : this.act && this.act.calm ? 'calm' : 'behind'; this.hud.pad(this.input.touch && this.input.enabled);
     inp.held = this.jumpHeld || this.input.jumpHeld; if (!stop || !this.act) { if (this.act) this.act.update(dt, inp, play); else p.update(dt, inp, this.rig.steer(dt, inp), play); this.friends.update(dt, p.p, play && !this.act); this.garden.update(dt); this.toys.update(dt, play); this.updatePals(dt, p.p); }
     const hit = this.stars.update(dt, p.p, play && !this.act); if (hit) this.gotStar(hit.id);

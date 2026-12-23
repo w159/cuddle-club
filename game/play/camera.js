@@ -1,54 +1,48 @@
-// The follow camera: settles behind the pet by itself, lifts over hills, and can be sent to shots.
-import { THREE, clamp, damp, dampAngle, lerp } from '../gfx/core.js';
-const UP = new THREE.Vector3(0, 1, 0), TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU);
+// The follow camera. It works like the one children know from Roblox (its "Follow" mode, the way it plays on a tablet):
+// 1. A push means the same thing at every moment: up is away from the camera, right is right on the screen. steer() hands out the camera's way and nothing else.
+// 2. It trails behind on a long lead. Running away from it or towards it turns nothing; running to one side brings it round gently, and it ends up behind.
+// 3. It never turns while the pet stands. A drag, a sideways swipe or the Z and X keys turn it.
+import { THREE, clamp, damp, smooth, spring, wrap } from '../gfx/core.js';
+const UP = new THREE.Vector3(0, 1, 0), TICK = 1 / 120, FAR = 6.8, TILT = 0.4, LEAD = 11, TRAIL = 0.11, RISE = 0.1; // RISE: the view looks a little over the pet's head, so more of the way ahead shows and less empty ground in front. LEAD: the longer, the slower the view comes round. TRAIL: seconds the view hangs behind
 export class Rig {
-  constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = 0.34; this.dist = 8; this.wantDist = 8; this.look = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.manual = 0; this.shake = 0; this.shot = null; this.y = 0; this.k = 1; this.fov = 50; this.mode = 'behind'; this.spin = 0; this.backT = 0; this.ref = 0; this.thumb = null; this.anchor = 0; }
+  constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = TILT; this.dist = this.wantDist = FAR; this.look = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.manual = 0; this.shake = 0; this.shot = null; this.y = 0; this.k = 1; this.fov = 50; this.mode = 'behind'; this.spin = 0; this.yV = 0; this.push = 0; this.fx = this.fz = this.ox = this.oz = 0; this.over = 0; this.offP = new THREE.Vector3(); this.offL = new THREE.Vector3(); this.mine = new THREE.Vector3(); }
   aspect(a) { this.k = a < 1 ? 1.24 : a < 1.4 ? 1.06 : 1; this.fovBase = a < 1 ? 60 : 48; this.cam.aspect = a; this.cam.updateProjectionMatrix(); }
   // hold a fixed view: from, at, and how fast to get there
   cut(from, at, { speed = 3, fov = 40, snap = false } = {}) { this.shot = { from: new THREE.Vector3(...from), at: new THREE.Vector3(...at), speed, fov }; if (snap) { this.pos.copy(this.shot.from); this.look.copy(this.shot.at); this.apply(); } }
   free() { if (this.shot) this.manual = 0.6; this.shot = null; } // a moment to look before the camera swings round
-  // Which way is "up" for the stick. It means the camera's way whenever the thumb goes somewhere new. While the thumb rests, the
-  // way it pointed is kept, so the pet runs straight on as the camera swings in behind it instead of running in circles. Once the
-  // camera has swung away from what the thumb meant (`kept`), small wobbles of the thumb do nothing: only a clear move does.
-  steer(dt, inp) {
-    if (this.mode !== 'behind' || this.shot || Math.hypot(inp.x, inp.y) < 0.12) { this.thumb = null; this.ref = this.yaw; return this.yaw; }
-    const t = Math.atan2(inp.x, -inp.y); if (this.thumb === null) { this.ref = this.yaw; this.thumb = this.anchor = t; this.kept = false; }
-    const by = wrap(t - this.thumb), off = Math.abs(wrap(this.ref - this.yaw)); this.thumb = t;
-    if (Math.abs(wrap(t - this.anchor)) > 0.52) { this.ref = this.yaw; this.anchor = t; this.kept = false; return this.ref; }
-    this.kept = off > (this.kept ? 0.1 : 0.3); if (this.kept) this.ref += by;
-    this.anchor += wrap(t - this.anchor) * (1 - Math.exp(-dt / 0.35)); return this.ref;
+  // which way is "up" for the stick and the keys: always away from the camera, as it is seen right now
+  steer(dt, inp) { this.push = Math.hypot(inp.x, inp.y); return this.yaw; }
+  home() { this.wantDist = FAR; this.pitch = TILT; } // after an activity with a view of its own
+  // turning round the pet, in short even steps so every screen turns alike
+  follow(dt, v) {
+    let goal = 0; if (this.mode === 'behind' && this.manual <= 0) { const side = v.z * Math.sin(this.yaw) - v.x * Math.cos(this.yaw), sp = Math.hypot(v.x, v.z); if (sp > 1) { goal = side / (this.push > 0.1 ? LEAD : LEAD * 0.6) * smooth(0.12, 0.35, Math.abs(side) / sp); this.pitch = damp(this.pitch, TILT, 0.6, dt); } }
+    this.spin = damp(this.spin, goal, 5, dt); this.yaw += this.spin * dt;
   }
-  // swing in behind the pet, easing in and out, while it runs and after it stops
-  settle(dt, body, sp) {
-    let d = wrap(body.yaw + Math.PI - this.yaw); const run = sp > 0.8, far = Math.abs(d) > 2.2;
-    if (Math.abs(d) > 2.6 && Math.abs(this.spin) > 0.1) d = Math.abs(d) * Math.sign(this.spin); // half way round, keep to the side it started
-    this.backT = far ? this.backT + dt : 0; const wait = this.manual > (run ? 0 : -1.6) || (far && this.backT < 0.4 && Math.abs(this.spin) < 0.05); // turning back for a moment does not throw the view about
-    const top = run ? 2.2 : 1.7; this.spin = damp(this.spin, wait ? 0 : clamp(d * 2.6, -top, top), 6, dt); this.yaw += this.spin * dt;
-    if (!wait) this.pitch = damp(this.pitch, body.gliding ? 0.42 : 0.34, 0.6, dt);
-  }
-  snap(body) { this.spin = this.backT = this.manual = 0; this.thumb = null; this.yaw = body.yaw + Math.PI; this.y = body.p.y; this.update(0.001, body, { camX: 0, camY: 0, zoom: 0 }, true); }
+  snap(body) { this.spin = this.manual = this.yV = this.over = this.push = 0; this.offP.set(0, 0, 0); this.offL.set(0, 0, 0); this.yaw = body.yaw + Math.PI; this.y = body.p.y; this.update(0.001, body, { camX: 0, camY: 0, zoom: 0 }, true); }
   apply(dt = 0) { this.cam.position.copy(this.pos); if (this.shake > 0.001) { this.cam.position.x += (Math.random() - 0.5) * this.shake; this.cam.position.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.exp(-7 * dt); } this.cam.up.copy(UP); this.cam.lookAt(this.look); }
   update(dt, body, input, snap = false) {
     if (this.shot) { const s = this.shot, k = 1 - Math.exp(-s.speed * dt); this.pos.lerp(s.from, k); this.look.lerp(s.at, k); this.setFov(s.fov * (this.cam.aspect < 1 ? 1.35 : 1), dt); this.apply(dt); input.camX = input.camY = 0; return; }
-    const p = body.p, sp = Math.hypot(body.v.x, body.v.z);
-    if (input.camX || input.camY || input.drag) { const by = input.camX * 0.0062; this.yaw -= by; this.ref -= by; this.spin = 0; this.pitch = clamp(this.pitch + input.camY * 0.0042, -0.12, 1.15); this.manual = 1.1; input.camX = input.camY = 0; }
-    if (input.zoom) { this.wantDist = clamp(this.wantDist + input.zoom, 4.5, 14); input.zoom = 0; }
-    this.manual -= dt;
-    if (this.mode === 'behind') this.settle(dt, body, sp); else this.spin = 0;
-    if (this.mode === 'calm' && this.manual < 0 && sp > 1.5) { // games played in one small spot: drift round gently, more when the pet runs sideways, never when it runs at the camera
-      const d = wrap(body.yaw + Math.PI - this.yaw), side = Math.abs(Math.sin(d)); this.yaw += clamp(d, -1, 1) * side * dt * (body.gliding ? 1.5 : 1.05) * Math.min(1, sp / 6); this.pitch = damp(this.pitch, body.gliding ? 0.42 : 0.34, 0.6, dt); }
-    this.y = snap ? p.y : damp(this.y, p.y, body.ground ? 7 : p.y < this.y ? 9 : 3.2, dt); if (Math.abs(this.y - p.y) > 5) this.y = p.y + Math.sign(this.y - p.y) * 5;
-    const D = (this.wantDist + (body.gliding ? 2.5 : 0) + sp * 0.06) * this.k; this.dist = snap ? D : damp(this.dist, D, 3, dt);
-    const at = _a.set(p.x + body.v.x * 0.10, this.y + 1.35, p.z + body.v.z * 0.10), dist0 = this.dist; let dist = this.dist, pit = this.pitch;
+    const p = body.p, v = body.v, sp = Math.hypot(v.x, v.z), n = Math.max(1, Math.ceil(dt / TICK - 0.01)), h = dt / n;
+    if (input.camX || input.camY || input.drag) { this.yaw -= input.camX * 0.0062; this.spin = 0; this.pitch = clamp(this.pitch + input.camY * 0.0042, -0.12, 1.15); this.manual = 1.4; input.camX = input.camY = 0; }
+    if (input.zoom) { this.wantDist = clamp(this.wantDist + input.zoom, 4, 14); input.zoom = 0; }
+    this.manual -= dt; if (this.mode === 'still') this.spin = 0; else for (let i = 0; i < n; i++) this.follow(h, v);
+    if (snap) this.y = p.y; else for (let i = 0; i < n; i++) spring(this, 'y', 'yV', p.y, body.ground || body.swim ? 9 : p.y < this.y ? 12 : 3.5, h); if (Math.abs(this.y - p.y) > 5) { this.y = p.y + Math.sign(this.y - p.y) * 5; this.yV = 0; }
+    const wide = this.mode === 'calm'; if (wide && this.manual <= 0) this.pitch = damp(this.pitch, 0.56, 2, dt); // a game on a field is seen from further off
+    const D = (this.wantDist * (wide ? 1.4 : 1) + (body.gliding ? 2.5 : 0)) * this.k; this.dist = snap ? D : damp(this.dist, D, 3, dt);
+    // the view starts and stops a blink after the pet, so a sudden push moves the pet and not the whole world. Worked out for a pet that moved evenly since the last picture, so no screen makes it tremble
+    if (snap || Math.hypot(p.x - this.ox, p.z - this.oz) > 3) { this.fx = this.fz = 0; } else { const k = Math.exp(-dt / TRAIL), q = (1 - k) * TRAIL / dt; this.fx = this.fx * k + (p.x - this.ox) * q; this.fz = this.fz * k + (p.z - this.oz) * q; } this.ox = p.x; this.oz = p.z;
+    const at = _a.set(p.x - this.fx, this.y + 1.15, p.z - this.fz), dist0 = this.dist, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); let dist = dist0, pit = this.pitch;
     // climb over hills instead of going through them
-    for (let t = 1; t <= 6; t++) { const d = dist0 * t / 6, cq = Math.cos(this.pitch), x = at.x + Math.sin(this.yaw) * cq * d, z = at.z + Math.cos(this.yaw) * cq * d, need = Math.atan2(this.w.ground(x, z) + 1.1 - at.y, cq * d); if (need > pit) pit = Math.min(1.25, need); }
-    this.lifted = snap ? pit : damp(this.lifted ?? pit, pit, pit > (this.lifted ?? pit) ? 9 : 2.2, dt); const P = this.lifted, cp = Math.cos(P);
+    for (let t = 1; t <= 6; t++) { const d = dist0 * t / 6, cq = Math.cos(this.pitch), need = Math.atan2(this.w.ground(at.x + sy * cq * d, at.z + cy * cq * d) + 1.1 - at.y, cq * d); if (need > pit) pit = Math.min(1.25, need); }
+    this.lifted = snap ? pit : damp(this.lifted ?? pit, pit, pit > (this.lifted ?? pit) ? 7 : 2.2, dt); const P = this.lifted, cp = Math.cos(P), sn = Math.sin(P);
     // pull in only when a cliff is in the way: buildings and trees melt away instead (see mat({fade}))
-    for (let t = 1; t <= 8; t++) { const d = dist0 * t / 8; if (this.w.ground(at.x + Math.sin(this.yaw) * cp * d, at.z + Math.cos(this.yaw) * cp * d) > at.y + Math.sin(P) * d - 0.2) { dist = Math.max(3.2, d - dist0 / 8); break; } }
-    this.near = snap ? dist : damp(this.near ?? dist, dist, dist < (this.near ?? dist) ? 14 : 2.5, dt);
-    _b.set(at.x + Math.sin(this.yaw) * cp * this.near, at.y + Math.sin(P) * this.near, at.z + Math.cos(this.yaw) * cp * this.near); const g = Math.max(this.w.ground(_b.x, _b.z), -0.2) + 0.7; if (_b.y < g) _b.y = g;
-    if (snap) { this.pos.copy(_b); this.look.copy(at); } else { this.pos.x = damp(this.pos.x, _b.x, 12, dt); this.pos.y = damp(this.pos.y, _b.y, 9, dt); this.pos.z = damp(this.pos.z, _b.z, 12, dt); this.look.x = damp(this.look.x, at.x, 14, dt); this.look.y = damp(this.look.y, at.y, 10, dt); this.look.z = damp(this.look.z, at.z, 14, dt); }
-    this.setFov(this.fovBase + (body.gliding ? 7 : 0) + clamp((sp - 8) * 1.2, 0, 10), dt, snap); this.apply(dt);
+    for (let t = 1, was = -1; t <= 8; t++) { const d = dist0 * t / 8, in_ = this.w.ground(at.x + sy * cp * d, at.z + cy * cp * d) - (at.y + sn * d - 0.2); if (in_ > 0) { dist = Math.max(2.8, dist0 / 8 * (t - 1 + clamp(-was / (in_ - was))) - 0.6); break; } was = Math.min(in_, -0.001); }
+    this.near = snap ? dist : damp(this.near ?? dist, dist, dist < (this.near ?? dist) ? 10 : 2.5, dt);
+    _b.set(at.x + sy * cp * this.near, at.y + sn * this.near, at.z + cy * cp * this.near); const low = Math.max(0, Math.max(this.w.ground(_b.x, _b.z), -0.2) + 0.7 - _b.y); this.over = snap ? low : damp(this.over, low, low > this.over ? 12 : 3, dt); _b.y += Math.max(this.over, low - 0.45);
+    // after a fixed shot the view glides back from wherever it was
+    if (snap) { this.offP.set(0, 0, 0); this.offL.set(0, 0, 0); } else { if (!this.pos.equals(this.mine)) { this.offP.copy(this.pos).sub(_b); this.offL.copy(this.look).sub(at); } const k = Math.exp(-5 * dt); this.offP.multiplyScalar(k); this.offL.multiplyScalar(k); }
+    at.y += this.near * RISE; this.pos.copy(_b).add(this.offP); this.look.copy(at).add(this.offL); this.mine.copy(this.pos);
+    this.setFov(this.fovBase + (body.gliding ? 7 : 0) + clamp((sp - 7) * 0.6, 0, 5), dt, snap); this.apply(dt);
   }
   setFov(f, dt, snap) { this.fov = snap ? f : damp(this.fov, f, 4, dt); if (Math.abs(this.cam.fov - this.fov) > 0.05) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); } }
 }
