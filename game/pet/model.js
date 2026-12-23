@@ -257,8 +257,8 @@ export function buildPet(pet, { shadow = true } = {}) {
     const a = joint(s < 0 ? 'armL' : 'armR', hips, [s * bR[0] * 0.86, 0.165, 0.02]), l = joint(s < 0 ? 'legL' : 'legR', root, [s * 0.155, 0.27, 0.0]), shin = joint(s < 0 ? 'shinL' : 'shinR', l, [0, 0, 0]), foot = joint(s < 0 ? 'footL' : 'footR', l, [0, -ANKLE, 0]); // the shin can grow and shrink, the foot turns by itself
     if (sp === 'bird') {
       add(a, wingGeo(s), coatMaterial({ ...look, pattern: 'solid', species: 'cat' }, 'limb', [1, 1, 1], { fur: '#' + shade(look.fur, -0.2).getHexString() }));
-      const f = new Builder(); [-0.45, 0, 0.45].forEach(t => f.add(G.cap(0.032, 0.09), '#f08a24', { p: [Math.sin(t) * 0.075, -0.057, 0.05 + Math.cos(t) * 0.05], r: [Math.PI / 2, 0, -t] }));
-      add(shin, new Builder().add(G.cap(0.028, 0.14), '#f08a24', { p: [0, -0.13, 0] }).build(), mat()); add(foot, f.build(), mat());
+      const f = new Builder().add(G.cap(0.028, 0.05), '#f08a24', { p: [0, -0.03, 0] }); [-0.45, 0, 0.45].forEach(t => f.add(G.cap(0.032, 0.09), '#f08a24', { p: [Math.sin(t) * 0.075, -0.057, 0.05 + Math.cos(t) * 0.05], r: [Math.PI / 2, 0, -t] }));
+      add(shin, new Builder().add(G.cap(0.028, 0.12), '#f08a24', { p: [0, -0.115, 0] }).build(), mat()); add(foot, f.build(), mat());
     } else {
       add(a, G.cap(0.098, 0.24, 8, 16).translate(0, -0.15, 0), coatMaterial(look, 'limb', [0.12, 0.42, 0.12]));
       const wide = sp === 'bunny' ? 1.18 : sp === 'bear' ? 1.12 : 1, legM = coatMaterial(look, 'limb', [0.14, 0.32, 0.14]);
