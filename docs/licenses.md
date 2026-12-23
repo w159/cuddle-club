@@ -5,7 +5,7 @@
 | All 3D models, animation, terrain, plants, buildings, clothes, furniture | Made by code in `game/world`, `game/pet`, `game/home`, `game/play` | This project |
 | All icons and coloring pages | Drawn as SVG for this game in `game/ui/icons.js` and `game/paint/pages.js` | This project |
 | All music and sound effects | Written for this game, played by code in `game/audio.js`. No samples. | This project |
-| The speaking voices, `game/voice/` | Made by computer for this game with VoxCPM2 by OpenBMB, from written descriptions in `tools/voice/cast.json`. Every voice is invented. None is a recording or a copy of a real person or a known character. | Clips: this project. VoxCPM2 is Apache 2.0 and is not shipped with the game |
+| The speaking voices, `game/voice/` | Made by computer for this game with VoxCPM2 by OpenBMB, and Daddy's with Qwen3-TTS by Alibaba's Qwen team, from written descriptions in `tools/voice/cast.json`. Every voice is invented. None is a recording or a copy of a real person or a known character. | Clips: this project. Both programs are Apache 2.0 and are not shipped with the game |
 | three.js 0.188 | `game/vendor/three.js`, trimmed to what is used and minified | MIT, text in `game/vendor/THREE-LICENSE.txt` |
 | Fredoka typeface | `game/fonts/fredoka.woff2` | SIL Open Font License 1.1, text in `game/fonts/FREDOKA-OFL.txt` |
 

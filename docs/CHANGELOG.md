@@ -9,6 +9,12 @@
 - Parent corner: a switch for these letters, a button to look for them now, and what is sent. The privacy text says it too.
 - The save, paintings, photos, voice clips and the letters of the day are unchanged.
 
+## v12, branch feature/natural-voices: Daddy talks like a person
+
+- Daddy has a new voice, chosen by ear from four. It talks to the child the way people do: the pitch moves, the gaps differ, and it does not stop for a second at every full stop. All 71 of his lines are recorded again: the holiday letters, the thirty letters, Briar Briar and the hug. His words are the same.
+- Every take was measured against people reading to children, and the closest one was kept (`tools/voice/rhythm.py`).
+- When recordings change while the game is open, it reads them again instead of cutting them in the wrong places.
+
 ## v11, branch feature/crafted-look: the whole game made by hand, its look, sound and feel
 
 - The island is lit after dark. Lamps, windows, the bakery oven and strings of lights throw warm pools on the ground and on whoever stands in them. Crystals, mushrooms and the fountain glow.

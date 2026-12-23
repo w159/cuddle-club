@@ -8,3 +8,4 @@ old/
 server/public/*
 !server/public/robots.txt
 !server/public/send/
+__pycache__/
