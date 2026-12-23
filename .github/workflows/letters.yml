@@ -3,7 +3,7 @@ name: letters
 on:
   push:
     branches: ['feature/**']
-    paths: ['game/data/mailbag.js', 'game/data/letters.js', 'game/ui/daily.js', 'tests/play-letters.mjs', 'tests/letters.mjs', '.github/workflows/letters.yml']
+    paths: ['game/data/mailbag.js', 'game/data/letters.js', 'game/ui/daily.js', 'game/ui/letters.js', 'tests/play-letters.mjs', 'tests/letters.mjs', '.github/workflows/letters.yml']
   workflow_dispatch:
 concurrency:
   group: letters-${{ github.ref }}

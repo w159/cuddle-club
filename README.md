@@ -2,7 +2,7 @@
 
 A 3D island adventure for children of 6 to 10, played in a browser on an iPad, phone or computer. You make a pet, play as that pet, and bring back the 50 Star Lights that blew out of the lighthouse.
 
-- No accounts, no ads, no links out. Everything stays on the device, unless a parent switches on the AI friends (`docs/architecture.md`, The AI friends).
+- No accounts, no ads, no links out. Everything stays on the device, unless a parent types the family code. That switches on the AI friends and Daddy's letters from his phone (`docs/architecture.md`).
 - Works with no network after the first visit. On an iPad: open the site in Safari, Share, Add to Home Screen.
 - No build step. The files in this repository are the game.
 
@@ -17,7 +17,7 @@ Open the address it prints. A plain `file://` page will not work, because browse
 ## Test it
 
 ```
-npm test             # save migration, paint bucket, offline list, house rules, the friends' server (needs Node 22, nothing to install)
+npm test             # save migration, paint bucket, offline list, house rules, the friends' server, Daddy's letters (needs Node 22, nothing to install)
 npm i --no-save playwright && npx playwright install chromium webkit
 npm run play -- webkit screens out     # plays the game in a real browser and saves pictures
 ```
@@ -30,7 +30,9 @@ GitHub Pages serves the main branch. Before a release: add new files to the list
 
 ## For parents
 
-Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The AI friends are switched on there too, with the family code from Vercel.
+Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The family code from Vercel goes there too, once. It switches on the AI friends, and brings in the letters and voice notes that Daddy sends from his phone.
+
+Daddy writes and records at https://cuddle-club-friends.vercel.app/send/, with a code of his own, to one child or to all of them. Setting that up: `server/README.md`, Daddy's letters.
 
 ## Where things are
 
@@ -42,7 +44,8 @@ Menu, Settings, For grown-ups. A multiplication question opens it. There you can
 | `game/pet/` | The pets, their movements and clothes |
 | `game/play/` | Walking, camera, friends, stars, garden, toys, the activities and the friends' chats |
 | `game/ai/` | What the friends can say, the safety rules, and the link to the server |
-| `server/` | The small server that holds the Ollama key |
+| `server/` | The small server that holds the Ollama key and Daddy's letters |
+| `server/public/send/` | Daddy's page: write, record, send, take back |
 | `game/home/` | The clubhouse, pet care, decorating |
 | `game/paint/` | Paint Studio |
 | `game/ui/` | Panels, buttons, icons, dressing room, mailbox, parent corner |
