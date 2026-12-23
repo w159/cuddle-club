@@ -2,7 +2,7 @@
 import { THREE, U, NO_ISLE, smooth } from './gfx/core.js';
 import { A } from './app.js';
 import { load, S, save, bus, cur, track, badge, kids } from './save.js';
-import { Game } from './game.js';
+import { Game, FRIENDS } from './game.js';
 import { Actor } from './play/actor.js';
 import { Title, flyIn, logo, hello } from './opening.js';
 import { FX } from './play/fx.js';
@@ -48,7 +48,7 @@ async function start() {
   A.renderer = r; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = !!A.debug; if (document.fonts && document.fonts.load) { try { await Promise.race([document.fonts.load('700 40px Fredoka'), new Promise(q => setTimeout(q, 1500))]); } catch (e) { /* falls back to a system font */ } }
   await step(22); const g = A.game = new Game(2); await step(80); applyTier(S.settings.quality === 'auto' ? guess() : { low: 1, high: 4 }[S.settings.quality]); window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 250)); screens(g);
   const old = !S.isNew && S.pets.length, open = new Title(g, old);
-  r.compile(g.scene, g.cam); await step(96); A.ready = true; last = performance.now(); requestAnimationFrame(frame); await step(100); boot.classList.add('gone'); setTimeout(() => boot.remove(), 600); setTimeout(() => warm(g.friends.list.map(f => f.pet)), 1500);
+  r.compile(g.scene, g.cam); await step(96); A.ready = true; last = performance.now(); requestAnimationFrame(frame); await step(100); boot.classList.add('gone'); setTimeout(() => boot.remove(), 600); setTimeout(() => { if (A.tier > 0) warm(FRIENDS.map(f => f.pet)); }, 1500); /* not without a graphics chip: there it would hold up the music */
   const title = el(`<div class="title">${logo()}<div></div><div class="mid">${btn(old ? 'Play' : 'Start', 'play', 'play')}<div class="tagline">${old ? hello() : 'Star Island adventure'}</div></div></div>`); root().appendChild(title); const go = $('.play', title); if (matchMedia('(pointer: fine)').matches) go.focus({ preventScroll: true });
   loadIndex(); loadPack('narrator'); go.onclick = async () => { go.onclick = null; wake(); setTimeout(saveVoices, 6000); sfx.go ? sfx.go() : sfx.yay(); title.classList.add('out'); setTimeout(() => title.remove(), 320); playSong('green'); const enter = () => { open.gone(); g.start(); resize(); g.hud.show(false); };
     if (!S.pets.length) { const made = await A.make(); enter(); await A.setStage(null); await intro(g, made); } else if (!S.seen.island) { enter(); await intro(g); } else { if (kids().length > 1) await A.open('who'); const at = open.pos.clone(), look = open.look.clone(); enter(); await flyIn(g, at, look); g.play(); g.hud.zone(hello([S.settings.childName].filter(Boolean))); arrive(g); } };
