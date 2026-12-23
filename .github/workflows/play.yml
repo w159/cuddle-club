@@ -53,14 +53,10 @@ jobs:
           - { os: ubuntu-latest, browser: webkit, part: backup, views: 'ipad-land' }
           - { os: ubuntu-latest, browser: webkit, part: backup, views: 'ipad-port,phone-port' }
           - { os: ubuntu-latest, browser: chromium, part: move }
-          - { os: ubuntu-latest, browser: chromium, part: kids, views: 'ipad-land' }
-          - { os: ubuntu-latest, browser: chromium, part: kids, views: 'ipad-port' }
-          - { os: ubuntu-latest, browser: chromium, part: kids, views: 'phone-port' }
-          - { os: ubuntu-latest, browser: chromium, part: kids, views: 'phone-land' }
-          - { os: ubuntu-latest, browser: webkit, part: kids, views: 'ipad-land' }
-          - { os: ubuntu-latest, browser: webkit, part: kids, views: 'ipad-port' }
-          - { os: ubuntu-latest, browser: webkit, part: kids, views: 'phone-port' }
-          - { os: ubuntu-latest, browser: webkit, part: kids, views: 'phone-land' }
+          - { os: ubuntu-latest, browser: chromium, part: kids, views: 'ipad-land,phone-port' }
+          - { os: ubuntu-latest, browser: chromium, part: kids, views: 'ipad-port,phone-land' }
+          - { os: ubuntu-latest, browser: webkit, part: kids, views: 'ipad-land,phone-port' }
+          - { os: ubuntu-latest, browser: webkit, part: kids, views: 'ipad-port,phone-land' }
           - { os: ubuntu-latest, browser: chromium, part: cuts }
           - { os: ubuntu-latest, browser: webkit, part: cuts }
     runs-on: ${{ matrix.os }}
