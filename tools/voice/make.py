@@ -81,6 +81,8 @@ class Talker(Hearing):
         if kind == "Base": self.me = self.m.create_voice_clone_prompt(ref_audio=os.path.join(HERE, "refs", who + ".flac"), ref_text=c["sample"])
         log("ready", kind, os.cpu_count(), "cores")
     def say(self, text, seed, **_):
+        parts = text.split("... ")  # it runs straight past three dots, so what stands between them is said by itself, with a breath in between
+        if len(parts) > 1: said = [self.say(p, seed + i) for i, p in enumerate(parts)]; gap = np.zeros(int(.5 * self.sr), np.float32); return np.concatenate([y for x, _ in said for y in (trim(x, self.sr), gap)][:-1]), sum(r for _, r in said) / len(said)
         t = time.time(); torch.manual_seed(seed); k = {"text": text, "language": "English", "max_new_tokens": 60 + 2 * len(text)}  # 12.5 steps make one second of sound
         w, sr = self.m.generate_voice_clone(voice_clone_prompt=self.me, **k) if hasattr(self, "me") else self.m.generate_voice_design(instruct=self.how, **k)
         x = np.asarray(w[0], dtype=np.float32); assert sr == self.sr, sr; return x, (time.time() - t) / max(0.1, len(x) / sr)
@@ -178,7 +180,6 @@ def record(part, job):
         who, mood = row[0]["who"], row[0]["mood"]; talk = talks(who); own = near_hz(who) if talk else 0
         if (talk and who) != program or st is None: st = None; gc.collect(); program = talk and who; st = Talker(who) if talk else Studio()
         texts = [spoken(l) for l in row]; text = " ... ".join(texts); best = None
-        if talk: text = re.sub(r"\.\.\.(?= )", ".", text)  # this program runs past three dots, and stops at one
         for k in range(tries):
             seed = job.get("seed", 1) + 1000 * k + row[0]["id"]; x, rtf = st.say(text if talk else f"({MOODS[mood]['how']}){text}", seed, ref=ref_for(who, mood), cfg=job.get("cfg", 2.0), limit=len(text) + 9 * (len(row) - 1)); x = trim(x, st.sr); secs = len(x) / st.sr
             heard = st.hear(x); e, near = min((off(heard, text), off(heard, " ".join(l["text"] for l in row))), key=lambda q: q[1]); n = len(re.sub(r"[^a-z]", "", text.lower())); pace = secs / max(1, n + 3)  # seconds a letter
