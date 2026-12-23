@@ -6,7 +6,7 @@ on:
     paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml']
   workflow_dispatch:
 concurrency:
-  group: speed-${{ github.ref }}
+  group: speed-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   speed:
@@ -14,21 +14,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: webkit, part: 'smooth' }
-    runs-on: macos-latest
+          - { browser: webkit, part: 'move,sound', views: 'ipad-land' }
+          - { browser: webkit, part: 'stick', views: 'ipad-land' }
+          - { browser: chromium, part: 'stick', views: 'phone-port' }
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save playwright@1.63.0 && npx playwright install ${{ matrix.browser }}
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - run: git fetch --depth=1 origin "$BEFORE" && mkdir -p old && git archive FETCH_HEAD | tar -x -C old
         env: { BEFORE: 34b0413b1714021026fcc1421462bb1f8272128c }
       - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
-        env: { SHEETS: 1 }
+        env: { SHEETS: 1, DPR: 1, STRICT: 1, VIEWS: '${{ matrix.views }}' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: speed-${{ matrix.browser }}
+          name: speed-${{ matrix.browser }}-${{ strategy.job-index }}
           path: play-out
           if-no-files-found: ignore
