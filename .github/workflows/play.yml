@@ -2,7 +2,7 @@ name: play
 on:
   push:
     branches: ['feature/**']
-    paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml', '.github/workflows/letters.yml', '.github/workflows/mail.yml', 'server/public/**', 'tests/play-letters.mjs', 'tests/play-mail.mjs', 'tests/live.mjs'] # letters.yml and mail.yml test those
+    paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml', '.github/workflows/letters.yml', '.github/workflows/mail.yml', 'server/public/**', 'tests/play-letters.mjs', 'tests/play-mail.mjs', 'tests/play-send.mjs', 'tests/live.mjs'] # letters.yml and mail.yml test those
   pull_request:
   workflow_dispatch:
 concurrency:

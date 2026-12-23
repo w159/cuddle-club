@@ -1,9 +1,9 @@
-# Daddy's letters: his page, the server code and the mailbox together, apart from the long play run, so a change to them is known in minutes
+# Daddy's letters, and what the children send back: his page, the server code and the game together, apart from the long play run, so a change to them is known in minutes
 name: mail
 on:
   push:
     branches: ['feature/**']
-    paths: ['server/**', 'game/data/mail.js', 'game/ui/letters.js', 'game/ui/look.css', 'game/ui/hud.css', 'game/play/chat.js', 'tests/play-mail.mjs', 'tests/live.mjs', '.github/workflows/mail.yml']
+    paths: ['server/**', 'game/data/mail.js', 'game/data/outbox.js', 'game/data/hearts.js', 'game/ui/letters.js', 'game/ui/look.css', 'game/ui/hud.css', 'game/ui/send.js', 'game/paint/paint.js', 'game/play/chat.js', 'tests/play-mail.mjs', 'tests/play-send.mjs', 'tests/live.mjs', '.github/workflows/mail.yml']
   workflow_dispatch:
 concurrency:
   group: mail-${{ github.ref }}
@@ -21,9 +21,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, browser: chromium }
-          - { os: ubuntu-latest, browser: webkit }
-          - { os: macos-latest, browser: webkit } # records and plays with Apple's own sound code, as an iPhone and an iPad do
+          - { os: ubuntu-latest, browser: chromium, part: mail }
+          - { os: ubuntu-latest, browser: webkit, part: mail }
+          - { os: macos-latest, browser: webkit, part: mail } # records and plays with Apple's own sound code, as an iPhone and an iPad do
+          - { os: ubuntu-latest, browser: chromium, part: send, views: 'phone-port,phone-land' }
+          - { os: ubuntu-latest, browser: webkit, part: send, views: 'ipad-land,ipad-port' }
+          - { os: ubuntu-latest, browser: webkit, part: send, views: 'phone-port' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -31,8 +34,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
-      - run: node tests/play.mjs ${{ matrix.browser }} mail play-out
-        env: { SHEETS: 1, DPR: 1, STRICT: 1 } # goes red when it finds a problem
+      - run: node tests/play.mjs ${{ matrix.browser }} ${{ matrix.part }} play-out
+        env: { SHEETS: 1, DPR: 1, STRICT: 1, VIEWS: '${{ matrix.views }}' } # goes red when it finds a problem
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'mail-${{ matrix.os }}-${{ matrix.browser }}', path: play-out, if-no-files-found: ignore }
+        with: { name: '${{ matrix.part }}-${{ matrix.os }}-${{ matrix.browser }}-${{ strategy.job-index }}', path: play-out, if-no-files-found: ignore }

@@ -1,6 +1,7 @@
-// Daddy's page: write or record, look it over, send it, see what has arrived, take one back. It talks only to the server it came from.
+// Daddy's page: write or record, look it over, send it, see what has arrived, take one back, and look at what the children sent. It talks only to the server it came from.
 // What is not sent yet stays on this phone (IndexedDB), so a lost connection or a closed page loses nothing.
 import { icon } from '../game/ui/icons.js';
+import { HEARTS, heartSVG } from '../game/data/hearts.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], CODE = 'daddy-code', MOST = 180, ROOM = 4e6;
 $$('[data-i]').forEach(e => { e.innerHTML = icon(e.dataset.i); });
 let code = ''; try { code = localStorage.getItem(CODE) || ''; } catch (e) { /* a private window: ask each time */ }
@@ -12,17 +13,17 @@ const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 
 async function ask(body, { clip, ms = 20000, withCode = code } = {}) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms), headers = { 'x-daddy-code': encodeURIComponent(withCode) === withCode ? withCode : 'not-plain-text' }; let data = JSON.stringify(body);
   if (body.do === 'send') { data = new FormData(); data.set('letter', JSON.stringify(body)); if (clip) data.set('clip', clip, 'clip'); } else headers['content-type'] = 'application/json';
-  try { const r = await fetch('/api/mail', { method: 'POST', cache: 'no-store', credentials: 'omit', signal: stop.signal, headers, body: data }); if (r.ok) return body.do === 'play' ? await r.blob() : await r.json(); const j = await r.json().catch(() => ({})); throw Object.assign(new Error(j.error || r.status), { status: r.status, need: j.need }); } finally { clearTimeout(t); }
+  try { const r = await fetch('/api/mail', { method: 'POST', cache: 'no-store', credentials: 'omit', signal: stop.signal, headers, body: data }); if (r.ok) return body.do === 'play' || body.do === 'look' ? await r.blob() : await r.json(); const j = await r.json().catch(() => ({})); throw Object.assign(new Error(j.error || r.status), { status: r.status, need: j.need }); } finally { clearTimeout(t); }
 }
 const NEED = { storage: 'The server has no storage yet. Connect the Neon database to cuddle-club-friends in Vercel, then redeploy.', 'daddy code': 'DADDY_CODE is missing in Vercel, or shorter than 12 characters. Save it, then redeploy.', 'family code': 'FAMILY_CODE is missing in Vercel.', 'two codes': 'DADDY_CODE and FAMILY_CODE are the same. Make them different, so nobody with their iPad can write as you.' };
 const why = e => e.status === 503 ? NEED[e.need] || 'The server is not set up yet.' : e.status === 401 ? 'That is not your code. Check DADDY_CODE in Vercel.' : e.status === 429 ? (e.message === 'code' ? 'Too many wrong codes. Try again in an hour.' : 'That is enough for today. Try again tomorrow.') : e.status === 413 ? 'That is too long to send. Try a shorter recording.' : e.status === 415 ? 'That file is not a recording the game can play.' : e.status === 507 ? 'The storage is full. Take back some old voice notes first.' : e.status ? 'The server had a problem. Try again in a minute.' : navigator.onLine === false ? 'There is no internet right now.' : 'The server did not answer. Try again in a minute.';
 
 // ---------- the code ----------
 function gate(text, bad) { stopRec(); $('#app').hidden = true; $('#gate').hidden = false; say('#gate .msg', text, bad); }
-function enter() { $('#gate').hidden = true; $('#app').hidden = false; tab('new'); }
+function enter() { $('#gate').hidden = true; $('#app').hidden = false; tab('new'); count(); }
 $('#gate form').onsubmit = async e => { e.preventDefault(); const c = $('#code').value.trim(); if (!c) return say('#gate .msg', 'Type your code first.', true); say('#gate .msg', 'Checking...'); try { await ask({ do: 'hello' }, { withCode: c }); code = c; try { localStorage.setItem(CODE, c); } catch (q) { /* not remembered */ } $('#code').value = ''; $('#code').blur(); enter(); } catch (q) { say('#gate .msg', why(q), true); } };
 $('.forget').onclick = () => { code = ''; try { localStorage.removeItem(CODE); } catch (e) { /* nothing kept */ } gate('This phone has forgotten the code.'); };
-function tab(k) { $$('nav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === k))); $('#new').hidden = k !== 'new'; $('#sent').hidden = k !== 'sent'; if (k === 'sent') { stopRec(); $('.voice audio').pause(); list(); } }
+function tab(k) { $$('nav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === k))); $('#new').hidden = k !== 'new'; $('#sent').hidden = k !== 'sent'; $('#given').hidden = k !== 'given'; if (k !== 'new') { stopRec(); $('.voice audio').pause(); } if (k === 'sent') list(); if (k === 'given') gifts(); }
 $$('nav button').forEach(b => { b.onclick = () => tab(b.dataset.tab); });
 
 // ---------- the letter that is being written, kept on this phone until it has gone out ----------
@@ -68,7 +69,7 @@ $('.rec').onclick = async () => {
   } catch (e) { if (st) st.getTracks().forEach(t => t.stop()); if (ac) ac.close().catch(() => {}); if (rec === me) rec = null; $('.live').hidden = true; draw(); if (e.name !== 'Stopped') say('.vmsg', !st && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'The microphone is blocked for this page. On an iPhone: Settings, Apps, Safari, Microphone, Allow. Then load this page again. You can also choose a file.' : !st && e.name === 'NotFoundError' ? 'No microphone was found. You can choose a file instead.' : `The recording could not start (${e.name}). Close other apps that use the microphone and try again, or choose a file.`, true); }
 };
 // a call, or another app: what was recorded so far is kept
-document.addEventListener('visibilitychange', () => { if (document.hidden) { stopRec(); keep(); } else if (!$('#sent').hidden && !$('#app').hidden) list(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stopRec(); keep(); } else if (!$('#app').hidden) { if (!$('#sent').hidden) list(); else if (!$('#given').hidden) gifts(); else count(); } });
 window.addEventListener('pagehide', () => { stopRec(); keep(); });
 $('.voice input').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > ROOM) return say('.vmsg', `That file is ${(f.size / 1e6).toFixed(1)} MB. The most is 4 MB, which is about 4 to 8 minutes of talking.`, true);
@@ -97,6 +98,30 @@ async function list() {
     if (q.has && !q.shut) add(`Hear it${q.secs ? ` (${clock(q.secs)})` : ''}`, 'plain', async b => { b.disabled = true; m.textContent = 'Getting it...'; try { const a = document.createElement('audio'); a.controls = true; a.src = URL.createObjectURL(await ask({ do: 'play', id: q.id }, { ms: 60000 })); row.before(a); b.remove(); m.textContent = ''; a.play().catch(() => {}); } catch (e) { b.disabled = false; m.textContent = why(e); } }); else if (q.secs && !q.shut) m.textContent = 'The recording was let go here to make room. Their iPad keeps its own.';
     const back = add('Take it back', 'plain', () => { row.querySelectorAll('.btn').forEach(b => { b.hidden = true; }); m.textContent = 'Take it back? It also leaves their iPad, even if it has been opened.'; const yes = add('Yes, take it back', 'rose', async () => { yes.disabled = no.disabled = true; try { await ask({ do: 'back', id: q.id }); n.remove(); if (!L.children.length) say('.lmsg', 'Nothing sent yet.'); } catch (e) { yes.disabled = no.disabled = false; m.textContent = why(e); } }), no = add('Keep it', 'plain', () => { yes.remove(); no.remove(); m.textContent = ''; row.querySelectorAll('.btn').forEach(b => { b.hidden = false; }); }); }); void back; return n;
   }));
+}
+
+// ---------- what the children sent. The pictures are fetched when they come into view, and stay in the server until he deletes them ----------
+const SEEN = 'daddy-gifts-seen'; let shown = 20, ask2 = 0, looked = 0; try { looked = Number(localStorage.getItem(SEEN)) || 0; } catch (e) { /* counts all of them as new */ }
+const pics = new Map(), badge = n => { const b = $('nav .new'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; b.setAttribute('aria-label', `${n} new`); };
+const count = () => ask({ do: 'given' }).then(r => { if ($('#given').hidden) badge(r.gifts.filter(g => g.t > looked).length); }).catch(() => {}); // only a number on the tab: a problem shows when he opens it
+const sight = 'IntersectionObserver' in window ? new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { sight.unobserve(e.target); e.target.load(); } }), { rootMargin: '400px' }) : null;
+function gift(g, isNew) {
+  const n = document.createElement('article'), h = HEARTS.find(q => q[0] === g.heart); n.className = 'card gift' + (g.has ? '' : ' heart');
+  n.innerHTML = `<div class="top"><span><strong></strong>${when(g.t)}${g.place === 'live' ? '' : ', from the test copy'}</span>${isNew ? '<b>New</b>' : ''}</div>${g.shut ? '<p class="soft">Sent with an older code, so it cannot be shown here.</p>' : g.has ? '<div class="pic">Getting it...</div>' : `${heartSVG(g.heart)}<p>${h ? h[1] : 'A heart'}</p>`}<div class="row"></div><p class="msg" role="status"></p>`;
+  $('strong', n).textContent = g.from ? `From ${g.from}` : '';
+  const row = $('.row', n), m = $('.msg', n), add = (label, cls, act) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.onclick = () => act(b); row.append(b); return b; };
+  if (g.has && !g.shut) {
+    const name = `from-${(g.from || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'them'}-${new Date(g.t).toISOString().slice(0, 10)}.jpg`, share = add('Save or share', 'rose', async () => { const f = new File([pics.get(g.id)], name, { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }), pic = $('.pic', n); share.disabled = true;
+    pic.load = async () => { try { if (!pics.has(g.id)) pics.set(g.id, await ask({ do: 'look', id: g.id }, { ms: 60000 })); const i = new Image(); i.alt = g.from ? `A picture from ${g.from}` : 'A picture they sent you'; i.src = URL.createObjectURL(pics.get(g.id)); await i.decode(); pic.replaceChildren(i); share.disabled = false; } catch (e) { pic.textContent = e.status || !pics.has(g.id) ? why(e) : 'This picture cannot be shown.'; const b = document.createElement('button'); b.type = 'button'; b.className = 'link'; b.textContent = 'Try again'; b.onclick = () => { pic.textContent = 'Getting it...'; pic.load(); }; pic.append(b); } };
+  }
+  add('Delete', 'plain', () => { row.querySelectorAll('.btn').forEach(b => { b.hidden = true; }); m.textContent = `Delete this ${g.has ? 'picture' : 'heart'} for good?${g.has ? ' Save it first if you want to keep it.' : ''}`; const yes = add('Yes, delete it', 'rose', async () => { yes.disabled = no.disabled = true; try { await ask({ do: 'drop', id: g.id }); pics.delete(g.id); n.remove(); if (!$('.gifts').children.length) gifts(); } catch (e) { yes.disabled = no.disabled = false; m.textContent = why(e); } }), no = add('Keep it', 'plain', () => { yes.remove(); no.remove(); m.textContent = ''; row.querySelectorAll('.btn').forEach(b => { b.hidden = false; }); }); });
+  return n;
+}
+async function gifts() {
+  const mine = ++ask2, L = $('.gifts'); if (!L.children.length) say('.gmsg', 'Looking...'); let r; try { r = await ask({ do: 'given' }); } catch (e) { if (mine !== ask2) return; if (e.status === 401) return gate(why(e), true); return say('.gmsg', why(e), true); } if (mine !== ask2) return;
+  const l = r.gifts, was = looked; say('.gmsg', !l.length ? 'Nothing yet. On their iPad, open the parent corner and switch on Send to Daddy. Then they can send you a heart or a picture.' : r.full > 0.8 ? 'The space for their pictures is nearly full. Save the ones you like, then delete some here.' : '', r.full > 0.8);
+  L.replaceChildren(...l.slice(0, shown).map(g => gift(g, g.t > was))); $('.more').hidden = l.length <= shown; $('.more').onclick = () => { shown += 20; gifts(); }; $$('.pic', L).forEach(p => sight ? sight.observe(p) : p.load());
+  badge(0); if (l.length && l[0].t > looked) { try { localStorage.setItem(SEEN, l[0].t); } catch (e) { /* counted again next time */ } looked = l[0].t; }
 }
 
 draft('readonly', s => s.get('now')).then(d => { if (d) { now = { id: d.id, to: d.to ?? null, text: d.text || '', clip: null, secs: d.secs || 0 }; tried = true; box.value = now.text; if (d.data) setClip(new Blob([d.data], { type: d.type }), d.secs); } people(); draw(); });

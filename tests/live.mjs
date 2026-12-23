@@ -8,4 +8,6 @@ await ask('the mailbox, a wrong code', '/api/mail', GAME, { do: 'sync' }, { 'x-f
 await ask('sending, a wrong code', '/api/mail', AT, { do: 'hello' }, { 'x-daddy-code': 'not-the-code' }, '401');
 await ask('sending from the game', '/api/mail', GAME, { do: 'hello' }, { 'x-daddy-code': 'not-the-code' }, '403');
 await ask('another site', '/api/mail', 'https://example.com', { do: 'sync' }, { 'x-family-code': 'not-the-code' }, '403');
+// is the page the one of this branch? It is red until the server has been deployed from here
+const page = await fetch(AT + '/send/', { signal: AbortSignal.timeout(20000) }).then(async r => ({ html: await r.text(), rules: r.headers.get('content-security-policy') || '' }), () => ({ html: '', rules: '' })), third = page.html.includes('data-tab="given"') && /img-src [^;]*blob:/.test(page.rules); if (!third) wrong++; console.log(third ? 'ok     ' : 'PROBLEM', 'what the children send has its tab, and its pictures may be shown');
 process.exit(wrong ? 1 : 0);

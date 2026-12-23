@@ -1,6 +1,6 @@
 # The friends' server
 
-Two jobs: the AI friends (`/api/friend`) and Daddy's letters (`/api/mail`, further down).
+Three jobs: the AI friends (`/api/friend`), Daddy's letters, and what the children send back to him (both `/api/mail`, further down).
 
 For the AI friends it is a small server between the game and Ollama. The game is a public web page, so the Ollama key cannot be in it. This server holds the key, and it is the only thing that calls Ollama.
 
@@ -57,10 +57,10 @@ Until then `/api/mail` answers 503 and says which step is missing, and the game 
 
 | Code | Where it is typed | What it can do |
 |---|---|---|
-| `FAMILY_CODE` | Their iPad | Collect letters, and say which ones arrived and were opened |
-| `DADDY_CODE` | Daddy's phone, never their iPad | Write, look back, take back |
+| `FAMILY_CODE` | Their iPad | Collect letters, say which ones arrived and were opened, and give Daddy a heart or a picture |
+| `DADDY_CODE` | Daddy's phone, never their iPad | Write, look back, take back, and see or delete what they sent |
 
-So a person who has their iPad and the family code cannot write to them as Daddy. The server also refuses `DADDY_CODE` from any page but `/send/` on its own address. Ten wrong codes shut the door to that internet address for an hour, and a restart does not reset the count.
+So a person who has their iPad and the family code cannot write to them as Daddy, and cannot see what was sent to him. They could send him something. The server also refuses `DADDY_CODE` from any page but `/send/` on its own address. Ten wrong codes shut the door to that internet address for an hour, and a restart does not reset the count.
 
 ### The calls
 
@@ -75,6 +75,25 @@ All are `POST /api/mail` with JSON, except `send`, which is a form with the part
 | `sent` | `x-daddy-code` | | `letters`, each with `seen`: where (`live` or `copy`), what (`got`, `opened`, `cant`) and when |
 | `play` | `x-daddy-code` | `id` | the recording |
 | `back` | `x-daddy-code` | `id` | `ok` |
+
+### Hearts and pictures from the children
+
+Off until a parent switches on Send to Daddy in the parent corner. The same page, storage and codes are used, and nothing has to be set up besides the letters.
+
+| `do` | Header | Sends | Gets |
+|---|---|---|---|
+| `may` | `x-family-code` | | `ok`: the server is ready and the code is right |
+| `give` | `x-family-code` | `device`, `id`, `from` (the child's name), and either `heart` (a name from `lib/hearts.js`) or `data` (a JPEG in base64, 750 KB at most) | `ok`. The same id twice is kept once |
+| `given` | `x-daddy-code` | | `gifts`: `id`, `t`, `place` (`live` or `copy`), `from`, `heart` or `has` (a picture). `full`: how full the shelf is, 0 to 1 |
+| `look` | `x-daddy-code` | `id` | the picture |
+| `drop` | `x-daddy-code` | `id` | `ok` |
+
+- `cuddle_back` holds one row for each, locked like the letters. Which kind it is and the picture cannot be read in the database.
+- `from` is the name of the child it is from, at most 14 letters, locked away with the heart. `device` is checked by nobody and not kept.
+- Limits: 60 a day here and 20 a day for each child on a device, and 200 MB in all. When the shelf is full, new ones wait on the iPad. Nothing is let go by itself: Daddy deletes what he does not want to keep.
+- Deleting wipes the picture at once. Only its id stays, so that an iPad that missed the answer cannot bring it back.
+
+`lib/hearts.js` is an exact copy of `game/data/hearts.js`; `npm test` checks that.
 
 ### What is kept
 

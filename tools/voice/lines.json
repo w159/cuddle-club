@@ -2389,4 +2389,17 @@
 {"id":2388,"who":"daddy","text":"Everything is white today, like somebody gave the world a clean page. Go and make the first mark on it.","mood":"full of love, tender and close","pack":"letters-snow-5"},
 {"id":2389,"who":"daddy","text":"New things can make your tummy wobble. A lot of the time, that's just your tummy getting ready. Take a slow breath and give it a minute. If it still feels wrong, listen to it, and go tell a grown-up you trust.","mood":"full of love, tender and close","pack":"letters-brave-5"},
 {"id":2390,"who":"daddy","text":"Look for bird tracks in the snow. They look like tiny arrows, and they always point the wrong way. Birds are bad at giving directions.","mood":"full of love, tender and close","pack":"letters-snow-5"},
-{"id":2391,"who":"daddy","text":"Play in the snow as long as you like, but when your toes say \"that's enough,\" listen to them. Toes are smart. Then come in and get warm.","mood":"full of love, tender and close","pack":"letters-snow-5"}]
+{"id":2391,"who":"daddy","text":"Play in the snow as long as you like, but when your toes say \"that's enough,\" listen to them. Toes are smart. Then come in and get warm.","mood":"full of love, tender and close","pack":"letters-snow-5"},
+{"id":2392,"who":"narrator","text":"Pick a heart or a painting for Daddy!","mood":"full of love, tender and close","pack":"send"},
+{"id":2393,"who":"narrator","text":"Pick a heart or a painting!","mood":"full of love, tender and close","pack":"send"},
+{"id":2394,"who":"narrator","text":"Send this to Daddy?","mood":"curious and playful, with a rising questioning tone","pack":"send"},
+{"id":2395,"who":"narrator","text":"Do you want to send this one?","mood":"curious and playful, with a rising questioning tone","pack":"send"},
+{"id":2396,"who":"narrator","text":"It is on Daddy's page now. What a lovely thing to send!","mood":"cheering and celebrating, joyful, loud and proud","pack":"send"},
+{"id":2397,"who":"narrator","text":"It is there now. What a lovely thing to send!","mood":"cheering and celebrating, joyful, loud and proud","pack":"send"},
+{"id":2398,"who":"narrator","text":"There is no internet right now. It is safe here, and it goes by itself when the internet is back.","mood":"warm, kind and encouraging","pack":"send"},
+{"id":2399,"who":"narrator","text":"The mail is very busy. It is safe here, and it goes by itself later.","mood":"warm, kind and encouraging","pack":"send"},
+{"id":2400,"who":"narrator","text":"It is safe here, but it cannot go yet. Ask a grown-up to look in the parent corner.","mood":"warm, kind and encouraging","pack":"send"},
+{"id":2401,"who":"narrator","text":"Wow, that is a lot of love for one day! You can send more tomorrow.","mood":"very excited, delighted, lots of energy","pack":"send"},
+{"id":2402,"who":"narrator","text":"The mailbox is full of things that are waiting to go. Let them go first.","mood":"warm, kind and encouraging","pack":"send"},
+{"id":2403,"who":"narrator","text":"Sending is switched off. A grown-up can switch it on in the parent corner.","mood":"warm, kind and encouraging","pack":"send"},
+{"id":2404,"who":"narrator","text":"That one could not be sent. Try another one!","mood":"friendly and comforting, a small oops","pack":"send"}]
