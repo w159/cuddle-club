@@ -18,6 +18,6 @@ export class Beat {
   }
   time(raw) { // seconds since the last picture, as the browser says: gives back how long it really was
     if (raw > 0.25) { this.owed = 0; return raw; } const l = this.last; l.push(raw); if (l.length > 90) l.shift(); if (l.length < 10) return raw; if (this.n++ % 30 === 0) this.learn();
-    const b = this.beat, want = raw + this.owed, whole = Math.max(1, Math.floor(want / b + 0.25)) * b, over = Math.max(-2 * b, Math.min(2 * b, want - whole)), back = Math.max(-0.05 * b, Math.min(0.05 * b, over * (over > 0 ? 0.015 : 0.08))); this.owed = over - back; this.beat += back * 0.002; return whole + back;
+    const b = this.beat, want = raw + this.owed, whole = Math.max(1, Math.floor(want / b + 0.36)) * b, over = Math.max(-2 * b, Math.min(2 * b, want - whole)), back = Math.max(-0.05 * b, Math.min(0.05 * b, over * (over > 0 ? 0.015 : 0.08))); this.owed = over - back; this.beat += back * 0.002; return whole + back;
   }
 }

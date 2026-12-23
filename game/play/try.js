@@ -6,7 +6,7 @@ export function meter() {
   const tick = t => {
     requestAnimationFrame(tick); const d = t - last; last = t; const run = A.game.body.speed > 1; if (document.hidden || d > 2000 || d <= 0) { was = null; return; }
     if (was) { const q = { d, think: was.think, draw: was.draw }; l.push(q); if (run && (!top || d > top.d)) top = q; } was = { think: A.stats.think || 0, draw: A.stats.draw || 0 }; let all = 0; for (let i = l.length; i--;) { all += l[i].d; if (all > 10000) { l = l.slice(i); break; } } n++; if (l.length < 90 || t - at < 1000) return; at = t;
-    const s = l.map(q => q.d).sort((x, y) => x - y), beat = s[s.length >> 2], sum = s.reduce((x, y) => x + y, 0), late = s.filter(x => x > beat * 1.5).length, c = A.renderer.domElement;
+    const s = l.map(q => q.d).sort((x, y) => x - y), beat = A.stats.beat.beat * 1000 || 17, sum = s.reduce((x, y) => x + y, 0), late = s.filter(x => x > beat * 1.5).length, c = A.renderer.domElement;
     m.innerHTML = `Copy 4: ${Math.round(s.length / sum * 1000)} pictures a second${A.half ? ' (every other one)' : ''}, screen ${Math.round(1000 / beat)}, ${late} late in ten seconds<br>Longest waits now: ${[...l].sort((x, y) => y.d - x.d).slice(0, 2).map(say).join(', ')} ms<br>Longest while running: ${top ? say(top) : 'none yet'} ms<br>${c.width} x ${c.height}, step ${A.tier}, changed ${A.stats.changes || 0} times`;
   }; requestAnimationFrame(tick);
 }

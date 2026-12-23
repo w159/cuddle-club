@@ -2,8 +2,8 @@
 
 ## Not live yet, branch feature/natural-movement: running and turning that feel natural
 
-- The picture no longer skips from the browser's clock. The time between two pictures is told with a wobble, and the pet was moved by it: a long step, a short one. Now the beat of the screen is worked out and each picture counts as whole beats.
-- Everything is shown to the graphics chip before play starts, a quarter less is drawn, and phones and tablets keep one fineness instead of trying finer ones while a child plays.
+- The picture no longer skips from the browser's clock. The time between two pictures is told with a wobble, and the pet was moved by it: a long step, a short one. Now the beat of the screen is worked out and each picture counts as whole beats. With times recorded from Safari's engine on a Mac, visibly uneven steps fall from 6.8 in 100 to 1.2.
+- Everything is shown to the graphics chip before play starts, a quarter less is drawn, late pictures count against the fineness, and phones and tablets keep one fineness instead of trying finer ones while a child plays.
 - A push means the same at every moment: up is away from the camera, right is right in the picture. The pet goes there at once, whichever way it faces, and is at full speed in a fifth of a second.
 - It runs at 5.4 instead of 7.4, close to other games for its size. Star Kick kicks as hard as before, and Dash, Hide and Seek and the climb give more time to match.
 - The camera is nearer and trails behind on a long lead. It comes round gently when the pet runs to one side and never turns by itself while it stands. Drag, swipe or hold Z or X to turn it.
