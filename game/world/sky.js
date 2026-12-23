@@ -43,7 +43,7 @@ export class Sky {
       vertexShader: 'varying vec3 vW; varying float vZ; uniform float uTime; void main(){ vec4 w = modelMatrix * vec4( position, 1.0 ); w.y += sin( uTime * 0.9 + w.x * 0.18 + w.z * 0.13 ) * 0.055; vW = w.xyz; vec4 mv = viewMatrix * w; vZ = - mv.z; gl_Position = projectionMatrix * mv; }',
       fragmentShader: `varying vec3 vW; varying float vZ; uniform sampler2D tH; uniform float uTime, uSize, uNight, fogNear, fogFar; uniform vec3 cSea, cDeep, cSky, uSun, cSun, fogColor, uPlayer; ${NOISE}
         float cells( vec2 p ){ vec2 i = floor( p ), f = fract( p ); float a = 1.0, b = 1.0; for ( int y = -1; y <= 1; y ++ ) for ( int x = -1; x <= 1; x ++ ) { vec2 g = vec2( x, y ); vec2 o = vec2( h21( i + g ), h21( i + g + 17.3 ) ); o = 0.5 + 0.38 * sin( uTime * 0.9 + 6.28 * o ); float d = length( g + o - f ); if ( d < a ) { b = a; a = d; } else if ( d < b ) b = d; } return b - a; }
-        void main(){ vec2 w = vW.xz; vec2 uv = ( w / uSize + 0.5 ); float inside = step( 0.0, uv.x ) * step( uv.x, 1.0 ) * step( 0.0, uv.y ) * step( uv.y, 1.0 );
+        void main(){ vec2 w = vW.xz; vec2 uv = ( w / uSize + 0.5 ); float inside = smoothstep( 0.5, 0.40, max( abs( uv.x - 0.5 ), abs( uv.y - 0.5 ) ) ); // the shallows run out softly into the open sea
           float dep = mix( 6.0, texture2D( tH, uv * ( ${GRID}.0 / ${GRID + 1}.0 ) + 0.5 / ${GRID + 1}.0 ).r * 7.0 - 1.0, inside );
           float n = fbm( w * 0.35 + uTime * 0.05 );
           vec3 c = mix( cSea * vec3( 1.35, 1.18, 1.05 ), cSea, smoothstep( 0.1, 1.4, dep ) ); c = mix( c, cDeep, smoothstep( 1.6, 5.6, dep + ( n - 0.5 ) * 1.6 ) );

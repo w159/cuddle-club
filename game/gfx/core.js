@@ -53,7 +53,7 @@ CH.lights_lambert_fragment = `
 #ifdef CC_SNOW
 	{ vec3 sn = inverseTransformDirection( normal, viewMatrix ); float sk = uSnow * ( 1.0 - smoothstep( 30.0, 44.0, vIsle.x ) ) * ( 1.0 - smoothstep( 40.0, 56.0, vIsle.z ) );
 	#ifdef CC_TIPS
-		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.92, 0.94 ), sk * 0.66 );
+		diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.16, 0.34, 0.27 ), vec3( 0.74, 0.86, 0.92 ), smoothstep( 0.40, 0.95, diffuseColor.g ) ), sk * 0.9 );
 	#else
 		float on = sn.y + 0.10 * sin( vIsle.x * 5.0 + vIsle.y * 3.0 ) * sin( vIsle.z * 4.3 + 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.85, 0.93 ), sk * smoothstep( 0.50, 0.60, on ) );
 	#endif
@@ -101,6 +101,10 @@ export function mat(opts = {}) {
   else {
     m.onBeforeCompile = s => { onIsle(s);
       s.uniforms.uTime = U.time; s.uniforms.uWind = U.wind; s.uniforms.uPlayer = U.player; s.uniforms.uNight = U.night; s.uniforms.uEye = U.eye;
+      if (snow === 'tips') s.vertexShader = 'uniform float uSnow;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+        transformed.y *= 1.0 - 0.45 * uSnow * ( 1.0 - smoothstep( 30.0, 44.0, instanceMatrix[3].x ) ) * ( 1.0 - smoothstep( 40.0, 56.0, instanceMatrix[3].z ) ); // only the tops look out of the snow
+        #endif`);
       if (sway || push) s.vertexShader = swayVertex(s.vertexShader, sway, push);
       // thin leaves are lit as if they faced the sky from both sides
       if (flat) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal = normalize( vNormal );');
