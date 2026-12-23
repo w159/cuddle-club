@@ -4,5 +4,5 @@
   "type": "module",
   "scripts": { "build": "node copy-game.mjs" },
   "engines": { "node": "24.x" },
-  "dependencies": { "@vercel/functions": "^4.0.7" }
+  "dependencies": { "@neondatabase/serverless": "^1.2.2", "@vercel/functions": "^4.0.7" }
 }

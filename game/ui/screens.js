@@ -5,7 +5,8 @@ import { panel, panelOpen, closeAll, ask, toast, confetti, $, $$, el, root, icon
 import { petThumb } from '../gfx/thumbs.js';
 import { studio } from './studio.js';
 import { goHome } from '../home/home.js';
-import { openMail, mailWaiting, dad } from './love.js';
+import { openMail, dad } from './love.js';
+import { mailWaiting } from './letters.js';
 import { gate, parents } from './parent.js';
 import { ACTS, FUN, best, showScore } from '../play/act.js';
 import { GEAR, HIDDEN } from '../play/stars.js';

@@ -9,10 +9,11 @@
 import { S, KEY, RESTORING, FAMILY, KID, DEVICE, freeze, everyone, gameKeys } from '../save.js';
 import { database as paint } from '../paint/store.js';
 import { database as media } from './media.js';
+import { database as mail } from './mail.js';
 
 // Every store in these databases is copied as it is, so a new store needs nothing here. A new database needs one line,
 // under the name it has after 'cuddle-club-'. `npm test` finds one that is missing.
-export const BASES = { paint, media };
+export const BASES = { paint, media, mail };
 // Belongs to the device and not to the game: never written to a file, and a restore leaves this device's own in place.
 export const OWN = DEVICE; // the list is in save.js: the children share these too
 const MAGIC = 'CUDDLE-CLUB-COPY', FORMAT = 2, HEAD = 56;

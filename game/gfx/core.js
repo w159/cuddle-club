@@ -86,6 +86,9 @@ export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+export const wrap = a => a - Math.PI * 2 * Math.round(a / Math.PI / 2); // an angle as the short way round
+// One step of a spring that never overshoots, worked out exactly, so it ends in the same place at any frame rate. o[x] is the value, o[v] its speed, w how quick it is.
+export function spring(o, x, v, goal, w, dt) { const d = o[x] - goal, t = (o[v] + w * d) * dt, e = Math.exp(-w * dt); o[x] = goal + (d + t) * e; o[v] = (o[v] - w * t) * e; }
 export function dampAngle(a, b, k, dt) {
   let d = (b - a) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
@@ -115,12 +118,13 @@ export function mat(opts = {}) {
       if (flat) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal = normalize( vNormal );');
       // whatever stands between the camera and the pet melts away in a dot pattern
       if (fade) s.fragmentShader = 'uniform vec3 uEye;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        { float fz = vViewPosition.z, ez = -uEye.z; if ( fz < ez - 1.3 ) { float r = length( ( vViewPosition.xy / -fz - uEye.xy / -ez ) * vec2( 1.0, 0.85 ) ); float a = max( smoothstep( 0.16, 0.34, r ), smoothstep( ez - 2.6, ez - 1.3, fz ) ) * smoothstep( 0.6, 2.4, fz );
+        { float fz = vViewPosition.z, ez = -uEye.z; if ( fz < ez - 1.3 ) { float r = length( ( vViewPosition.xy / -fz - uEye.xy / -ez ) * vec2( 1.0, 0.85 ) ); float a = max( smoothstep( 0.27, 0.33, r ), smoothstep( ez - 1.9, ez - 1.3, fz ) ) * smoothstep( 0.52, 0.6, fz / ez );
           vec2 q = mod( floor( gl_FragCoord.xy ), 4.0 ); float b = mod( q.x * 5.0 + q.y * 7.0 + q.x * q.y * 2.0, 16.0 ) / 16.0; if ( a < b + 0.04 ) discard; } }`);
       if (glow) s.fragmentShader = 'uniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${glow.toFixed(2)} * ( 0.35 + 0.65 * uNight );`);
     };
     m.customProgramCacheKey = () => `cc${sway}|${push}|${glow}|${rim}|${flat}|${fade}|${snow}`;
+    if (fade) m.userData.solid = mat({ ...opts, fade: false }); // the same look for things that cannot stand in the way. Phones and tablets draw a melting material far slower, even where nothing melts
   }
   return m;
 }
