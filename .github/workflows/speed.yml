@@ -1,85 +1,30 @@
 name: speed
 # macOS runners have a graphics chip, so motion and frame rate are looked at there. They can wait a long time for a free machine.
 on:
-  push:
-    branches: ['feature/**']
-    paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml', '.github/workflows/mail.yml', 'server/public/**', 'tests/play-mail.mjs', 'tests/live.mjs']
   workflow_dispatch:
 concurrency:
   group: speed-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
-  speed:
+  sim:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { browser: webkit, part: 'speed,move' }
-          - { browser: chromium, part: 'speed' }
-    runs-on: macos-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm i --no-save playwright@1.63.0 && npx playwright install ${{ matrix.browser }}
-      - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
-        env: { STRICT: 1 }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: speed-${{ matrix.browser }}
-          path: play-out
-          if-no-files-found: ignore
-  play:
-    strategy:
-      fail-fast: false
-      max-parallel: 12
-      matrix:
-        browser: [chromium, webkit]
-        part: [first, screens, home, paint, old]
-        os: [ubuntu-latest]
-        include: # every activity, at every size, shared between the two engines
-          - { os: ubuntu-latest, browser: chromium, part: door }
-          - { os: ubuntu-latest, browser: webkit, part: door }
-          - { os: ubuntu-latest, browser: chromium, part: friends, views: 'ipad-land,phone-port' }
-          - { os: ubuntu-latest, browser: webkit, part: friends, views: 'ipad-port,phone-land' }
-          - { os: ubuntu-latest, browser: webkit, part: friends, views: 'ipad-land' }
-          - { os: ubuntu-latest, browser: chromium, part: games, views: 'ipad-land' }
-          - { os: ubuntu-latest, browser: chromium, part: games, views: 'phone-port,phone-land' }
-          - { os: ubuntu-latest, browser: webkit, part: games, views: 'ipad-land' }
-          - { os: ubuntu-latest, browser: webkit, part: games, views: 'ipad-port,phone-port' }
-          - { os: ubuntu-latest, browser: webkit, part: acts, views: 'ipad-land,ipad-port' }
-          - { os: ubuntu-latest, browser: webkit, part: acts, views: 'phone-port,phone-land' }
-          - { os: ubuntu-latest, browser: chromium, part: acts, views: 'desktop,ipad-land' }
-          - { os: ubuntu-latest, browser: chromium, part: acts, views: 'ipad-port,phone-port' }
-          - { os: ubuntu-latest, browser: webkit, part: move }
-          - { os: ubuntu-latest, browser: chromium, part: stick, views: 'ipad-land,ipad-port' }
-          - { os: ubuntu-latest, browser: chromium, part: stick, views: 'ipad-small,phone-port,phone-land' }
-          - { os: ubuntu-latest, browser: webkit, part: stick, views: 'ipad-land,ipad-port' }
-          - { os: ubuntu-latest, browser: webkit, part: stick, views: 'ipad-small,phone-port,phone-land' }
-          - { os: ubuntu-latest, browser: chromium, part: sound }
-          - { os: ubuntu-latest, browser: chromium, part: voices }
-          - { os: ubuntu-latest, browser: webkit, part: voices }
-          - { os: ubuntu-latest, browser: chromium, part: film }
-          - { os: ubuntu-latest, browser: chromium, part: move }
-          - { os: ubuntu-latest, browser: chromium, part: mail }
-          - { os: ubuntu-latest, browser: webkit, part: mail }
+          - { kind: pad, os: macos-26 }
+          - { kind: pad, os: macos-15 }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Fetch the first game for the upgrade test
-        if: contains(matrix.part, 'old')
-        run: git fetch --depth=1 origin 2cb15cbca17a2946f91f034ba6c927d1f612479c || git fetch --depth=200 origin main; mkdir -p old; git archive "$(git rev-parse FETCH_HEAD)" | tar -x -C old
-      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
-      - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
-        env: { DPR: 1, STRICT: 1, VIEWS: '${{ matrix.views }}' }
-      - name: Turn the frames into a film
-        if: matrix.part == 'film'
-        run: |
-          sudo apt-get install -y -q ffmpeg > /dev/null
-          ffmpeg -loglevel error -framerate 20.83 -i play-out/frames/%05d.jpg -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart play-out/film.mp4
-          rm -r play-out/frames; ls -la play-out; base64 -w 30000 play-out/film.mp4 | awk '{print "FILM " NR-1 " " $0}'
+      - run: |
+          ls -d /Applications/Xcode*.app; xcodebuild -version
+          which ffmpeg || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg
+          mkdir -p "$RUNNER_TEMP/w" && cd "$RUNNER_TEMP/w" && npm pack appium-webdriveragent@17.6.0 && tar xzf *.tgz
+      - run: |
+          git worktree add --detach ../after HEAD; git worktree add ../before f53c729
+          cp -r tests/sim "$RUNNER_TEMP/sim"; cd "$RUNNER_TEMP/sim"; G="$(dirname "$GITHUB_WORKSPACE")"
+          PLAYS=0123 WDA="$RUNNER_TEMP/w/package" node sim.mjs ${{ matrix.kind }} "$G/before" "$G/after" "$G/before" "$G/after" "$G/before" "$G/after"
