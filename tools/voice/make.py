@@ -178,6 +178,7 @@ def record(part, job):
         who, mood = row[0]["who"], row[0]["mood"]; talk = talks(who); own = near_hz(who) if talk else 0
         if (talk and who) != program or st is None: st = None; gc.collect(); program = talk and who; st = Talker(who) if talk else Studio()
         texts = [spoken(l) for l in row]; text = " ... ".join(texts); best = None
+        if talk: text = re.sub(r"\.\.\.(?= )", ".", text)  # this program runs past three dots, and stops at one
         for k in range(tries):
             seed = job.get("seed", 1) + 1000 * k + row[0]["id"]; x, rtf = st.say(text if talk else f"({MOODS[mood]['how']}){text}", seed, ref=ref_for(who, mood), cfg=job.get("cfg", 2.0), limit=len(text) + 9 * (len(row) - 1)); x = trim(x, st.sr); secs = len(x) / st.sr
             heard = st.hear(x); e, near = min((off(heard, text), off(heard, " ".join(l["text"] for l in row))), key=lambda q: q[1]); n = len(re.sub(r"[^a-z]", "", text.lower())); pace = secs / max(1, n + 3)  # seconds a letter
