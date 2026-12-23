@@ -70,6 +70,7 @@ When a step fails, the old records are put back at once. When the device goes of
 - **Something that belongs to the device** and not to the game, such as the family code, goes in `OWN`. It is never written to a file, and a restore keeps the device's own. Put every new secret there.
 - A store that the file does not know, because the file is older, is left as it is. A file with a store that the game does not know is refused as newer.
 - Raise `FORMAT` only when an older game could no longer read the file correctly.
+- Format 1 holds one game: `{ made, game, bases, parts }`. A file with several children's games is format 2, and `openCopy()` must go on reading format 1. A game that knows only format 1 refuses format 2 as newer and changes nothing.
 - On a touch screen the file goes through the share window (Save to Files), because an installed iPad app has no way back from a download page. Elsewhere it is a download.
 
 ## Voices
