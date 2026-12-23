@@ -2,7 +2,7 @@ name: play
 on:
   push:
     branches: ['feature/**']
-    paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml']
+    paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml', '.github/workflows/mail.yml', 'server/public/**', 'tests/play-mail.mjs', 'tests/live.mjs'] # mail.yml tests those
   pull_request:
   workflow_dispatch:
 concurrency:
@@ -55,9 +55,6 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: sound }
           - { os: ubuntu-latest, browser: chromium, part: voices }
           - { os: ubuntu-latest, browser: webkit, part: voices }
-          - { os: ubuntu-latest, browser: chromium, part: mail }
-          - { os: ubuntu-latest, browser: webkit, part: mail }
-          - { os: macos-latest, browser: webkit, part: mail } # records and plays with Apple's own sound code, as an iPhone and an iPad do
           - { os: ubuntu-latest, browser: chromium, part: film }
           - { os: ubuntu-latest, browser: chromium, part: move }
     runs-on: ${{ matrix.os }}
@@ -71,7 +68,7 @@ jobs:
         run: git fetch --depth=1 origin 2cb15cbca17a2946f91f034ba6c927d1f612479c || git fetch --depth=200 origin main; mkdir -p old; git archive "$(git rev-parse FETCH_HEAD)" | tar -x -C old
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
-        env: { SHEETS: 1, DPR: 1, VIEWS: '${{ matrix.views }}', STRICT: "${{ matrix.part == 'mail' && '1' || '' }}" } # the mail part goes red when it finds a problem
+        env: { SHEETS: 1, DPR: 1, VIEWS: '${{ matrix.views }}' }
       - name: Turn the frames into a film
         if: matrix.part == 'film'
         run: |
