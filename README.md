@@ -18,7 +18,7 @@ Open the address it prints. A plain `file://` page will not work, because browse
 ## Test it
 
 ```
-npm test             # save migration, copy and restore, paint bucket, offline list, house rules, the friends' server, Daddy's letters (needs Node 22, nothing to install)
+npm test             # save migration, copy and restore, paint bucket, offline list, house rules, the friends' server, Daddy's letters, the iPad check (needs Node 22, nothing to install)
 npm i --no-save playwright && npx playwright install chromium webkit
 npm run play -- webkit screens out     # plays the game in a real browser and saves pictures
 ```
@@ -31,7 +31,7 @@ GitHub Pages serves the main branch. Before a release: add new files to the list
 
 ## For parents
 
-Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The family code from Vercel goes there too, once. It switches on the AI friends, and brings in the letters and voice notes that Daddy sends from his phone. The weather in the letters has a switch of its own.
+Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The family code from Vercel goes there too, once. It switches on the AI friends, and brings in the letters and voice notes that Daddy sends from his phone. The weather in the letters has a switch of its own. The iPad check there tries the game on that device and ends in one screen to photograph.
 
 Daddy writes and records at https://cuddle-club-friends.vercel.app/send/, with a code of his own, to one child or to all of them. Setting that up: `server/README.md`, Daddy's letters.
 

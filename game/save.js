@@ -72,7 +72,8 @@ let block = false, timer = 0;
 
 // ---------- the children: who there is and who is playing ----------
 // FAMILY is only this list. It is first written when there is a second child. Without it there is one child, and everything is as it always was.
-const NAME = fresh().settings.childName, trim = n => String(n || '').trim().slice(0, 14), keyOf = id => id ? KID + id : KEY, put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { console.warn('Cuddle Club could not save', e); return false; } }, has = k => { try { return localStorage.getItem(k) !== null; } catch (e) { return false; } }; // a browser can refuse all storage: then there is one child, and the game still runs
+const NAME = fresh().settings.childName, trim = n => String(n || '').trim().slice(0, 14), put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { console.warn('Cuddle Club could not save', e); return false; } }, has = k => { try { return localStorage.getItem(k) !== null; } catch (e) { return false; } }; // a browser can refuse all storage: then there is one child, and the game still runs
+export const keyOf = id => id ? KID + id : KEY; // where a child's game is kept
 let slot = '', family = { now: '', list: [{ id: '', name: NAME }] }; // slot: whose game S is. S is only ever written there
 export const mine = k => slot ? `${k}-${slot}` : k; // the name, for this child, of something that is kept outside the save
 // belongs to the device and not to a child: the same for everyone who plays here, and never in a file with a copy of the game. The settings

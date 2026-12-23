@@ -60,6 +60,8 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: tales, views: 'ipad-land,phone-port' }
           - { os: ubuntu-latest, browser: webkit, part: tales, views: 'ipad-land,phone-land' }
           - { os: ubuntu-latest, browser: webkit, part: tales, views: 'ipad-port,phone-port' }
+          - { os: ubuntu-latest, browser: chromium, part: check }
+          - { os: ubuntu-latest, browser: webkit, part: check }
           - { os: ubuntu-latest, browser: chromium, part: sound }
           - { os: ubuntu-latest, browser: chromium, part: voices }
           - { os: ubuntu-latest, browser: webkit, part: voices }

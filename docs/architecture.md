@@ -204,6 +204,19 @@ His recordings are shown as his and played as they are. A written letter has no 
 
 An iPhone records AAC in an MP4 file, which an iPad plays. The page asks for that first and falls back to WebM on browsers that have nothing else.
 
+## The iPad check
+
+`game/check.js` measures and judges, `game/ui/check.js` shows it. It is started from the parent corner.
+
+- The check saves once, and then `freeze(true)` in `save.js` blocks every write until the page is loaded again. It looks at the game of the child who is playing. The check always ends in a reload, so whatever happened on the island meanwhile is thrown away.
+- `borrow()` puts an empty activity in `g.act`. While an activity owns the island, no star, friend, present or stretch break can come up.
+- Speed is judged on the worst pictures as well as the average (`paces`, `judgePace`), against what the screen does with nothing drawn. A device held to 30 by Low Power Mode is told so.
+- Her stores are only read. Tests write to `cuddle-club-check`, a key and a database of their own, and take it away again. A store that does not exist is not opened, because an empty one would stop the game from making its own.
+- The offline part reads the file list out of `sw.js` (`readList`), so keep `CACHE`, `VOICES`, `PACKS` and one file to a line there.
+- `tests/check.mjs` and the part `check` in `tests/play.mjs` break each thing on purpose. A new line in the result needs a test that makes it fail.
+
+The figures for each region: pictures a second, then milliseconds between pictures (middle, 95%, 99%, longest), the share that came late, the longest wait on arrival, milliseconds of game work, draw calls, triangles, picture quality.
+
 ## Offline
 
 `sw.js` keeps every file and answers from there first. When it replaces one of the first game's versions it moves open windows on to the new one. Raise `CACHE` on every release.
