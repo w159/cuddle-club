@@ -1,25 +1,33 @@
 name: speed
 # macOS runners have a graphics chip, so motion and frame rate are looked at there. They can wait a long time for a free machine.
 on:
+  push:
+    branches: ['feature/**']
+    paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml']
   workflow_dispatch:
 concurrency:
-  group: speed-${{ github.ref }}-${{ github.run_id }}
+  group: speed-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  check:
+  speed:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { part: move, views: '' }
-          - { part: stick, views: 'ipad-land,phone-port' }
-          - { part: 'home,first', views: '' }
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+          - { browser: webkit, part: 'speed,move' }
+          - { browser: chromium, part: 'speed' }
+    runs-on: macos-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps webkit
-      - run: node tests/play.mjs webkit ${{ matrix.part }} play-out
-        env: { VIEWS: '${{ matrix.views }}', STRICT: 1, DPR: 1 }
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install ${{ matrix.browser }}
+      - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
+        env: { SHEETS: 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: speed-${{ matrix.browser }}
+          path: play-out
+          if-no-files-found: ignore
