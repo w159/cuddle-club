@@ -2,7 +2,7 @@
 
 A 3D island adventure for children of 6 to 10, played in a browser on an iPad, phone or computer. You make a pet, play as that pet, and bring back the 50 Star Lights that blew out of the lighthouse.
 
-- No accounts, no ads, no links out. Everything stays on the device, unless a parent types the family code. That switches on the AI friends and Daddy's letters from his phone. The weather has a switch of its own (`docs/architecture.md`).
+- No accounts, no ads, no links out. Everything stays on the device, unless a parent types the family code. That switches on the AI friends and Daddy's letters from his phone. With a switch of its own, a child can also send Daddy a heart or a picture. The weather has a switch of its own (`docs/architecture.md`).
 - Works with no network after the first visit. On an iPad: open the site in Safari, Share, Add to Home Screen.
 - Every child has a game of their own on the same device. Add a child in the parent corner.
 - No build step. The files in this repository are the game.
@@ -18,7 +18,7 @@ Open the address it prints. A plain `file://` page will not work, because browse
 ## Test it
 
 ```
-npm test             # save migration, copy and restore, paint bucket, offline list, house rules, the friends' server, Daddy's letters, the iPad check (needs Node 22, nothing to install)
+npm test             # save migration, copy and restore, paint bucket, offline list, house rules, the friends' server, Daddy's letters, sending to Daddy, the iPad check (needs Node 22, nothing to install)
 npm i --no-save playwright && npx playwright install chromium webkit
 npm run play -- webkit screens out     # plays the game in a real browser and saves pictures
 ```
@@ -33,7 +33,7 @@ GitHub Pages serves the main branch. Before a release: add new files to the list
 
 Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The family code from Vercel goes there too, once. It switches on the AI friends, and brings in the letters and voice notes that Daddy sends from his phone. The weather in the letters has a switch of its own. The iPad check there tries the game on that device and ends in one screen to photograph.
 
-Daddy writes and records at https://cuddle-club-friends.vercel.app/send/, with a code of his own, to one child or to all of them. Setting that up: `server/README.md`, Daddy's letters.
+Daddy writes and records at https://cuddle-club-friends.vercel.app/send/, with a code of his own, to one child or to all of them. What they send him is on the same page, under From them. It is off until Send to Daddy is switched on in the parent corner. Setting that up: `server/README.md`, Daddy's letters.
 
 The game lives on one device only. **Save a copy** in the parent corner puts all of it in one file: pets, stars, hearts, clubhouse, paintings, photos, recordings and the letters from Daddy's phone. **Restore a copy** puts it back there or on another device, and a new device also offers it on the first screen (I have a saved copy). The file holds names, photos and voices, so keep it somewhere private. It does not hold the family code: type that again on a new device.
 
@@ -49,7 +49,7 @@ The game lives on one device only. **Save a copy** in the parent corner puts all
 | `game/play/` | Walking, camera, friends, stars, garden, toys, the activities and the friends' chats |
 | `game/ai/` | What the friends can say, the safety rules, and the link to the server |
 | `server/` | The small server that holds the Ollama key and Daddy's letters |
-| `server/public/send/` | Daddy's page: write, record, send, take back |
+| `server/public/send/` | Daddy's page: write, record, send, take back, and see what the children sent |
 | `game/home/` | The clubhouse, pet care, decorating |
 | `game/paint/` | Paint Studio |
 | `game/ui/` | Panels, buttons, icons, dressing room, mailbox, parent corner |

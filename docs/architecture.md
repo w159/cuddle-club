@@ -117,6 +117,7 @@ The second island is a stage (`A.stage`), like the clubhouse. `Drift` in `game/d
 - Paintings: small pictures in the save (`art`), full size in IndexedDB `cuddle-club-paint`, store `kv`, under `src:` and a hash of the small picture. The same place and names as before. The unfinished painting is `draft3`, for another child `draft3-<id>`; the old `draft` is read and kept.
 - Photos and voice clips: IndexedDB `cuddle-club-media`, for all children. Only the name call (`briar`) and the special message (`special`) are per child, with `-<id>` behind the key.
 - Letters from Daddy's phone: IndexedDB `cuddle-club-mail`, store `letters`, one record for each (`id`, `t`, `to`, `text`, `secs`, `type`, `data`, `by`, `opened`, `told`). A store of its own, so an older version of the game still opens the photos and clips.
+- Hearts and pictures that are waiting to go to Daddy: IndexedDB `cuddle-club-outbox`, store `items`. Empty except while something waits. Each record says which child it is from (`kid`, the id of the game, and `name`). A copy of the game leaves it out, so nothing is sent a second time from another device.
 - A damaged save is copied to `<key>-bad` and the game starts from the next older one.
 
 ## A copy of the whole game
@@ -224,6 +225,24 @@ His recordings are shown as his and played as they are. A written letter has no 
 
 An iPhone records AAC in an MP4 file, which an iPad plays. The page asks for that first and falls back to WebM on browsers that have nothing else.
 
+## Sending to Daddy
+
+| File | Job |
+|---|---|
+| `game/ui/send.js`, `send-words.js` | The window in the mailbox, the question before something goes, the switch in the parent corner, and the words |
+| `game/data/outbox.js` | The switch, the queue on the device and the posting |
+| `game/data/hearts.js` | The eight hearts, drawn the same in the game and on his page |
+| `server/lib/mail.js` | `may` and `give` for the game, `given`, `look` and `drop` for his page (`server/README.md`) |
+| `server/public/send/` | From them, the third tab of his page |
+
+A child picks a heart, or one picture from the clubhouse wall: in the mailbox, in My art, or right after hanging a painting up. It is shown once more before it goes.
+
+What is sent: the color of the heart or the picture itself, drawn afresh as a JPEG of 1024 by 1024 at most, the name of the child it is from, an id made up for it, and the device's made-up id. No other picture. The game says that it is there only when the server has said so. Until then it stays in the queue and goes by itself: when the internet comes back, when the game is opened, and now and then while it is played. The id stays the same, so a lost answer never makes two.
+
+The switch (`S.ai.send`) holds the id of the device it was thrown on. It is in `DEVICE`, like the family code: one switch for all children, and never in a copy of the game. So is `S.ai.sent`, how many went today by child and in all. The family code alone does not switch sending on. Switching it off stops at once, also what is on its way. What was waiting stays until it is switched on again or a parent throws it away.
+
+The words never promise that Daddy answers or comes (`npm test` checks that).
+
 ## The iPad check
 
 `game/check.js` measures and judges, `game/ui/check.js` shows it. It is started from the parent corner.
@@ -244,7 +263,7 @@ The figures for each region: pictures a second, then milliseconds between pictur
 ## Rules
 
 - Never punish. No lives, no streaks, nothing lost by staying away.
-- Nothing leaves the device unless a parent saves a copy of the game somewhere, or has typed the family code, and then only what is listed under The AI friends, and which of Daddy's letters arrived and were opened. No links out. The parent corner is behind a multiplication question.
+- Nothing leaves the device unless a parent saves a copy of the game somewhere, or has typed the family code, and then only what is listed under The AI friends, which of Daddy's letters arrived and were opened, and, with a switch of its own, what a child picks to send to Daddy. No links out. The parent corner is behind a multiplication question.
 - What a child must know is spoken as well as shown.
 - Buttons are at least 44 px. Every window must fit a phone and an iPad both ways up.
 - No emoji, no assets from elsewhere. See `licenses.md`.

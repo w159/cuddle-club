@@ -78,7 +78,7 @@ let slot = '', family = { now: '', list: [{ id: '', name: NAME }] }; // slot: wh
 export const mine = k => slot ? `${k}-${slot}` : k; // the name, for this child, of something that is kept outside the save
 // belongs to the device and not to a child: the same for everyone who plays here, and never in a file with a copy of the game. The settings
 // are the same for everyone too, apart from the ones in OWN_SET
-export const DEVICE = [['ai', 'code'], ['ai', 'on'], ['ai', 'device'], ['sky', 'station'], ['sky', 'name']];
+export const DEVICE = [['ai', 'code'], ['ai', 'on'], ['ai', 'device'], ['ai', 'send'], ['ai', 'sent'], ['sky', 'station'], ['sky', 'name']];
 const MOST = 6, OWN_SET = ['childName', 'ageBand', 'kids'];
 function carry(to, from) { const s = { ...obj(from.settings) }; OWN_SET.forEach(k => { delete s[k]; if (k in obj(to.settings)) s[k] = to.settings[k]; }); to.settings = s; DEVICE.forEach(([a, b]) => { if (b in obj(from[a])) to[a] = { ...obj(to[a]), [b]: from[a][b] }; else if (to[a]) delete to[a][b]; }); return to; }
 function readFamily() { const f = obj(read(FAMILY)), seen = new Set(), list = arr(f.list).filter(q => q && (q.id === '' || /^[a-z0-9]{6,24}$/.test(q.id)) && !seen.has(q.id) && seen.add(q.id)).map(q => ({ ...q, name: trim(q.name) || NAME, mark: cl(num(q.mark), 0, MOST - 1) })); return f.v === 1 && seen.has('') ? { now: seen.has(f.now) ? f.now : '', list } : null; }
