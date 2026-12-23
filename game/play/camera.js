@@ -3,7 +3,7 @@
 // 2. It trails behind on a long lead. Running away from it or towards it turns nothing; running to one side brings it round gently, and it ends up behind.
 // 3. It never turns while the pet stands. A drag, a sideways swipe or the Z and X keys turn it.
 import { THREE, clamp, damp, smooth, spring, wrap } from '../gfx/core.js';
-const UP = new THREE.Vector3(0, 1, 0), TICK = 1 / 120, FAR = 6.8, TILT = 0.4, LEAD = 11, TRAIL = 0.11; // LEAD: the longer, the slower the view comes round. TRAIL: seconds the view hangs behind
+const UP = new THREE.Vector3(0, 1, 0), TICK = 1 / 120, FAR = 6.8, TILT = 0.4, LEAD = 11, TRAIL = 0.11, RISE = 0.1; // RISE: the view looks a little over the pet's head, so more of the way ahead shows and less empty ground in front. LEAD: the longer, the slower the view comes round. TRAIL: seconds the view hangs behind
 export class Rig {
   constructor(cam, world) { this.cam = cam; this.w = world; this.yaw = 0; this.pitch = TILT; this.dist = this.wantDist = FAR; this.look = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.manual = 0; this.shake = 0; this.shot = null; this.y = 0; this.k = 1; this.fov = 50; this.mode = 'behind'; this.spin = 0; this.yV = 0; this.push = 0; this.fx = this.fz = this.ox = this.oz = 0; this.over = 0; this.offP = new THREE.Vector3(); this.offL = new THREE.Vector3(); this.mine = new THREE.Vector3(); }
   aspect(a) { this.k = a < 1 ? 1.24 : a < 1.4 ? 1.06 : 1; this.fovBase = a < 1 ? 60 : 48; this.cam.aspect = a; this.cam.updateProjectionMatrix(); }
@@ -41,7 +41,7 @@ export class Rig {
     _b.set(at.x + sy * cp * this.near, at.y + sn * this.near, at.z + cy * cp * this.near); const low = Math.max(0, Math.max(this.w.ground(_b.x, _b.z), -0.2) + 0.7 - _b.y); this.over = snap ? low : damp(this.over, low, low > this.over ? 12 : 3, dt); _b.y += Math.max(this.over, low - 0.45);
     // after a fixed shot the view glides back from wherever it was
     if (snap) { this.offP.set(0, 0, 0); this.offL.set(0, 0, 0); } else { if (!this.pos.equals(this.mine)) { this.offP.copy(this.pos).sub(_b); this.offL.copy(this.look).sub(at); } const k = Math.exp(-5 * dt); this.offP.multiplyScalar(k); this.offL.multiplyScalar(k); }
-    this.pos.copy(_b).add(this.offP); this.look.copy(at).add(this.offL); this.mine.copy(this.pos);
+    at.y += this.near * RISE; this.pos.copy(_b).add(this.offP); this.look.copy(at).add(this.offL); this.mine.copy(this.pos);
     this.setFov(this.fovBase + (body.gliding ? 7 : 0) + clamp((sp - 7) * 0.6, 0, 5), dt, snap); this.apply(dt);
   }
   setFov(f, dt, snap) { this.fov = snap ? f : damp(this.fov, f, 4, dt); if (Math.abs(this.cam.fov - this.fov) > 0.05) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); } }

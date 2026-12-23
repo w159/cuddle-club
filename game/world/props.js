@@ -11,7 +11,7 @@ const LOGS = [[-52, -14, 0.5], [-70, 24, 2.1], [-40, 14, 1.2], [-84, 4, 0.2]];
 const STUMPS = [[-60, 6], [-68, -22], [-50, 22], [7.5, 20]];
 export const LAMPS = [[4.4, 8.8], [-4.4, 8.8], [-10.5, 4.2], [11, 2.8], [2.6, 30], [-28, 6], [-6, -16], [21, 7.4], [-5.5, 45], [46, 1.2], [63, 6.2], [-44, 7], [-61, 1.8], [5.2, 60], [-32.2, -57]];
 const BENCHES = [[5.8, 14.5, -1.4], [-5.8, 14.5, 1.4], [10, 28, 2.6], [-44, 0.5, 0.2], [-15.5, 74, 3.0]];
-export const matStill = mat(), matGlow = mat({ glow: 1.1, rim: false }), matBig = mat({ fade: true, snow: true }), matPost = mat({ fade: true });
+export const matStill = mat(), matGlow = mat({ glow: 1.1, rim: false }), matBig = mat({ fade: true, snow: true }), matPost = mat({ fade: true }), matBulb = mat({ glow: 1.1, rim: false, fade: true });
 const SWAY = { tree: mat({ sway: 0.018, fade: true, snow: true }), bush: mat({ sway: 0.03, fade: true, snow: true }), flower: mat({ sway: 0.13, push: 0.9 }), palm: mat({ sway: 0.02, fade: true }) };
 const DEPTH = { tree: swayDepth(0.018), bush: swayDepth(0.03) };
 export const grassMat = mat({ sway: 0.26, push: 1.5, rim: false, flat: true, snow: 'tips', side: THREE.DoubleSide });
@@ -29,7 +29,7 @@ export class Batch { // instanced copies, split by area so off-screen parts are 
   geo(name) { if (!this.geos.has(name)) this.geos.set(name, MODELS[name]()); return this.geos.get(name); }
   flush() {
     const out = []; this.sets.forEach(set => this.geo(set.name).forEach((g, gi) => {
-      const o = new THREE.InstancedMesh(g, gi ? matGlow : set.material, set.m.length); set.m.forEach((m, i) => o.setMatrixAt(i, m)); o.castShadow = set.shadow; o.receiveShadow = true; if (set.depth) o.customDepthMaterial = set.depth; o.computeBoundingSphere(); o.name = set.name; this.scene.add(o); out.push(o); if (SMALL.test(set.name)) this.near.push(o);
+      const o = new THREE.InstancedMesh(g, gi ? (set.material === matPost ? matBulb : matGlow) : set.material, set.m.length); set.m.forEach((m, i) => o.setMatrixAt(i, m)); o.castShadow = set.shadow; o.receiveShadow = true; if (set.depth) o.customDepthMaterial = set.depth; o.computeBoundingSphere(); o.name = set.name; this.scene.add(o); out.push(o); if (SMALL.test(set.name)) this.near.push(o);
     })); this.meshes = out; return out;
   }
 }
@@ -44,7 +44,7 @@ export function dress(scene, T, { grass = 1 } = {}) {
   // ---- buildings ----
   const place = (name, x, z, yaw = 0, y = null, s = 1) => {
     const d = BUILD[name](), g = new THREE.Group(); const yy = y ?? T.height(x, z); g.position.set(x, yy, z); g.rotation.y = yaw; g.scale.setScalar(s);
-    d.geos.forEach(q => g.add(mesh(q, !['fountain', 'easel', 'pier', 'goal'].includes(name) ? matBig : matStill))); if (d.glow) { const o = mesh(d.glow, matGlow, false); g.add(o); }
+    d.geos.forEach(q => g.add(mesh(q, !['fountain', 'easel', 'pier', 'goal'].includes(name) ? matBig : matStill))); if (d.glow) { const o = mesh(d.glow, matBulb, false); g.add(o); }
     scene.add(g); g.updateMatrixWorld(true); g.traverse(o => { o.matrixAutoUpdate = false; }); solids.model(d.col, x, yy, z, yaw, s); nodes[name] = g; g.userData.def = d; return g;
   };
   place('clubhouse', ...PLACES.clubhouse); place('lighthouse', ...PLACES.lighthouse, 0.35); place('shop', ...PLACES.shop, -PI * 0.62); place('mailbox', ...PLACES.mailbox, -0.25); place('board', ...PLACES.board, 0.35); place('fountain', ...PLACES.fountain); place('easel', ...PLACES.easel, -0.5); place('bakery', ...PLACES.bakery, 0.55);

@@ -32,7 +32,7 @@ export class Body {
     if (want > 0.08) { let off = wrap(Math.atan2(wx, wz) - this.yaw); if (Math.abs(off) > 2.4 && Math.abs(this.yawV) > 1 && off * this.yawV < 0) off += Math.sign(this.yawV) * Math.PI * 2; spring(this, 'yaw', 'yawV', this.yaw + off, this.gliding ? 6 : this.ground ? 17 : 14, dt); } else { this.yaw += this.yawV * dt; this.yawV *= Math.exp(-16 * dt); }
     this.turn = damp(this.turn, clamp(this.yawV / 6, -1, 1), 9, dt);
     // run: the pet goes straight where it is pushed, whichever way it still faces, and is at full speed in a fifth of a second
-    const slow = this.boost > 0 ? 0.15 : 1; if (want || this.ground || this.swim) { const w = (this.ground ? 24 : this.gliding ? 5.5 : 11) * slow, q = _q; q.x = v.x; q.z = v.z; q.ax = a.x; q.az = a.z; let gx = wx * top, gz = wz * top; const by = this.by; by.left -= dt;
+    const slow = this.boost > 0 ? 0.15 : 1; if (want || this.ground || this.swim) { const w = (this.ground ? (want > 0.08 ? 24 : 19) : this.gliding ? 5.5 : 11) * slow, q = _q; q.x = v.x; q.z = v.z; q.ax = a.x; q.az = a.z; let gx = wx * top, gz = wz * top; const by = this.by; by.left -= dt;
       if (by.left > 0 && this.ground && wx * by.x + wz * by.z < -0.35 * want) { const k = Math.max(0.75 * want, Math.abs(wz * by.x - wx * by.z)) * top * by.side; gx = -by.z * k; gz = by.x * k; } // pushed straight at a tree, a stump or a friend, the pet runs round it instead of stopping dead
       spring(q, 'x', 'ax', gx, w, dt); spring(q, 'z', 'az', gz, w, dt); v.x = q.x; v.z = q.z; a.x = q.ax; a.z = q.az; } else { const k = Math.exp(-0.6 * dt); v.x *= k; v.z *= k; a.x = a.z = 0; }
     if (this.boost > 0) this.boost -= dt;

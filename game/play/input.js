@@ -1,4 +1,5 @@
 // One set of controls from touch, keys, mouse and game pads.
+import { smooth } from '../gfx/core.js';
 export class Input {
   constructor(el, ui) {
     this.el = el; this.x = 0; this.y = 0; this.camX = 0; this.camY = 0; this.zoom = 0; this.jumpHeld = false; this.keys = new Set(); this.enabled = true; this.stick = null; this.drag = null; this.on = {}; this.touch = matchMediaCoarse(); this.ui = ui; this.pads = {}; this.named = {}; this.two = { x: 0, y: 0, t: 1 };
@@ -7,11 +8,11 @@ export class Input {
     el.addEventListener('contextmenu', e => e.preventDefault()); el.addEventListener('wheel', e => this.wheel(e), o);
     window.addEventListener('keydown', e => this.key(e, true)); window.addEventListener('keyup', e => this.key(e, false)); window.addEventListener('blur', () => this.release());
   }
-  // where the stick is held: on the pad itself it stays put, anywhere else on the left it comes to the thumb
-  grip(e) { const r = this.ui ? this.ui.rest() : { x: e.clientX, y: e.clientY, r: 66 }, on = Math.hypot(e.clientX - r.x, e.clientY - r.y) < r.r * 1.25; return { id: e.pointerId, x: on ? r.x : e.clientX, y: on ? r.y : e.clientY, R: r.r * 0.86, on, t: performance.now(), sx: e.clientX, sy: e.clientY, far: 0 }; }
+  // where the stick is held: it comes to the thumb, so putting a thumb down pushes nowhere. Only a thumb put down out on the rim of the pad means that way at once.
+  grip(e) { const r = this.ui ? this.ui.rest() : { x: e.clientX, y: e.clientY, r: 66 }, dx = e.clientX - r.x, dy = e.clientY - r.y, d = Math.hypot(dx, dy), on = d < r.r * 1.25, R = r.r * 0.86, k = on && d > 1 ? smooth(0.5, 0.95, d / r.r) * R / d : 0; return { id: e.pointerId, x: e.clientX - dx * k, y: e.clientY - dy * k, R, on, t: performance.now(), sx: e.clientX, sy: e.clientY, far: 0 }; }
   push(e) {
     const s = this.stick, R = s.R; let dx = e.clientX - s.x, dy = e.clientY - s.y; const d = Math.hypot(dx, dy);
-    if (!s.on && d > R * 1.25) { s.x += dx * (1 - R * 1.25 / d); s.y += dy * (1 - R * 1.25 / d); dx = e.clientX - s.x; dy = e.clientY - s.y; } // away from its pad the stick follows a thumb that wanders
+    if (d > R * 1.2) { s.x += dx * (1 - R * 1.2 / d); s.y += dy * (1 - R * 1.2 / d); dx = e.clientX - s.x; dy = e.clientY - s.y; } // the stick follows a thumb that wanders, so the way back is always short
     const m = Math.min(1, Math.hypot(dx, dy) / R), a = Math.atan2(dy, dx), k = m < 0.16 ? 0 : Math.min(1, (m - 0.16) / 0.64); this.x = Math.cos(a) * k; this.y = Math.sin(a) * k; if (this.ui) this.ui.stick(s, Math.cos(a) * m * R * 0.7, Math.sin(a) * m * R * 0.7); // the knob stays inside its ring
   }
   // a mouse wheel comes in big clicks, two fingers on a trackpad in a stream of tiny ones: both count for what they are. Sideways turns the view, a pinch zooms.
