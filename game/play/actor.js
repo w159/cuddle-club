@@ -1,5 +1,5 @@
 // A pet in the world: model, clothes, animation and where it stands. The player, friends and her other pets all use this.
-import { THREE, damp, dampAngle, clamp, G, Builder, mat, mesh, shade } from '../gfx/core.js';
+import { THREE, damp, dampAngle, clamp, lerp, G, Builder, mat, mesh, shade } from '../gfx/core.js';
 import { buildPet } from '../pet/model.js';
 import { dressPet } from '../pet/items.js';
 import { Animator } from '../pet/anim.js';
@@ -21,8 +21,8 @@ export class Actor {
   head(o = new THREE.Vector3()) { return this.P.j.skull.getWorldPosition(o); }
   faceTo(x, z, dt, k = 8) { this.yaw = dampAngle(this.yaw, Math.atan2(x - this.p.x, z - this.p.z), k, dt); }
   lookAt(v) { if (!v) { this.anim.wantYaw = this.anim.wantPitch = 0; return; } const h = this.head(_v), dx = v.x - h.x, dy = v.y - h.y, dz = v.z - h.z; let a = (Math.atan2(dx, dz) - this.yaw) % (Math.PI * 2); if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; this.anim.wantYaw = Math.abs(a) > 2 ? 0 : a; this.anim.wantPitch = -clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.5, 0.5); }
-  // a soft round shadow: shows where a jump will land, and stands in when real shadows are off
-  blobAt() { const h = this.floor === null ? 0 : Math.max(0, this.p.y - this.floor); this.blob.visible = A.tier === 0 || h > 0.25; this.blob.position.y = 0.05 - h; this.blob.scale.setScalar(Math.max(0.55, 1 - h * 0.05)); }
+  // a soft round shadow right under the feet: it ties the pet to the ground, shows where a jump will land, and stands in when real shadows are off
+  blobAt() { const h = this.floor === null ? 0 : Math.max(0, this.p.y - this.floor), k = A.tier === 0 ? 1 : lerp(0.62, 1, clamp(h * 1.5)); this.blob.position.y = 0.05 - h; this.blob.scale.setScalar(Math.max(0.55, k - h * 0.05 - Math.max(0, this.anim.cur.hop - 0.08) * 0.8)); }
   update(dt, turn = 0) { this.blobAt(); this.g.rotation.y = this.yaw; this.anim.speed = this.speed; this.anim.vy = this.vy; this.anim.update(dt, { turn }); if (this.P.wings) { const f = Math.sin(this.anim.t * (this.vy ? 16 : 3)) * (this.vy ? 0.7 : 0.18); this.P.wings.forEach((w, i) => { w.rotation.y = (i ? -1 : 1) * (0.35 + f); }); } }
   say() { sfx.voice(this.pet.species); }
   remove() { this.scene.remove(this.g); this.P.dispose(); if (this.P.worn) this.P.worn.forEach(o => o.traverse(q => q.geometry && q.geometry.dispose())); }

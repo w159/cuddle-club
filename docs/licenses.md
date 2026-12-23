@@ -10,4 +10,6 @@
 | The weather, when a parent switches it on | Asked from api.weather.gov, the National Weather Service of the United States. Nothing of it is kept in the game | Open data, free for any purpose |
 | Fredoka typeface | `game/fonts/fredoka.woff2` | SIL Open Font License 1.1, text in `game/fonts/FREDOKA-OFL.txt` |
 
+`tests/tone.m4a` is a plain tone made with ffmpeg for the tests. The game does not use it.
+
 There are no pictures, sounds, models or characters from any other game, show or brand.

@@ -1,0 +1,32 @@
+/* Daddy's page. It uses the game's letter paper, so what he writes looks the way it will be seen. */
+@font-face { font-family: Fredoka; src: url(../game/fonts/fredoka.woff2) format('woff2'); font-weight: 300 700; font-display: swap; }
+:root { --ink: #22345a; --ink-2: #5b6d92; --line: #f0cfd8; --rose: #e63e72; --rose-d: #b3224f; --coral: #e2543e; --coral-d: #b3392a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html { background: #fff3f5; }
+body { margin: 0; font: 500 17px/1.45 Fredoka, system-ui, sans-serif; color: var(--ink); padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 24px) env(safe-area-inset-left); -webkit-text-size-adjust: 100%; }
+header { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 18px 16px 8px; } header svg { font-size: 34px; }
+h1, h2, p { margin: 0; } h1 { font-size: 26px; font-weight: 700; line-height: 1.1; } h2 { font-size: 20px; font-weight: 600; line-height: 1.2; }
+svg.i { width: 1em; height: 1em; display: block; flex: none; }
+main { max-width: 520px; margin: 0 auto; padding: 8px 16px; }
+button, input, textarea { font: inherit; color: inherit; } button { cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; }
+:focus-visible { outline: 3px solid #1c7fc9; outline-offset: 2px; }
+.card { background: #fff; border-radius: 20px; padding: 18px; box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(120, 30, 60, .07); display: grid; gap: 12px; }
+.soft { color: var(--ink-2); font-size: 15px; } .msg:empty { display: none; } .msg { color: var(--ink); font-size: 16px; } .msg.bad { color: #a51f2d; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; border-radius: 16px; font-weight: 600; color: #fff; background: var(--rose); box-shadow: inset 0 -4px 0 var(--rose-d); } .btn:active { transform: translateY(1px); } .btn[disabled] { opacity: .45; cursor: default; } .btn svg { font-size: 24px; }
+.btn.coral { background: var(--coral); box-shadow: inset 0 -4px 0 var(--coral-d); } .btn.plain { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); } .btn.big { width: 100%; min-height: 60px; font-size: 20px; margin-top: 16px; } .btn.big svg { font-size: 30px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; } .file { position: relative; overflow: hidden; } .file input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 0; } .file:focus-within { outline: 3px solid #1c7fc9; outline-offset: 2px; }
+#code { width: 100%; min-height: 52px; border: 2px solid var(--line); border-radius: 14px; padding: 8px 14px; font-size: 18px; background: #fff; }
+nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #ffdfe7; border-radius: 16px; padding: 4px; margin: 6px 0 16px; } nav button { min-height: 44px; border-radius: 13px; font-weight: 600; } nav button[aria-selected=true] { background: #fff; box-shadow: 0 1px 4px rgba(120, 30, 60, .18); }
+/* who it is for */
+.who { margin-bottom: 18px; } .names { display: flex; flex-wrap: wrap; gap: 8px; } .names button { min-height: 44px; padding: 6px 18px; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 2px var(--line); font-weight: 600; } .names button[aria-checked=true] { background: var(--rose); color: #fff; box-shadow: inset 0 -4px 0 var(--rose-d); }
+.spell { display: grid; gap: 6px; margin-top: 10px; } .spell .row { flex-wrap: nowrap; } .spell input { flex: 1; min-width: 0; min-height: 48px; border: 2px solid var(--line); border-radius: 14px; padding: 6px 12px; background: #fff; } .who .link { margin: 4px 0 0; padding: 0; min-height: 44px; }
+/* the letter paper of the mailbox */
+.paper { position: relative; background: repeating-linear-gradient(#fff7f9 0 32px, #ffd3df 32px 34px); border-radius: 14px; padding: 16px 20px 14px; line-height: 34px; font-size: 20px; box-shadow: 0 3px 12px rgba(24, 44, 84, .16); } .paper .when { display: block; font-size: 15px; color: var(--ink-2); line-height: 34px; } .paper .seal { position: absolute; right: 12px; top: -10px; font-size: 40px; transform: rotate(12deg); } .paper b { display: block; text-align: right; color: var(--rose-d); }
+.paper textarea { display: block; width: 100%; border: 0; background: none; padding: 0; margin: 0; resize: none; line-height: 34px; font-size: 20px; min-height: 136px; overflow: hidden; outline: none; border-radius: 6px; } .paper:focus-within { box-shadow: 0 0 0 3px #f48aa8, 0 3px 12px rgba(24, 44, 84, .16); } .paper textarea::placeholder { color: #7c6b83; opacity: 1; }
+.count { text-align: right; padding-top: 6px; } .voice { margin-top: 16px; } audio { width: 100%; height: 48px; display: block; }
+.live { display: flex; align-items: center; gap: 12px; } .live .time { font-size: 24px; font-variant-numeric: tabular-nums; } .live .level { flex: 1; height: 14px; border-radius: 8px; background: linear-gradient(90deg, var(--coral) var(--v, 0%), #f6dfe0 var(--v, 0%)); }
+.smsg { text-align: center; padding-top: 12px; } .done { justify-items: center; text-align: center; padding: 28px 18px; } .done svg { font-size: 64px; }
+.list { display: grid; gap: 14px; } .item .top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; color: var(--ink-2); } .item .text { white-space: pre-wrap; overflow-wrap: anywhere; } .state { font-weight: 600; color: var(--ink); } .state.open { color: #14714a; } .state.bad { color: #a51f2d; }
+.link { display: block; margin: 24px auto 0; min-height: 44px; padding: 0 12px; color: var(--ink-2); text-decoration: underline; font-size: 15px; }
+.item .btn { min-height: 44px; padding: 6px 16px; font-size: 16px; }

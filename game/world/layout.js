@@ -12,8 +12,8 @@ export const PATHS = [
   { w: 1.9, p: [[0, 6], [0, 24], [-3, 38], [0, 52], [2, 62]] },                        // green to beach
   { w: 1.8, p: [[-4, 6], [-18, 7], [-32, 3], [-46, 4], [-60, -2], [-74, -8]] },         // green to woods
   { w: 1.8, p: [[-60, -2], [-64, 14], [-58, 28], [-44, 38], [-26, 44], [-4, 42]] },     // woods to beach loop
-  { w: 1.8, p: [[4, 6], [16, 5], [24, 4]] },                                            // green to the canyon bridge
-  { w: 1.9, p: [[40, 4], [50, 4], [60, 8], [72, 12]] },                                 // canyon
+  { w: 1.8, p: [[4, 6], [16, 5], [24.5, 4.6]] },                                            // green to the canyon bridge
+  { w: 1.9, p: [[39.5, 4.6], [50, 4], [60, 8], [72, 12]] },                                 // canyon
   { w: 1.6, p: [[-3, 1], [-9, -12], [-10, -22]] },                                      // up to the lighthouse
 ];
 // The hiking trail up the peak and the sled run down it, with real heights.
@@ -25,7 +25,7 @@ export const MESAS = [ // x, z, radius, height
 ];
 export const PLACES = {
   clubhouse: [0, -7], lighthouse: [-12, -30], mailbox: [6.5, -3.2], shop: [13.5, 10.5], garden: [-14.5, 13.5], easel: [9.5, -9.5], board: [-6.5, -2.6], fountain: [0, 13],
-  playground: [15, 22], goal: [-20, 24], bridgeWest: [24.5, 4.6], bridgeEast: [39.5, 4.6], mushrooms: [-72, 14], treehouse: [-78, -14], bakery: [-14, -3],
+  playground: [15, 22], goal: [-20, 24], bridge: [32, 4.6], bridgeWest: [24.5, 4.6], bridgeEast: [39.5, 4.6], mushrooms: [-72, 14], treehouse: [-78, -14], bakery: [-14, -3],
   pier: [-10, 82], stage: [18, 70], sledTop: [6, -79], sledEnd: [18, -8], summit: [0, -76], cactus: [66, 6], oasis: [74, 6], arch: [96, -2],
   hideWoods: [-54, 14], raceBeach: [-24, 66], stones: [-46, -22], bubbles: [-3, 70], spawn: [0, 3.5],
 };

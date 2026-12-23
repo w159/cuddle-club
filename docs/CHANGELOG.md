@@ -1,6 +1,6 @@
 # Changelog
 
-## v15, branch feature/letters-from-daddy: letters that fit the day, and a game for each child
+## v16, branch feature/letters-from-daddy: letters that fit the day, and a game for each child
 
 - The letter of the day fits the day: birthdays, holidays, the season, the day of the week, and the weather when a grown-up switches it on. No letter comes twice while there is another one, and two children never open the same letter on the same day. A storm that comes up later brings one more.
 - New letters are only in the game when Daddy has read and kept those exact words (`tools/letters/README.md`). His first thirty are unchanged, and the letters a child had stay in the letter box.
@@ -10,7 +10,7 @@
 - Jude has a game of his own: Paper planes. A letter from Daddy comes in pieces on paper planes, he catches them in the right order and hears it, and then sees how far his own plane flies. Six planes to unlock, and a badge.
 - Parent corner: Weather in the letters. Pick a state and an airport. It is off at first, and only the airport is sent, to the National Weather Service.
 
-## v15, branch feature/own-games: a game for every child
+## v16, branch feature/own-games: a game for every child
 
 - Every child on the same iPad has a whole game of their own: pets, stars, hearts, clubhouse, garden, badges, wall of paintings, the unfinished painting, Daddy's letters, puzzle level. With one child nothing changes.
 - Parent corner: Children lists everyone with their pets and stars. Add a child, change a name, set the age group and the birthday, or remove a game.
@@ -18,16 +18,49 @@
 - Things made for one child stay with that child, however the name is typed: `isFor('briar')`, `isFor('jude')` in `game/save.js`.
 - Names that were already listed under More children shared one game until now. All of it stays Briar's; the others start their own, at the puzzle level they had.
 - Shared by all children: sound and other settings, the photo album, Daddy's recordings except the name call and the special message, the family code.
-- Save a copy holds every child's game. Copies made before still work.
+- Save a copy holds every child's game. Copies made before still work. `tests/play-upgrade.mjs` opens a v15 game and a v15 copy with this one in a real browser and compares every value.
 - A picture is only hung up while enough room stays free for everyone's stars to be saved.
+- A few slow seconds no longer leave the plainest picture for the rest of the visit.
+- The voice files are 2.7 MB smaller: old sound that nothing plays is gone. A device fetches them once more.
 
-## v14, branch feature/game-backup: a copy of the whole game
+## v15, branch feature/game-backup: a copy of the whole game
 
-- Parent corner: Save a copy puts the whole game in one file (pets, stars, hearts, clubhouse, paintings, photos, recordings). Restore a copy puts it back on this device or another one.
+- Parent corner: Save a copy puts the whole game in one file (pets, stars, hearts, clubhouse, paintings, photos, recordings, the letters from Daddy's phone and who has opened them). Restore a copy puts it back on this device or another one.
 - A new device offers it on the first screen: I have a saved copy.
 - Before anything is replaced, the copy and the game on the device are shown side by side.
 - A file that is wrong, cut short, damaged or from a newer game is refused. With no room left, or when the device goes off half way, the old game stays.
-- The family code is never in the file.
+- The family code is never in the file. On a new device it has to be typed again before the AI friends and new letters work.
+
+## v14, Dec 23: running and turning that feel natural
+
+- The picture no longer skips from the browser's clock. The time between two pictures is told with a wobble, and the pet was moved by it: a long step, a short one. Now the beat of the screen is worked out and each picture counts as whole beats. With times recorded from Safari's engine on a Mac, visibly uneven steps fall from 6.8 in 100 to 1.2.
+- Everything is shown to the graphics chip before play starts, a quarter less is drawn, late pictures count against the fineness, and phones and tablets keep one fineness instead of trying finer ones while a child plays.
+- A push means the same at every moment: up is away from the camera, right is right in the picture. The pet goes there at once, whichever way it faces, and is at full speed in a fifth of a second.
+- It runs at 5.4 instead of 7.4, close to other games for its size. Star Kick kicks as hard as before, and Dash, Hide and Seek and the climb give more time to match.
+- The camera is nearer and trails behind on a long lead. It comes round gently when the pet runs to one side and never turns by itself while it stands. Drag, swipe or hold Z or X to turn it.
+- The run is drawn anew, from the feet up: a foot comes down, stays where it is put while the pet passes over it, pushes off and swings up behind with its sole showing. The head sinks and nods as the pet lands, ears and tail follow a moment later, and a stop ends in a little rock instead of a freeze. All six kinds of pet and the babies run this way.
+- The pet stands on the ground. There was a gap between its feet and its shadow, so it seemed to float. The shadow now begins at the feet, with a soft dark spot right under them, and a bent tail throws a bent shadow.
+- The stick comes to the thumb. Putting a thumb down a little off its middle no longer pushes the pet, and after a push too far the way back is short.
+- The view looks a little further ahead, with less empty ground in front of the pet.
+- Pushed straight at a tree, a stump or a friend, the pet runs round it instead of stopping dead.
+- What stands between the camera and the pet is gone at once, with a thin soft edge. Before, passing a tree filled the whole picture with dots.
+- With no finger left on the glass nothing is held. After steering and jumping with two fingers, the stick could turn the view instead of the pet.
+- Two quick taps on the jump button, or two fingers moving apart, no longer make Safari enlarge the page. The stick was off the screen then.
+- The narrator is kept for playing without internet as soon as it is first loaded.
+- Lamps, with their bulbs, and activity signs melt away between the camera and the pet, as trees do.
+- Steps, slopes, slow or uneven pictures no longer jerk the pet or the view: 30, 60 and 120 pictures a second give the same path.
+- Of two opposite keys the newer one counts, Cmd lets go of all keys, and a trackpad zooms gently.
+- Both ends of the red bridge ended in the air, so the path to the canyon ran into a wall. The banks now come up to meet it.
+- Stepping Stones on the harder setting laid its last rows on top of each other. It now ends where the river does.
+
+## 2026-12-23 (v13: letters and voice notes from Daddy's phone)
+
+- Daddy has a page of his own for his phone. He writes a letter, records his voice, or both, listens to it, and sends it to one child or to all. He sees when it reached the mailbox and when it was opened, and can take it back.
+- In the game a card says that a letter has come. It waits in the mailbox in a pink envelope, opens before the letter of the day, plays his voice, and stays there to open again, with or without internet.
+- Writing needs Daddy's own code. The family code on their iPad can only collect letters.
+- Letters and recordings are locked before they are stored, in a private database that only the family's server can reach.
+- Parent corner: a switch for these letters, a button to look for them now, and what is sent. The privacy text says it too.
+- The save, paintings, photos, voice clips and the letters of the day are unchanged.
 
 ## v12, branch feature/natural-voices: Daddy talks like a person
 
