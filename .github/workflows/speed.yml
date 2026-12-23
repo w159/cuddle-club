@@ -6,19 +6,17 @@ concurrency:
   group: speed-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
-  check:
+  two:
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { browser: chromium, part: 'stick', views: 'ipad-land' }
-          - { browser: chromium, part: 'stick', views: 'phone-port,phone-land' }
+      matrix: { browser: [webkit, chromium] }
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - run: git worktree add --detach ../new HEAD && git worktree add ../fourth 15a0677
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
-      - run: node tests/play.mjs ${{ matrix.browser }} ${{ matrix.part }} play-out
-        env: { VIEWS: '${{ matrix.views }}', STRICT: 1, DPR: 1 }
+      - run: node tests/two.mjs ${{ matrix.browser }} fourth=../fourth new=../new
