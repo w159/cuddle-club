@@ -1,6 +1,6 @@
 # Changelog
 
-## v10, branch feature/game-backup: a copy of the whole game
+## v11, branch feature/game-backup: a copy of the whole game
 
 - Parent corner: Save a copy puts the whole game in one file (pets, stars, hearts, clubhouse, paintings, photos, recordings). Restore a copy puts it back on this device or another one.
 - A new device offers it on the first screen: I have a saved copy.
