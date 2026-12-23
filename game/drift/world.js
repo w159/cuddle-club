@@ -2,6 +2,7 @@
 // world/world.js, so the pet, the camera and the particles work here without knowing where they are.
 import { THREE, U, G, Builder, NOISE, col, mat, mesh, rng, smooth, clamp } from '../gfx/core.js';
 import { World, matStill, matGlow } from '../world/world.js';
+import { matBig } from '../world/props.js';
 import { Batch } from '../world/props.js';
 import { Solids } from '../world/collide.js';
 import { signPost, beam } from '../world/things.js';
@@ -63,12 +64,12 @@ export class DriftWorld {
     const b = this.boat = cloudBoat(); b.position.set(SPOTS.dock[0] + 4.2, 3.4, SPOTS.dock[1] + 5.5); b.rotation.y = 0.15; this.scene.add(b); this.boatHalo = this.halos.add(b.position.x, b.position.y + 2.5, b.position.z + 2.75, 3, '#ffcf70', 0.5);
   }
   plants(tier) {
-    const batch = new Batch(this.scene), SWAY = mat({ sway: 0.02, rim: true }), GRASS = mat({ sway: 0.24, push: 1.2, rim: false }), FLOWER = mat({ sway: 0.1, push: 0.7 }), sway = { duskTree: SWAY, lampTree: matStill, roseTree: SWAY, driftgrass: GRASS, driftgrassPink: GRASS, moonflower: matStill, glowshroom: matStill, coralfan: SWAY }, solid = { duskTree: [0.35, 2.4], lampTree: [0.45, 4], roseTree: [0.3, 1.9], moonrock: [0.85, 0.9], skycrystal: [0.6, 1.5], hedge: [0.95, 1.3], coralfan: [0.25, 1.6], bigshell: [0.7, 0.9], cloudling: [0.9, 0.9] };
+    const batch = new Batch(this.scene), SWAY = mat({ sway: 0.02, fade: true }), GRASS = mat({ sway: 0.24, push: 1.2, rim: false }), FLOWER = mat({ sway: 0.1, push: 0.7 }), sway = { duskTree: SWAY, lampTree: matBig, roseTree: SWAY, driftgrass: GRASS, driftgrassPink: GRASS, moonflower: matBig, glowshroom: matStill, coralfan: SWAY }, solid = { duskTree: [0.35, 2.4], lampTree: [0.45, 4], roseTree: [0.3, 1.9], moonrock: [0.85, 0.9], skycrystal: [0.6, 1.5], hedge: [0.95, 1.3], coralfan: [0.25, 1.6], bigshell: [0.7, 0.9], cloudling: [0.9, 0.9] };
     const clear = (x, z, r) => this.solids.near(x, z).every(o => Math.hypot(o.x - x, o.z - z) > o.R + r) && !RAILS.some(q => [q.pts[0], q.pts[6]].some(p => Math.hypot(p[0] - x, p[2] - z) < 3)) && !PEARLS.some(p => Math.hypot(p.x - x, p.z - z) < 1.6) && !Object.values(KEEP).some(k => Math.hypot(k[0] - x, k[1] - z) < k[2] + r);
     const grass = [0, 0.45, 1][Math.min(2, tier)] ?? 1;
     for (const i of ISLES) {
       const R = rng(Math.round(i.seed * 991)), P = PLANTS[lookOf(i)], many = i.big ? i.R * i.R / 26 : 1.2, near = (n, lo, hi, f) => { for (let k = 0; k < n; k++) for (let t = 0; t < 9; t++) { const a = R() * TAU, d = Math.sqrt(lo * lo + (hi * hi - lo * lo) * R()) * edge(i, a), x = i.x + Math.sin(a) * d, z = i.z + Math.cos(a) * d; if (f(x, z) !== false) break; } };
-      const put = (name, x, z, s, tilt = 0) => { const y = this.T.height(x, z) - 0.05; batch.add(name, sway[name] || matStill, x, y, z, R() * TAU, s, { tilt, shadow: !/grass/.test(name) }); const c = solid[name]; if (c) this.solids.cyl(x, z, c[0] * s, y - 1, y + c[1] * s, { tree: /Tree|coralfan/.test(name) ? name : undefined }); if (name === 'lampTree') { const h = this.halos.add(x, y + 3.5 * s, z, 6 * s, '#ffcf8a', 0.2); h.tree = 1; } if (name === 'skycrystal') this.halos.add(x, y + 0.9 * s, z, 3.4 * s, '#8fb8ff', 0.2); if (name === 'glowshroom') this.halos.add(x, y + 0.6 * s, z, 2 * s, '#a08fff', 0.2); };
+      const put = (name, x, z, s, tilt = 0) => { const y = this.T.height(x, z) - 0.05; batch.add(name, sway[name] || matBig, x, y, z, R() * TAU, s, { tilt, shadow: !/grass/.test(name) }); const c = solid[name]; if (c) this.solids.cyl(x, z, c[0] * s, y - 1, y + c[1] * s, { tree: /Tree|coralfan/.test(name) ? name : undefined }); if (name === 'lampTree') { const h = this.halos.add(x, y + 3.5 * s, z, 6 * s, '#ffcf8a', 0.2); h.tree = 1; } if (name === 'skycrystal') this.halos.add(x, y + 0.9 * s, z, 3.4 * s, '#8fb8ff', 0.2); if (name === 'glowshroom') this.halos.add(x, y + 0.6 * s, z, 2 * s, '#a08fff', 0.2); };
       near(many * 0.55, 0.5, 0.88, (x, z) => { if (!clear(x, z, 1.5)) return false; put(P[R() < 0.55 ? 0 : 1], x, z, 0.8 + R() * 0.4); }); near(many * 0.4, 0.3, 0.92, (x, z) => { if (!clear(x, z, 1.0)) return false; put(P[2], x, z, 0.7 + R() * 0.6); }); near(many * 0.9, 0.2, 0.93, (x, z) => { if (!clear(x, z, 0.6)) return false; put(P[4], x, z, 0.7 + R() * 0.5); });
       if (grass) near(i.R * i.R * 0.5 * grass, 0.05, 0.96, (x, z) => { if (!clear(x, z, 0.15) || (i.id === 'garden' && Math.max(Math.abs(x - i.x + 1), Math.abs(z - i.z + 1)) < 11)) return false; put(P[3], x, z, 0.75 + R() * 0.6); });
     }

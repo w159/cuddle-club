@@ -12,7 +12,7 @@ import { beam, THING } from '../world/things.js';
 import { matGlow } from '../world/props.js';
 import { S, save, cur, track, reward, bus, love, badge } from '../save.js';
 import { sfx, playSong, speak, wake, loop, layers, hush } from '../audio.js';
-import { loadPack } from '../voice.js';
+import { loadIndex, loadPack } from '../voice.js';
 import { A, wait, tickWaits, dropWaits } from '../app.js';
 import './icons.js';
 import { DriftWorld } from './world.js';
@@ -38,7 +38,7 @@ export class Drift {
   get walk() { return true; } // the stick and the buttons work here
   resize(w, h) { if (A.stage === this && !this.here) this.shown(); this.rig.aspect(w / h); this.W.halos.px.value = h * A.renderer.getPixelRatio(); this.tier(); }
   tier() { const t = A.tier ?? 2, sun = this.W.sky.sun; sun.castShadow = t > 0; (this.W.grass || []).forEach(o => { o.visible = t > 0; }); }
-  shown() { this.here = true; const h = this.hud; h.h.classList.add('indrift'); this.keepMap = A.mapImg; A.mapImg = this.map; if (!this.pills) { this.pills = el(`<div class="dpills"><div class="pill" id="d-song" aria-label="Parts of the song">${icon('note')}<span></span></div><div class="pill" id="d-pearl" aria-label="Moon pearls">${icon('pearl')}<span></span></div></div>`); } $('.pills', h.h).prepend(this.pills); this.count(); U.night.value = 1; this.tier(); if (this.mode !== 'cut') { h.show(true); } this.home.syncInput(); this.song(); loadPack('drift'); }
+  shown() { this.here = true; const h = this.hud; h.h.classList.add('indrift'); this.keepMap = A.mapImg; A.mapImg = this.map; if (!this.pills) { this.pills = el(`<div class="dpills"><div class="pill" id="d-song" aria-label="Parts of the song">${icon('note')}<span></span></div><div class="pill" id="d-pearl" aria-label="Moon pearls">${icon('pearl')}<span></span></div></div>`); } $('.pills', h.h).prepend(this.pills); this.count(); U.night.value = 1; this.tier(); if (this.mode !== 'cut') { h.show(true); } this.home.syncInput(); this.song(); loadIndex().then(ix => { if (ix && Object.values(ix).some(l => l[0] === 'drift')) loadPack('drift'); }); }
   close() { this.here = false; this.hud.h.classList.remove('indrift'); if (this.pills) this.pills.remove(); A.mapImg = this.keepMap || A.mapImg; if (this.leave) { const f = this.leave; this.leave = null; f(); } loop('wind', 0); this.hud.setAct(null); this.hud.setGoal(); }
   count() { if (!this.pills) return; const d = D(), a = $('#d-song', this.pills), b = $('#d-pearl', this.pills); $('span', a).innerHTML = d.done ? 'Whole!' : `${d.songs.length}<small> / 5</small>`; $('span', b).innerHTML = `${d.pearls.length}<small> / ${PEARLS.length}</small>`; }
   play() { this.mode = null; this.rig.free(); this.hud.show(true); this.home.syncInput(); this.goalT = 0; this.song(); }

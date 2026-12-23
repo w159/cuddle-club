@@ -1,11 +1,11 @@
 // What stands on the isles of the Drift: plants that glow, houses, the tower, the bandstand and the cloud boat. All built in code.
 import { THREE, G, Builder, mat, mesh, col, shade, starShape, rng, clamp } from '../gfx/core.js';
 import { MODELS, puff } from '../world/models.js';
-import { matStill, matGlow } from '../world/props.js';
+import { matStill, matGlow, matBig } from '../world/props.js';
 
 const PI = Math.PI, TAU = PI * 2, S = Math.sin, C = Math.cos;
 export const two = mat({ side: THREE.DoubleSide }), brass = ['#a8702c', '#ffd27a'], INKY = '#2b3568';
-const m = (b, glow) => mesh(b.build(), glow ? matGlow : matStill);
+const m = (b, glow) => mesh(b.build(), glow ? matGlow : matBig); // matBig melts away where it stands between the camera and the pet
 const curl = (b, pts, r0, r1, c, n = 26) => { const q = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), f = q.computeFrenetFrames(n), pos = [], ix = [], cl = [], K = 9, a = col(c[0]), z = col(c[1]), v = new THREE.Vector3(); for (let i = 0; i <= n; i++) { const t = i / n, p = q.getPointAt(t), r = r0 + (r1 - r0) * t, k = a.clone().lerp(z, t); for (let j = 0; j <= K; j++) { const w = j / K * TAU; v.copy(f.normals[i]).multiplyScalar(C(w)).addScaledVector(f.binormals[i], S(w)); pos.push(p.x + v.x * r, p.y + v.y * r, p.z + v.z * r); cl.push(k.r, k.g, k.b); if (i < n && j < K) { const o = i * (K + 1) + j; ix.push(o, o + K + 1, o + 1, o + 1, o + K + 1, o + K + 2); } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setIndex(ix); g.computeVertexNormals(); b.parts.push(g); };
 export { curl };
 
