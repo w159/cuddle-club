@@ -2,7 +2,7 @@
 
 A 3D island adventure for children of 6 to 10, played in a browser on an iPad, phone or computer. You make a pet, play as that pet, and bring back the 50 Star Lights that blew out of the lighthouse.
 
-- No accounts, no ads, no links out. Everything stays on the device, unless a parent switches on the AI friends (`docs/architecture.md`, The AI friends).
+- No accounts, no ads, no links out. Everything stays on the device, unless a parent switches on the AI friends or the weather (`docs/architecture.md`).
 - Works with no network after the first visit. On an iPad: open the site in Safari, Share, Add to Home Screen.
 - Every child has a game of their own on the same device. Add a child in the parent corner.
 - No build step. The files in this repository are the game.
@@ -31,7 +31,7 @@ GitHub Pages serves the main branch. Before a release: add new files to the list
 
 ## For parents
 
-Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The AI friends are switched on there too, with the family code from Vercel.
+Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The weather in the letters and the AI friends are switched on there too, the friends with the family code from Vercel.
 
 The game lives on one device only. **Save a copy** in the parent corner puts all of it in one file: pets, stars, hearts, clubhouse, paintings, photos and recordings. **Restore a copy** puts it back there or on another device, and a new device also offers it on the first screen (I have a saved copy). The file holds names, photos and voices, so keep it somewhere private. It does not hold the family code.
 
@@ -51,8 +51,9 @@ The game lives on one device only. **Save a copy** in the parent corner puts all
 | `game/data/` | Words, clothes, furniture, letters, photos and recordings, the copy of the whole game |
 | `game/voice/` | The recorded voices |
 | `tools/voice/` | How the voices are made |
+| `tools/letters/` | How a new letter gets into the game |
 | `docs/design.md` | What the game is and why |
 | `docs/architecture.md` | How the code fits together |
 | `docs/licenses.md` | Where every asset comes from |
 
-Daddy's letters are in `game/data/words.js`. Add a line, raise the number in `sw.js`, and it arrives in the mailbox. A new letter has no recording until one is made (`docs/architecture.md`, Voices); until then it has no Read it to me button.
+Daddy's first thirty letters are in `game/data/words.js` and do not change. More of them go through `tools/letters/README.md`, which starts with him reading them. A new letter has no recording until one is made (`docs/architecture.md`, Voices); until then it has no Read it to me button.
