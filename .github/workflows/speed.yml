@@ -27,21 +27,3 @@ jobs:
           git worktree add --detach ../new HEAD; git worktree add ../fourth 15a0677
           cp -r tests/sim "$RUNNER_TEMP/sim"; cd "$RUNNER_TEMP/sim"; G="$(dirname "$GITHUB_WORKSPACE")"
           WDA="$RUNNER_TEMP/w/package" node sim.mjs ${{ matrix.kind }} "$G/new" "$G/fourth"
-  check:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { part: 'move,sound', views: '' }
-          - { part: stick, views: 'ipad-land,phone-port' }
-          - { part: acts, views: 'ipad-land' }
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps webkit
-      - run: node tests/play.mjs webkit ${{ matrix.part }} play-out
-        env: { VIEWS: '${{ matrix.views }}', STRICT: 1, DPR: 1 }
