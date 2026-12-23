@@ -156,9 +156,9 @@ def moods(what, job):
             if best is None or score > best[0]: best = (score, data)
         ref = f"/tmp/{who}-{r}.flac"; open(ref, "wb").write(best[1])
 
-def near_hz(who):
+def near_hz(who, mood):
     """The usual pitch of a voice, from its reference."""
-    return measure(os.path.join(HERE, "refs", who + ".flac"))["hz"]
+    return measure(ref_for(who, mood))["hz"]
 
 def share(lines, n):
     """Splits the work into n equal shares. Single words are said in rows of four, because a voice alone on one word is unsteady."""
@@ -177,7 +177,7 @@ def record(part, job):
     log(sum(map(len, mine)), "lines in this share")
     ear, st, program = Ear(), None, None; tries = job.get("tries", 4)
     for row in sorted(mine, key=lambda r: talks(r[0]["who"]) and r[0]["who"]):
-        who, mood = row[0]["who"], row[0]["mood"]; talk = talks(who); judge = talk or load("cast.json")[who].get("rhythm"); own = near_hz(who) if judge else 0
+        who, mood = row[0]["who"], row[0]["mood"]; talk = talks(who); judge = talk or load("cast.json")[who].get("rhythm") or job.get("rhythm"); own = near_hz(who, mood) if judge else 0
         if (talk and who) != program or st is None: st = None; gc.collect(); program = talk and who; st = Talker(who) if talk else Studio()
         texts = [spoken(l) for l in row]; text = " ... ".join(texts); best = None
         for k in range(tries):
