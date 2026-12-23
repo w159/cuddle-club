@@ -1,5 +1,15 @@
 # Changelog
 
+## Next (a second island: the Drift)
+
+- When all 50 Star Lights are home, a cloud boat waits at the end of the pier. It sails to the Drift: isles that float over a sea of clouds, where it is always night. A child who already has 50 finds the boat there at the next visit. Nothing changes for a child who is still collecting.
+- Its story: Oona the sky whale sleeps because the wind blew her song away. Five friends each help to win back a part. With all five the child climbs on her back and flies, and looks down on Star Island.
+- Six new friends (Lumi the moth, Old Moss the tortoise, Opal the frog, Tinka the hedgehog, Olli the octopus, Zip the snail), each with a voice of their own, and new lines for the storyteller.
+- Six new games: Lamp Run, Fluffle Roundup, Moonbeam Mirrors, Tick-Tock Climb, Sky Post and Fly with Oona. And a tune maker with three tunes to keep.
+- New ways to get about: trails of moonlight to ride, clouds that bounce, columns of wind, and bubbles that bring you back. A fall costs nothing.
+- Twenty moon pearls to find. They bring a lantern glider, an aurora trail, moth wings and a whale hat, which also work on Star Island. They cannot be bought.
+- The Drift is loaded when the boat sails, so the start of the game is as quick as before.
+
 ## 2026-12-22 (v9: friends who talk back, and four new games)
 
 - Every friend can chat. The child answers with pictures: how I feel, be silly, tell me something, Daddy, what to play. 260 new recorded lines, in each friend's own voice.

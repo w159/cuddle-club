@@ -37,6 +37,26 @@ Trees and buildings between the camera and the pet are drawn as a dot pattern th
 
 All models are built by `Builder` in `gfx/core.js` from simple shapes with colors in the vertices. Plants are instanced by area, so parts off the screen cost nothing.
 
+## The Drift
+
+The second island is a stage (`A.stage`), like the clubhouse. `Drift` in `game/drift/drift.js` answers to the same names as `Game` (`player`, `rig`, `hud`, `fx`, `W`, `act`), so talking, photos, the activity runner and the moving code are shared and not copied.
+
+| File in `game/drift/` | Job |
+|---|---|
+| `gate.js` | The Star Island side: the cloud boat at the pier. Loaded at 50 stars, and the rest only when the boat sails |
+| `layout.js` | Every position, as numbers: isles, trails, the steps of the tower, pearls, lamps |
+| `world.js`, `sky.js`, `things.js` | Builds it. The light of lamps is painted on (`Halos`), there are no extra light sources |
+| `critters.js` | The six friends, the fluffles and Oona |
+| `drift.js` | Coming, going, talking, riding, the song and the ending |
+| `acts.js`, `tunes.js` | The games and the tune maker |
+| `lines.js` | Every spoken line, with its feeling |
+| `state.js` | The save: one object, `S.drift`. Everything it needs has a default, so an old save needs no change |
+
+- `A.away` is the stage that `A.setStage(null)` goes back to. It is set while a child is in the Drift, so the dressing room leads back there.
+- `play/act.js` takes the description of a game as well as the name of one. When `g.drift` is set, it leaves prizes to `g.won()`.
+- Medal times come from distances and the speed of the pet (`lampTimes`, `climbTimes`, `flockTimes`), so they follow when running changes.
+- `tests/drift.mjs` climbs the tower with the real `Body`, at today's speed, slower and quicker, and solves hundreds of mirror puzzles. `tests/play-drift.mjs` plays the whole story in a browser with `tests/drift-bot.mjs` holding the stick. The `drift` workflow runs it, and fails on any problem.
+
 ## Pets
 
 `pet/model.js` builds one from its description, `pet/items.js` dresses it, `pet/anim.js` moves it. `play/actor.js` wraps these for use in a scene.

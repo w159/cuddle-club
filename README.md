@@ -38,6 +38,7 @@ Menu, Settings, For grown-ups. A multiplication question opens it. There you can
 |---|---|
 | `game/main.js`, `game/game.js` | Start-up and the island while you play |
 | `game/world/` | Ground, plants, buildings, sky |
+| `game/drift/` | The second island, for children with all 50 stars |
 | `game/pet/` | The pets, their movements and clothes |
 | `game/play/` | Walking, camera, friends, stars, garden, toys, the activities and the friends' chats |
 | `game/ai/` | What the friends can say, the safety rules, and the link to the server |
