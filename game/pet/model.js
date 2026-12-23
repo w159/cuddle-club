@@ -88,7 +88,7 @@ export function coatMaterial(look, kind, norm, { bend = null, fur } = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COAT_FRAG).replace('#include <color_fragment>', 'diffuseColor.rgb = coat( vO );');
   };
   m.customProgramCacheKey = () => 'coat' + (bend ? 'b' : '');
-  if (bend) { const d = m.userData.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = s => { s.uniforms.uBend = bend; s.vertexShader = BEND + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position, bn = vec3( 0.0, 1.0, 0.0 ); bendIt( transformed, bn );'); }; d.customProgramCacheKey = () => 'bend'; } // a bent tail throws a bent shadow
+  if (bend) { const d = m.userData.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = s => { s.uniforms.uBend = bend; s.vertexShader = BEND + '\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position, bn = vec3( 0.0, 1.0, 0.0 ); bendIt( transformed, bn );'); }; d.customProgramCacheKey = () => 'bend'; } // a bent tail throws a bent shadow
   return m;
 }
 // Bends a part that stands along +Y into an arc: uBend.x forwards, uBend.y sideways (total radians), uBend.z length.

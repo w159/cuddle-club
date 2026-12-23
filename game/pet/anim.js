@@ -11,8 +11,8 @@ const pace = v => 0.30 + 0.172 * v; // how far one step goes at a speed: short q
 const POSES = {
   idle(t, o) { const b = S(t * 2.1); o.hipsY = b * 0.012; o.headX = b * 0.02 + 0.02; o.headZ = S(t * 0.7) * 0.04; o.armLz = -0.22 - b * 0.03; o.armRz = 0.22 + b * 0.03; o.squash = b * 0.012; o.tailY = S(t * 1.6) * 0.35; },
   walk(t, o, k, a) { gait(a, o, k); },
-  jump(t, o) { o.armLz = -2.3; o.armRz = 2.3; o.legLx = 0.55; o.legRx = -0.35; o.headX = -0.16; o.squash = 0.09; o.tailX = -0.4; },
-  fall(t, o) { o.armLz = -1.9 + S(t * 22) * 0.28; o.armRz = 1.9 - S(t * 22) * 0.28; o.legLx = 0.25; o.legRx = -0.25; o.headX = 0.18; o.tailX = 0.55; },
+  jump(t, o, k) { const r = clamp(k * 2); o.armLz = -1.9; o.armRz = 1.9; o.armLx = -0.5 * r; o.armRx = 0.4 * r; air(o, 0.27 * r, 0.10 + 0.08 * r, -0.2 * r, -0.08 - 0.28 * r, 0.03 + 0.1 * r, 0.9); o.hipsX = 0.16 * r; o.headX = -0.16 - 0.12 * r; o.squash = 0.09; o.tailX = -0.4; },
+  fall(t, o, k) { const r = clamp(k * 2), f = S(t * 16) * 0.16; o.armLz = -2.1 + f; o.armRz = 2.1 - f; air(o, 0.08 + 0.13 * r, 0.02, -0.35, -0.02 - 0.12 * r, 0.05, 0.35); o.hipsX = 0.05 * r; o.headX = 0.14; o.tailX = 0.55; },
   glide(t, o) { o.armLz = -2.75; o.armRz = 2.75; o.armLx = o.armRx = 0.1; o.hipsX = 0.32; o.legLx = 0.5 + S(t * 3) * 0.1; o.legRx = 0.42 - S(t * 3) * 0.1; o.headX = -0.35; o.tailX = 0.3; o.tailY = S(t * 4) * 0.3; },
   swim(t, o, k, a) { o.hipsX = 0.5 + 0.35 * k; o.hipsY = -0.10 + S(t * 2.4) * 0.03; o.headX = -0.5 - 0.3 * k; o.armLx = -1.4 + S(a) * 0.9; o.armRx = -1.4 + S(a + PI) * 0.9; o.armLz = -0.5; o.armRz = 0.5; o.legLx = 0.5 + S(a * 1.6) * 0.5; o.legRx = 0.5 - S(a * 1.6) * 0.5; o.tailY = S(a) * 0.4; },
   slide(t, o) { sit(o); o.hipsX = -0.35; o.armLz = -2.3 + S(t * 9) * 0.15; o.armRz = 2.3 - S(t * 9) * 0.15; o.headX = 0.1; },
@@ -39,6 +39,8 @@ const POSES = {
   kick(t, o) { const a = S(Math.min(1, t / 0.35) * PI); o.legRx = -1.4 * a + 0.5 * (1 - a) * (t < 0.1 ? 1 : 0); o.hipsX = -0.15 * a; o.armLz = -1; o.armRz = 1; },
   swing(t, o) { sit(o); o.armLx = o.armRx = -0.5; o.armLz = -0.85; o.armRz = 0.85; },
 };
+// where the feet are in the air: forwards, up and tipped, first the left and then the right
+function air(o, lz, ly, lx, rz, ry, rx) { o.ik = 1; o.hop = 0.07; o.footLz = lz; o.footLy = ly; o.footLx = lx; o.footRz = rz; o.footRy = ry; o.footRx = rx; }
 function sit(o) { o.lift = -0.17; o.legLx = o.legRx = -1.45; o.legSpread = 0.12; o.armLz = -0.3; o.armRz = 0.3; }
 // Running on short legs, drawn from the feet up. A foot comes down in front, stands still on the ground while the pet passes over it, pushes off behind, swings up at the back with its sole showing, and comes through to the front. The leg simply reaches from the hip to the foot.
 // a = 0 is the moment the left foot comes down, and a step later (half a turn) the right one does.
