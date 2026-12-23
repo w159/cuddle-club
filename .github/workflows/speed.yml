@@ -6,24 +6,20 @@ concurrency:
   group: speed-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
-  sim:
+  check:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { kind: pad, os: macos-26 }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+          - { part: move, views: '' }
+          - { part: stick, views: 'ipad-land,phone-port' }
+          - { part: 'home,first', views: '' }
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: |
-          ls -d /Applications/Xcode*.app; xcodebuild -version
-          which ffmpeg || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg
-          mkdir -p "$RUNNER_TEMP/w" && cd "$RUNNER_TEMP/w" && npm pack appium-webdriveragent@17.6.0 && tar xzf *.tgz
-      - run: |
-          git worktree add --detach ../new HEAD; git worktree add ../fourth 15a0677
-          cp -r tests/sim "$RUNNER_TEMP/sim"; cd "$RUNNER_TEMP/sim"; G="$(dirname "$GITHUB_WORKSPACE")"
-          PLAYS=012 WDA="$RUNNER_TEMP/w/package" node sim.mjs ${{ matrix.kind }} "$G/new"
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps webkit
+      - run: node tests/play.mjs webkit ${{ matrix.part }} play-out
+        env: { VIEWS: '${{ matrix.views }}', STRICT: 1, DPR: 1 }
