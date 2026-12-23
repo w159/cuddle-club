@@ -1,9 +1,12 @@
-// Only for trying out: shows how evenly this device draws while the pet runs. Goes away before the game goes live.
+// Only for trying out: keeps the last ten seconds of pictures and shows the longest waits and what they were spent on, so one screenshot tells enough. Goes away before the game goes live.
 import { A } from '../app.js';
 export function meter() {
-  const m = document.createElement('div'); m.style.cssText = 'position:absolute;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:44vw;padding:4px 10px;border-radius:10px;background:rgba(34,52,90,.72);color:#fff;font:600 12px Fredoka,sans-serif;text-align:center'; A.game.hud.h.appendChild(m); m.textContent = 'Run about for ten seconds';
-  let last = 0, gaps = [], at = 0; const tick = t => {
-    requestAnimationFrame(tick); const d = t - last; last = t; const b = A.game.body; if (document.hidden || d > 1000 || d <= 0 || b.speed < 1) return; gaps.push(d); if (gaps.length > 900) gaps.shift(); if (gaps.length < 90 || t - at < 1000) return; at = t;
-    const s = [...gaps].sort((x, y) => x - y), usual = s[s.length >> 1], all = s.reduce((x, y) => x + y, 0), c = A.renderer.domElement; m.textContent = `${Math.round(s.length / all * 1000)} pictures a second${A.half ? ' (every other one)' : ''}, ${(s.filter(x => x > usual * 1.5).length / s.length * 100).toFixed(1)}% late, longest ${Math.round(s[s.length - 1])} ms, ${c.width} x ${c.height}, step ${A.tier}`;
+  const m = document.createElement('div'); m.style.cssText = 'position:absolute;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:46vw;padding:4px 10px;border-radius:10px;background:rgba(24,36,70,.86);color:#fff;font:600 12px/1.35 Fredoka,sans-serif;text-align:center;pointer-events:none;z-index:9'; A.game.hud.h.appendChild(m); m.textContent = 'Copy 4. Run about for ten seconds';
+  let last = 0, l = [], at = 0, n = 0, top = null, was = null; const say = q => `${Math.round(q.d)} (game ${Math.round(q.think)}, drawing ${Math.round(q.draw)})`;
+  const tick = t => {
+    requestAnimationFrame(tick); const d = t - last; last = t; const run = A.game.body.speed > 1; if (document.hidden || d > 2000 || d <= 0) { was = null; return; }
+    if (was) { const q = { d, think: was.think, draw: was.draw }; l.push(q); if (run && (!top || d > top.d)) top = q; } was = { think: A.stats.think || 0, draw: A.stats.draw || 0 }; let all = 0; for (let i = l.length; i--;) { all += l[i].d; if (all > 10000) { l = l.slice(i); break; } } n++; if (l.length < 90 || t - at < 1000) return; at = t;
+    const s = l.map(q => q.d).sort((x, y) => x - y), beat = s[s.length >> 2], sum = s.reduce((x, y) => x + y, 0), late = s.filter(x => x > beat * 1.5).length, c = A.renderer.domElement;
+    m.innerHTML = `Copy 4: ${Math.round(s.length / sum * 1000)} pictures a second${A.half ? ' (every other one)' : ''}, screen ${Math.round(1000 / beat)}, ${late} late in ten seconds<br>Longest waits now: ${[...l].sort((x, y) => y.d - x.d).slice(0, 2).map(say).join(', ')} ms<br>Longest while running: ${top ? say(top) : 'none yet'} ms<br>${c.width} x ${c.height}, step ${A.tier}, changed ${A.stats.changes || 0} times`;
   }; requestAnimationFrame(tick);
 }

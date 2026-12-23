@@ -14,8 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: webkit, part: 'speed,move' }
-          - { browser: chromium, part: 'speed' }
+          - { browser: webkit, part: 'smooth' }
     runs-on: macos-latest
     timeout-minutes: 25
     steps:
@@ -23,6 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i --no-save playwright@1.63.0 && npx playwright install ${{ matrix.browser }}
+      - run: git fetch --depth=1 origin "$BEFORE" && mkdir -p old && git archive FETCH_HEAD | tar -x -C old
+        env: { BEFORE: 34b0413b1714021026fcc1421462bb1f8272128c }
       - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
         env: { SHEETS: 1 }
       - uses: actions/upload-artifact@v4

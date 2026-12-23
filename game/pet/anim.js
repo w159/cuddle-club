@@ -1,6 +1,7 @@
 // Procedural animation for a pet: every pose is a small function that writes joint targets, blended by springs.
 import { clamp, damp, lerp, THREE } from '../gfx/core.js';
 
+export const RUN = 5.4; // how fast a pet runs, and the speed its running is drawn for
 const S = Math.sin, C = Math.cos, PI = Math.PI;
 const STEPS = { walk: 1, carry: 1, swim: 1 };
 
@@ -39,8 +40,8 @@ const POSES = {
 function sit(o) { o.lift = -0.17; o.legLx = o.legRx = -1.45; o.legSpread = 0.12; o.armLz = -0.3; o.armRz = 0.3; }
 // Running on short legs: each foot goes round in a loop, back along the ground and forward through the air, and between two steps the whole pet leaves the ground. a = 0 is the left foot far in front, a quarter turn later it stands right under the pet.
 function gait(a, o, k) {
-  const go = Math.min(1, k * 4), run = clamp((k - 0.25) / 0.6), reach = go * lerp(0.62, 1.2, run), up = go * lerp(0.06, 0.2, run), c = C(a), s = S(a);
-  o.legLx = -c * reach; o.legRx = c * reach; o.legLy = Math.max(0, -s) * up; o.legRy = Math.max(0, s) * up; o.hop = c * c * go * lerp(0.035, 0.2, run) + 0.095 * run * go; o.leg = go * run * (0.2 + 0.22 * c * c); // the legs grow a little longer as they reach out
+  const go = Math.min(1, k * 4), run = clamp((k - 0.25) / 0.6), reach = go * lerp(0.62, 1.08, run), up = go * lerp(0.06, 0.16, run), c = C(a), s = S(a);
+  o.legLx = -c * reach; o.legRx = c * reach; o.legLy = Math.max(0, -s) * up; o.legRy = Math.max(0, s) * up; o.leg = go * run * 0.36; o.hop = c * c * go * lerp(0.03, 0.09, run) + 0.27 * o.leg; // a run is on longer legs than a walk
   o.hipsX = lerp(0.04, 0.30, run) * go; o.headX = -o.hipsX * 0.62 - c * c * 0.05 * run; o.hipsZ = s * 0.06 * go; o.headZ = -s * 0.05 * go; o.twist = -c * 0.16 * go; o.squash = (c * c - 0.55) * 0.13 * run;
   o.armLx = c * lerp(0.5, 1.15, run) * go - 0.35 * run; o.armRx = -c * lerp(0.5, 1.15, run) * go - 0.35 * run; o.armLz = -0.3 - 0.25 * run; o.armRz = 0.3 + 0.25 * run; o.tailY = s * 0.4; o.tailX = 0.25 * k;
 }
@@ -56,7 +57,7 @@ export class Animator {
   }
   set(pose) { if (this.pose !== pose) { if (!STEPS[this.pose]) this.stride = 0; this.pose = pose; this.poseT = 0; } }
   // The legs keep a count of their own that only ever moves on, faster or slower with the pet. (Worked out as time times speed, every change of speed made them leap to another part of the step.)
-  steps(dt) { const v = this.speed * 7.4; this.stride += dt * (this.pose === 'swim' ? lerp(3.4, 8, this.speed) : Math.PI * v / (0.34 + 0.155 * v)); }
+  steps(dt) { const v = this.speed * RUN; this.stride += dt * (this.pose === 'swim' ? lerp(3.4, 8, this.speed) : Math.PI * v / (0.45 + 0.195 * v)); }
   // plays a pose for a while, then returns to whatever the controller asks for
   play(pose, secs = 1.2, done) { this.shot = { pose, left: secs, done }; this.poseT = 0; this.shotT = 0; }
   stop() { this.shot = null; }
@@ -74,13 +75,12 @@ export class Animator {
     // squash spring
     this.sqV += (-this.kickSquash * 190 - this.sqV * 13) * dt; this.kickSquash = clamp(this.kickSquash + this.sqV * dt, -0.34, 0.34);
     const { j, bends } = this.p, sq = c.squash - this.kickSquash;
-    j.hips.position.y = this.hipY + c.hipsY + c.lift + c.hop; j.legL.position.y = this.legY + c.hop + c.legLy; j.legR.position.y = this.legY + c.hop + c.legRy; j.legL.scale.y = j.legR.scale.y = 1 + c.leg; j.hips.rotation.set(c.hipsX, c.twist, c.hipsZ); j.hips.scale.set(1 - sq * 0.5, 1 + sq, 1 - sq * 0.5);
+    j.hips.position.y = this.hipY + c.hipsY + c.lift + c.hop; const hip = this.legY + c.lift * 0.75 + c.hop; j.legL.position.y = hip + c.legLy; j.legR.position.y = hip + c.legRy; j.legL.scale.y = j.legR.scale.y = 1 + c.leg; j.hips.rotation.set(c.hipsX, c.twist, c.hipsZ); j.hips.scale.set(1 - sq * 0.5, 1 + sq, 1 - sq * 0.5);
     this.lookYaw = damp(this.lookYaw, clamp(this.wantYaw || 0, -1.1, 1.1), 7, dt); this.lookPitch = damp(this.lookPitch, clamp(this.wantPitch || 0, -0.5, 0.6), 7, dt);
     const lk = this.shot ? 0.4 : 1;
     j.head.rotation.set(c.headX + this.lookPitch * lk, c.headY + this.lookYaw * lk, c.headZ - turn * 0.08);
     j.armL.rotation.set(c.armLx, 0, c.armLz); j.armR.rotation.set(c.armRx, 0, c.armRz);
     j.legL.rotation.set(c.legLx, 0, -c.legSpread * 2); j.legR.rotation.set(c.legRx, 0, c.legSpread * 2);
-    j.legL.position.y = j.legR.position.y = 0.27 + c.lift * 0.75;
     this.lag = damp(this.lag, clamp(turn, -1, 1), 6, dt);
     j.tail.rotation.set(this.tailRest.x + c.tailX * 0.5, 0, c.tailY * 0.55);
     if (this.bend0.z > 0.3) bends.tail.value.set(this.bend0.x + c.tailX * 0.4 + S(this.t * 2.2) * 0.07, c.tailY * 0.8 + this.lag * 0.6, this.bend0.z);
