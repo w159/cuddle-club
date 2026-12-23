@@ -20,6 +20,8 @@
 - Shared by all children: sound and other settings, the photo album, Daddy's recordings except the name call and the special message, the family code.
 - Save a copy holds every child's game. Copies made before still work.
 - A picture is only hung up while enough room stays free for everyone's stars to be saved.
+- A few slow seconds no longer leave the plainest picture for the rest of the visit.
+- The voice files are 2.7 MB smaller: old sound that nothing plays is gone. A device fetches them once more.
 
 ## v15, branch feature/game-backup: a copy of the whole game
 
