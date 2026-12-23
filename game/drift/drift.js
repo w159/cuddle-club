@@ -13,6 +13,7 @@ import { matGlow } from '../world/props.js';
 import { S, save, cur, track, reward, bus, love, badge } from '../save.js';
 import { sfx, playSong, speak, wake, loop, layers, hush } from '../audio.js';
 import { loadIndex, loadPack } from '../voice.js';
+import { ambience } from '../ambience.js';
 import { A, wait, tickWaits, dropWaits } from '../app.js';
 import './icons.js';
 import { DriftWorld } from './world.js';
@@ -137,6 +138,7 @@ export class Drift {
   }
 
   update(dt) {
+    ambience(dt, { zone: 'peak', night: 1, high: 0.4, sea: 0, water: 0, snow: 0, inside: false }); // wind and far chimes, and none of the island's waves
     const W = this.W; if (!panelOpen() || this.mode === 'cut') tickWaits(dt); for (const t of this.tweens.slice()) { t.t += dt; t.f && t.f(Math.min(1, t.t / t.secs), dt); if (t.t >= t.secs) { this.tweens.splice(this.tweens.indexOf(t), 1); t.done(); } }
     const stop = panelOpen(), play = this.mode !== 'cut' && !stop, p = this.player, b = this.body, inp = this.input.read(dt); if (!play) inp.x = inp.y = 0; inp.held = this.jumpHeld || this.input.jumpHeld; this.rig.mode = this.riding ? 'behind' : p.busy && !(this.act && this.act.fly) ? 'still' : this.act && this.act.calm ? 'calm' : 'behind'; this.hud.pad(this.input.touch && this.input.enabled);
     if (!stop || !this.act) { if (this.riding && play) { this.rideOn(dt, inp); p.update(dt, inp, 0, false); } else if (this.act) this.act.update(dt, inp, play); else p.update(dt, inp, this.rig.steer(dt, inp), play); }

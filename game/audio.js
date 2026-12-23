@@ -19,6 +19,8 @@ export function wake() { // must run inside a tap or key press
 }
 export const suspend = () => { if (ac && ac.state === 'running') ac.suspend(); };
 export const resume = () => { if (ac && ac.state !== 'running') ac.resume(); };
+// for the sounds of a place (ambience.js): where to play them and whether the child wants sound at all
+export const ears = () => ac && ac.state === 'running' ? { ac, out: duck, noise: noiseBuf, on: on('sound') } : null;
 export const now = () => ac ? ac.currentTime : 0;
 export const ready = () => !!ac && ac.state === 'running';
 

@@ -1,5 +1,5 @@
 // Activities where you think on your feet: sums, spelling, memory, patterns and rhythm, all played by moving.
-import { THREE, G, Builder, mat, mesh, clamp, damp, lerp, starShape } from '../gfx/core.js';
+import { THREE, G, Builder, mat, mesh, clamp, damp, lerp, starShape, col as tint, shade } from '../gfx/core.js';
 import { PLACES } from '../world/layout.js';
 import { THING, iconTexture } from '../world/things.js';
 import { matStill, matGlow } from '../world/props.js';
@@ -62,15 +62,17 @@ export function Mushrooms(X) {
 
 // ---------- Stepping Stones ----------
 const SYM = ['star', 'heart', 'moon', 'drop', 'flower', 'bolt'];
+// a round river stone: soft edge, a paler worn top, moss creeping up the sides, and a few pebbles and lily pads at its foot
+const stoneShape = (b, r, h, moss = 4) => { const y = h / 2, e = 0.13; b.add(G.lathe([[r * 0.8, -y], [r * 0.95, -y * 0.3], [r, y - e * 1.2], [r - e * 0.4, y - e * 0.35], [r - e * 1.4, y], [0, y + 0.012]], 40), (x, q, z) => { const k = Math.hypot(x, z) / r, a = Math.atan2(z, x), g = 0.5 + 0.5 * Math.sin(a * 3 + 1) * Math.sin(a * 5); return q > y - 0.03 && k < 0.9 ? shade('#e6e0e2', 0.02 * Math.sin(a * 4 + k * 9)) : q > y - 0.2 ? tint('#cfc7cf') : tint(g > 0.62 ? '#7fae5e' : '#8f8797'); }, {}); for (let i = 0; i < moss; i++) { const a = i / moss * 6.283 + r, q = 0.16 + 0.07 * Math.sin(i * 7 + r); b.add(G.sph(q, 10, 7), ['#5f9a4c', '#a8d273'], { p: [Math.cos(a) * r * 0.98, y - 0.1, Math.sin(a) * r * 0.98], s: [1.3, 0.55, 1.1] }); } return b; };
 export function Stones(X) {
   const { g } = X, W = g.W, p = g.player, c = W.T.curves.river, lv = skill('pattern'), rows = X.hard ? 14 : 11; let i0 = 0, bd = 1e9; c.forEach((q, i) => { const d = Math.hypot(q[0] - 31.5, q[1] + 9); if (d < bd) { bd = d; i0 = i; } });
   const line = []; let px = c[i0][0], pz = c[i0][1]; for (let i = i0; i >= 0 && line.length < rows + 2; i--) { const q = c[i]; if (!line.length || Math.hypot(q[0] - px, q[1] - pz) >= 2.95) { line.push(q); px = q[0]; pz = q[1]; } }
   const nums = lv >= 3 && R() < 0.6; let want = [], other; if (nums) { const st = pick(lv >= 5 ? [3, 4, 6, 7] : lv === 4 ? [3, 4, 5, 10] : [2, 5, 10]), b = pick([0, st, 1]); want = Array.from({ length: line.length }, (_, i) => b + st * (i + (b ? 0 : 1))); other = v => { let o; do { o = v + pick([-2, -1, 1, 2, 3, st + 1, st - 1]); } while (o === v || o < 0); return o; }; } else { const s = shuffle(SYM), pat = pick([[0, 1], [0, 0, 1], [0, 1, 1], [0, 1, 2], [0, 1, 0, 2], [0, 0, 1, 1]].slice(lv < 2 ? 0 : 1, lv < 2 ? 2 : lv < 3 ? 5 : 6)); want = Array.from({ length: line.length }, (_, i) => s[pat[i % pat.length]]); other = v => { const pool = s.slice(0, Math.max(...pat) + 2).filter(q => q !== v); return pick(pool); }; }
-  const first = nums ? 3 : 4, seen = want.slice(0, 0), stones = [], G1 = new Builder(); G1.add(G.cyl(1.02, 0.86, 0.5, 18), ['#8f8791', '#e2dcdf']); G1.add(G.tor(0.98, 0.07, 6, 28), '#ffffff', { r: [Math.PI / 2, 0, 0], p: [0, 0.22, 0] }); const geo = G1.build(), top = new THREE.CircleGeometry(0.78, 24).rotateX(-Math.PI / 2); const col = {};
+  const first = nums ? 3 : 4, seen = want.slice(0, 0), stones = [], G1 = new Builder(); stoneShape(G1, 1.04, 0.5); const geo = G1.build(), top = new THREE.CircleGeometry(0.78, 24).rotateX(-Math.PI / 2); const col = {};
   const face = v => { const k = String(v); if (!col[k]) { let map; if (nums) { map = label(v).material.map; } else map = iconTexture(v); col[k] = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }); } return col[k]; };
   // the first stones only show the pattern: the row to choose starts after them
   const base = 0.55, mk = (x, z, v, r, ok) => { const o = mesh(geo, matStill), f = new THREE.Mesh(top, face(v)); f.position.y = 0.27; const n = c[i0], a = Math.atan2(p.p.x - x, p.p.z - z); o.add(f); o.position.set(x, -1.4, z); W.scene.add(o); const s = W.solids.cyl(x, z, 1.0, base - 2, base, { surface: 'rock' }); const q = { o, f, x, z, v, r, ok, s, y: -1.4, up: false, down: 0 }; stones.push(q); return q; };
-  const [sx, sz] = line[0], start = mesh(new Builder().add(G.cyl(1.9, 1.6, 0.6, 22), ['#8f8791', '#d9d2d6']).build(), matStill); start.position.set(sx, base - 0.3, sz); W.scene.add(start); const ss = W.solids.cyl(sx, sz, 1.8, base - 2, base, { surface: 'rock' });
+  const [sx, sz] = line[0], start = mesh(stoneShape(new Builder(), 1.92, 0.6, 9).build(), matStill); start.position.set(sx, base - 0.3, sz); W.scene.add(start); const ss = W.solids.cyl(sx, sz, 1.8, base - 2, base, { surface: 'rock' });
   for (let r = 1; r <= rows; r++) { const a = line[Math.min(r, line.length - 1)], b = line[Math.min(r + 1, line.length - 1)], d = line[r - 1], dx = b[0] - d[0], dz = b[1] - d[1], l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l, ok = int(0, 2); for (let k = 0; k < 3; k++) mk(a[0] + nx * (k - 1) * 2.45, a[1] + nz * (k - 1) * 2.45, k === ok ? want[first + r - 1] ?? want[r] : other(want[first + r - 1] ?? want[r]), r, k === ok); }
   let row = 0, safe = [sx, sz], miss = 0, t = 0, fall = 0; const dirTo = () => { const q = line[Math.min(row + 1, line.length - 1)]; return Math.atan2(q[0] - p.p.x, q[1] - p.p.z); };
   while (want.length < first + rows + 1) { const n = want.length; if (nums) want.push(want[n - 1] * 2 - want[n - 2]); else break; }

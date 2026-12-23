@@ -1,5 +1,5 @@
-// The clubhouse from the inside: eight room looks, 36 pieces of furniture, picture frames, a kitchen, a bath and a bed.
-import { THREE, G, Builder, mat, mesh, col, shade, starShape, heartShape, rng, lerp } from '../gfx/core.js';
+// What stands in the clubhouse: 36 pieces of furniture, picture frames, a kitchen, a bath and a bed. The room itself is home/room.js.
+import { THREE, G, Builder, mat, mesh, col, shade, starShape, heartShape, rng } from '../gfx/core.js';
 import { matStill, matGlow } from './props.js';
 import { THING } from './things.js';
 import { leaf } from './models.js';
@@ -48,18 +48,6 @@ export const DECO3D = {
 };
 const lampM = mat({ side: THREE.DoubleSide, glow: 1.1, rim: false });
 
-// ---------- the room itself ----------
-const STYLE = { // trim, second floor colour, wall pattern
-  pink: ['#ffffff', '#d49a6a', 'hearts'], ocean: ['#fff6df', '#ecd092', 'waves'], forest: ['#8f5b3d', '#a5744a', 'leaves'], candy: ['#ff8fc4', '#dbaae6', 'stripes'], space: ['#8f6bf2', '#7d84b5', 'stars'], castle: ['#ffc53d', '#c43f60', 'bricks'], cabin: ['#6b4330', '#855a39', 'logs'], jungle: ['#2f7d4f', '#c8a668', 'leaves'] };
-export function buildRoom(r) {
-  const g = new THREE.Group(), b = new Builder(), { w, d, h } = ROOM, [trim, f2, pat] = STYLE[r.id] || STYLE.pink, R = rng(r.id.length * 7 + 3); const planks = 11, pw = w / planks;
-  for (let i = 0; i < planks; i++) { const seg = 3; for (let k = 0; k < seg; k++) { const z = -d / 2 + (k + 0.5) * (d + 1.4) / seg; b.add(G.rbox(pw * 0.985, 0.12, (d + 1.4) / seg - 0.02, 0.02, 2), shade(i % 2 ? r.floor : f2, (R() - 0.5) * 0.12), { p: [-w / 2 + pw * (i + 0.5), -0.06, z] }); } }
-  const wall = (W, x, z, ry) => { const q = new Builder(); if (pat === 'logs') for (let i = 0; i < 9; i++) q.add(G.cyl(0.27, 0.27, W, 10), shade(i % 2 ? r.wall : r.wall2, (R() - 0.5) * 0.08), { p: [0, 0.26 + i * 0.51, -0.12], r: [0, 0, PI / 2] }); else { q.add(G.box(W, h, 0.2), pat === 'stripes' ? r.wall : [r.wall2, r.wall], { p: [0, h / 2, -0.1] }); const n = Math.floor(W / 0.9); for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const X = -W / 2 + (i + 0.5 + (j % 2) * 0.5) * W / n, Y = 1.45 + j * 0.85; if (X > W / 2 - 0.2 || Y > h - 0.3) continue; const c = shade(r.wall2, r.id === 'space' ? 0.55 : -0.05); if (pat === 'hearts') q.add(G.ext(heartShape(0.1), 0.01, 0.003, 6), c, { p: [X, Y, 0.012] }); else if (pat === 'stars') q.add(G.ext(starShape(0.06 + R() * 0.07, 0.04), 0.01, 0.003), R() < 0.3 ? '#ffe27a' : c, { p: [X + R() * 0.4, Y, 0.012] }); else if (pat === 'waves') q.add(G.tor(0.18, 0.02, 5, 14, PI), shade(r.wall, 0.45), { p: [X, Y, 0.012] }); else if (pat === 'leaves') q.add(G.sph(0.13, 8, 6), shade(r.wall2, R() < 0.5 ? -0.12 : 0.14), { p: [X, Y, 0.0], s: [0.5, 1, 0.08], r: [0, 0, R() * 3] }); else if (pat === 'bricks') q.add(G.rbox(0.5, 0.24, 0.02, 0.01, 2), shade(r.wall2, R() < 0.5 ? -0.05 : 0.1), { p: [X, Y, 0.005] }); } if (pat === 'stripes') for (let i = 0; i < n; i += 2) q.add(G.box(W / n, h, 0.02), r.wall2, { p: [-W / 2 + (i + 0.5) * W / n, h / 2, 0.005] }); q.add(G.box(W, 1.0, 0.06), shade(r.wall2, r.id === 'space' ? 0.12 : 0.35), { p: [0, 0.5, 0.02] }); q.add(G.rbox(W, 0.1, 0.12, 0.03, 2), trim, { p: [0, 1.02, 0.04] }); } q.add(G.rbox(W, 0.24, 0.12, 0.04, 2), trim, { p: [0, 0.12, 0.05] }); q.add(G.rbox(W, 0.18, 0.18, 0.05, 2), trim, { p: [0, h - 0.05, 0.03] }); b.put(q.build(), { p: [x, 0, z], r: [0, ry, 0] }); };
-  wall(w, 0, -d / 2, 0); wall(d + 1.4, -w / 2, 0.7, PI / 2); wall(d + 1.4, w / 2, 0.7, -PI / 2);
-  // windows on the side walls, a round one at the back is left for pictures
-  const sky = new Builder(); [[-w / 2 + 0.03, -1.6, PI / 2], [w / 2 - 0.03, -1.6, -PI / 2]].forEach(([x, z, ry]) => { const q = new Builder(); q.add(G.tor(0.82, 0.13, 10, 36), trim, { p: [0, 0, 0.08] }); q.add(G.box(0.08, 1.6, 0.08), trim, { p: [0, 0, 0.08] }); q.add(G.box(1.6, 0.08, 0.08), trim, { p: [0, 0, 0.08] }); q.add(G.rbox(1.5, 0.1, 0.34, 0.03), trim, { p: [0, -0.92, 0.15] }); b.put(q.build(), { p: [x, 2.65, z], r: [0, ry, 0] }); sky.add(G.cyl(0.8, 0.8, 0.03, 32), ['#9adfff', '#e6f8ff'], { p: [x + (x < 0 ? 0.03 : -0.03), 2.65, z], r: [0, 0, PI / 2] }); });
-  const o = m(b); o.castShadow = false; g.add(o, mesh(sky.build(), new THREE.MeshBasicMaterial({ vertexColors: true }), false)); return g;
-}
 // the four things every clubhouse has: kitchen, bath, door mat and the pet bed nook are fixed so care always works
 export function fixtures(trim = '#ffc53d') {
   const k = new Builder(); k.add(G.rbox(1.5, 0.95, 0.75, 0.07), ['#1f9560', '#4cc79a'], { p: [0, 0.48, 0] }); k.add(G.rbox(1.62, 0.12, 0.86, 0.04), '#fff1dc', { p: [0, 1.0, 0] }); [-0.36, 0.36].forEach(x => { k.add(G.rbox(0.62, 0.66, 0.05, 0.03), '#63d8ad', { p: [x, 0.5, 0.38] }); k.add(G.sph(0.045, 8, 6), '#ffc53d', { p: [x * 0.4, 0.5, 0.43] }); }); k.add(G.rbox(0.5, 0.55, 0.45, 0.06), ['#ff6f59', '#ffa08f'], { p: [0.42, 1.34, -0.05] }); k.add(G.rbox(0.34, 0.26, 0.03, 0.02), '#22345a', { p: [0.42, 1.34, 0.19] }); k.add(G.lathe([[0, 0], [0.24, 0], [0.34, 0.16], [0.3, 0.17], [0, 0.05]], 20), '#fff', { p: [-0.32, 1.06, 0.05] }); [['#f0494f', -0.4, 0.05], ['#ffc53d', -0.24, 0.1], ['#ff9a3d', -0.32, -0.05]].forEach(([c, x, z]) => k.add(G.sph(0.1, 12, 10), c, { p: [x, 1.2, z] }));

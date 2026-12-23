@@ -1,1 +1,1 @@
-{"mode": "audition", "takes": 6, "who": ["lumi", "moss", "opal", "tinka", "olli", "zip"]}
+{"mode": "record", "tries": 8, "cfg": 2, "only": [1679, 1683, 1691, 1699, 1707, 1715], "who": [0, 1]}

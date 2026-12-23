@@ -8,6 +8,22 @@ You are your pet. You run, jump, swim, glide and dash around a 3D island as the 
 
 The first version was a set of cards you tapped. This one is a place you move through with your own hands. Everything the first game had is still here, but as something you walk up to and do.
 
+## The look: made by hand
+
+Star Island is a toy world somebody built with care: felt, wood, paper, stitches, lanterns. New places, windows and things follow these rules.
+
+- **Light:** warm sun, cool shade. After dark every place has a warm light of its own. Lamps are honey (`#ffc27a`), magic things teal (`#6fe3d4`). Add a lamp to `LIGHTS` in `game/world/glow.js`, never a real three.js light.
+- **Shapes:** round and puffy, no hard facets, no thin spikes. Things touch the ground with a soft dark foot, which the light map draws by itself.
+- **Colors:** ink `#22345a`, paper `#fffaf0`, honey `#ffc53d`, coral `#ff6f59`, leaf `#35c081`, sky `#38a9f5`, grape `#8f6bf2`, rose `#ff5c8a`.
+- **Windows and buttons:** `game/ui/look.css` dresses `.panel`, `.btn`, `.card`, `.tab`, `.hb`, `.pill` and `.talk`. Use those classes and do not restyle them.
+- **Motion:** things settle with one small overshoot in 0.2 to 0.35 seconds. Nothing blinks for attention. With reduced motion there are only cross-fades.
+- **Sound:** every touch answers, and every place has its own quiet background (`game/ambience.js`).
+- **Between places:** `curtain(to, change)` in `game/ui/kit.js`.
+
+## Opening and good night
+
+The game opens at the time it really is and greets the children by name. The moon button in the clubhouse ends the day: the pets lie down by the fire, the lamps go down, and the island sleeps until somebody wakes it up. It is a calm way to stop, not a goodbye.
+
 ## Core loop
 
 1. An arrow and a beam point to one thing worth doing next. You can ignore it.
