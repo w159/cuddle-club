@@ -22,11 +22,26 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 ## Movement and camera, the rules
 
 1. A push means the same thing at every moment. Nothing may keep an older meaning of a held stick or key.
-2. The view never fights a push: while the pet is steered it drifts at `DRIFT` at most, and not at all when the pet runs at the camera.
-3. Nothing in the picture is chased with `damp()` toward a moving pet, because the gap then changes with every uneven frame. The camera is worked out from the pet's own place plus small smoothed offsets.
+2. The view trails behind on a long lead (`LEAD` in `camera.js`), as in Roblox's "Follow" camera: running away from it or at it turns nothing, running to one side brings it round slowly, standing still never does.
+3. Nothing in the picture is chased with `damp()` toward a moving pet, because the gap then changes with every uneven frame. The camera is worked out from the pet's own place plus small smoothed offsets, exact for any time between two pictures.
 4. A place, a speed or a facing that other code sets (`teleport`, `body.v.set`, `body.yaw =`) is noticed by `tick()`, which starts its springs afresh from there.
 
-`tests/unit.mjs` holds these to numbers, at 30, 60, 120 and uneven frames. `node tests/play.mjs chromium compare` films an older copy of the game beside this one with the same presses (`OLD_GAME`, or the folder `old`).
+5. The time between two pictures goes through `Beat` in `app.js`. The browser tells it with a wobble of a few milliseconds, the screen has none. Each picture counts as whole beats of the screen.
+6. Round things (trees, stumps, friends) are run round, not run into: see `by` in `body.js`.
+
+The numbers follow games children know. In body heights, since the sizes differ:
+
+| | Here | Unity Starter Assets, sprint | ecctrl 2, run | Roblox |
+|---|---|---|---|---|
+| Speed, heights a second | 3.7 | 3.0 | 3.6 | about 3 |
+| To 90% speed | 0.16 s | 0.23 s | | |
+| Turning the figure | a quarter of a second | `RotationSmoothTime` 0.12 | | |
+| Goes where pushed | at once, whichever way it faces | the same | the same | the same |
+| View | comes round at 28 degrees a second at most | player only | player only | "automatically rotates if the player walks left or right" |
+
+Sources: Unity's `ThirdPersonController` (`SprintSpeed` 5.335, `SpeedChangeRate` 10, a figure 1.8 high), ecctrl's API reference (`maxRunVel` 5, a capsule 1.2 high on a 0.2 gap), Roblox's reference for `StarterPlayer` and `DevTouchCameraMovementMode` (`CharacterWalkSpeed` 16 studs). Only the numbers were taken, no code.
+
+`tests/unit.mjs` holds these to numbers, at 30, 60, 120 and uneven frames. `node tests/play.mjs webkit smooth` runs the same way through an older copy of the game (`OLD_GAME`, or the folder `old`) and this one, and prints every picture: its time, its cost, where the pet and the view were.
 
 ## The island
 
@@ -42,7 +57,7 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 | `world/season.js` | Snow (`U.snow`) and the Christmas tree by date. `?day=12-25` shows another day |
 | `world/water.js`, `world/life.js` | The fountain; birds, butterflies, gulls, crabs, fireflies |
 | `play/body.js` | Walking, jumping, swimming, gliding against ground and solids. `tick()` always runs in steps of about 1/120 s. On the ground the pet runs the way it faces, and turning and speed are springs that do not overshoot (`spring()` in `gfx/core.js`) |
-| `play/camera.js` | The follow camera and fixed shots. `steer()` hands out the camera's way, which is always "up" for the stick and the keys. `follow()` drifts the view while the pet is steered and brings it behind the pet at rest. An activity with `calm: true` holds the view still |
+| `play/camera.js` | The follow camera and fixed shots. `steer()` hands out the camera's way, which is always "up" for the stick and the keys. `follow()` lets it trail behind on its lead. An activity with `calm: true` holds the view still |
 | `play/input.js` | Touch, keys, mouse and gamepad turned into one set of values |
 | `play/act.js` | Runs an activity: how to play, countdown, medals, prizes. The activities are in `acts-move.js`, `acts-think.js` and `acts-more.js` |
 

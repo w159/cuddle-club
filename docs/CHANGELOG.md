@@ -1,19 +1,20 @@
 # Changelog
 
-## 2026-12-22 (v11: running and turning that feel natural)
+## Not live yet, branch feature/natural-movement: running and turning that feel natural
 
-Played on a touch screen and with keys, the last version felt jumpy, and the turning view made it hard to steer. What was behind it:
-
-- A held push kept the meaning it had when it began while the view swung round, so the pet could run up the picture while the thumb pointed right. The next small move of the thumb then made it jump to a new course. Now up is always away from the camera and right is always right in the picture.
-- The view swung at up to 127 degrees a second whenever the pet turned. Now it drifts round at 34 at most while the pet is steered, holds still in games played on one spot, and comes all the way round once the pet stands still or walks to a tapped spot by itself.
-- The pet was at full speed in an instant, spun half round in a tenth of a second and slid backwards meanwhile. Now it eases off and stops, rounds bends, leans into them, and slows to turn about.
-- The legs leapt to another part of the step at every change of speed, and more so the longer the game was on. They now have a count of their own, and the footsteps are heard when a foot comes down.
-- Slow or uneven pictures changed how far the pet went and made it tremble in the view. Walking and the camera now run in short even steps, so 30, 60 and 120 pictures a second give the same path.
-- A step or a sudden slope no longer jerks the pet or the picture.
+- The picture no longer skips from the browser's clock. The time between two pictures is told with a wobble, and the pet was moved by it: a long step, a short one. Now the beat of the screen is worked out and each picture counts as whole beats.
+- Everything is shown to the graphics chip before play starts, a quarter less is drawn, and phones and tablets keep one fineness instead of trying finer ones while a child plays.
+- A push means the same at every moment: up is away from the camera, right is right in the picture. The pet goes there at once, whichever way it faces, and is at full speed in a fifth of a second.
+- It runs at 5.4 instead of 7.4, close to other games for its size. Star Kick kicks as hard as before, and Dash, Hide and Seek and the climb give more time to match.
+- The camera is nearer and trails behind on a long lead. It comes round gently when the pet runs to one side and never turns by itself while it stands. Drag, swipe or hold Z or X to turn it.
+- The run is drawn anew: long strides, both feet off the ground between them, body and legs together.
+- Pushed straight at a tree, a stump or a friend, the pet runs round it instead of stopping dead.
+- Lamp posts and activity signs melt away between the camera and the pet, as trees do.
+- Steps, slopes, slow or uneven pictures no longer jerk the pet or the view: 30, 60 and 120 pictures a second give the same path.
+- Of two opposite keys the newer one counts, Cmd lets go of all keys, and a trackpad zooms gently.
 - Both ends of the red bridge ended in the air, so the path to the canyon ran into a wall. The banks now come up to meet it.
 - Stepping Stones on the harder setting laid its last rows on top of each other. It now ends where the river does.
-- A thumb that points nearly straight up runs straight ahead.
-- The round activity signs melt away when they stand between the camera and the pet, as trees do.
+
 ## v11, branch feature/crafted-look: the whole game made by hand, its look, sound and feel
 
 - The island is lit after dark. Lamps, windows, the bakery oven and strings of lights throw warm pools on the ground and on whoever stands in them. Crystals, mushrooms and the fountain glow.
