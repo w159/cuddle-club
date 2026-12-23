@@ -97,13 +97,69 @@ The second island is a stage (`A.stage`), like the clubhouse. `Drift` in `game/d
 
 ## The save
 
-`localStorage['cuddle-club-v3']`, written by `game/save.js`.
+`game/save.js` writes one whole game for each child, all of the same shape:
+
+| Key in `localStorage` | What it is |
+|---|---|
+| `cuddle-club-v3` | The first child's game, where it always was. The version before this one can still open it |
+| `cuddle-club-kid-<id>` | Each other child's game |
+| `cuddle-club-family` | Who there is and who is playing: `{ v: 1, now, list: [{ id, name, mark, start }] }`. First written when there is a second child |
+
+`S` is the game of the child who is playing and is only ever written to the key it came from. Changing the child writes the other game first and `now` last, so a cut in between leaves everyone where they were. In the middle of play the page then starts again; at the title `load()` is enough, because nothing has been built from `S` yet.
+
+- **Whose is it?** What is put in `S` is per child by itself. Something kept outside the save uses `mine('name')` as its key. `S.settings` is the same for everyone apart from `OWN_SET` (name, age group). What belongs to the device, such as the family code, is listed in `DEVICE`.
+- **Made for one child?** Ask `isFor('briar')` or `isFor('jude')`, never the name. `kid()` is who is playing, `players()` is everyone. `S.about` holds who it is and the birthday (`MM-DD`).
+- **No list, or a damaged one**: `gather()` makes it again from the games that are there. Children who were only names so far shared one game: it stays with the name in the first game's save, else Briar.
+- **Room**: Safari and Chrome give a site about 5 MB here for all children together. `roomy()` keeps some of it free: a picture that would use it up is not hung, and a new game is not begun.
+- **A way back**: `game/data/before.js` keeps the first child's save as it was before the first start of this version, in the database `cuddle-club-before`. To use it, run this on the page and then reload: `(await import('./game/data/before.js')).wayBack()`.
 
 - The first game's keys, `cuddle-club-v2` and `kitty-cuddle-club`, are read once and never written or removed. If something goes wrong they are still whole.
-- Paintings: small pictures in the save (`art`), full size in IndexedDB `cuddle-club-paint`, store `kv`, under `src:` and a hash of the small picture. The same place and names as before. The unfinished painting is `draft3`; the old `draft` is read and kept.
-- Photos and voice clips: IndexedDB `cuddle-club-media`, unchanged.
+- Paintings: small pictures in the save (`art`), full size in IndexedDB `cuddle-club-paint`, store `kv`, under `src:` and a hash of the small picture. The same place and names as before. The unfinished painting is `draft3`, for another child `draft3-<id>`; the old `draft` is read and kept.
+- Photos and voice clips: IndexedDB `cuddle-club-media`, for all children. Only the name call (`briar`) and the special message (`special`) are per child, with `-<id>` behind the key.
 - Letters from Daddy's phone: IndexedDB `cuddle-club-mail`, store `letters`, one record for each (`id`, `t`, `to`, `text`, `secs`, `type`, `data`, `by`, `opened`, `told`). A store of its own, so an older version of the game still opens the photos and clips.
 - A damaged save is copied to `<key>-bad` and the game starts from the next older one.
+
+## A copy of the whole game
+
+`game/data/backup.js` makes and reads the file, `game/ui/backup.js` is what a parent sees. The file is made on the device and sent nowhere.
+
+The file is 16 letters (`CUDDLE-CLUB-COPY`), the format number, the length of the list, the list's SHA-256, the list as JSON, then every piece of bytes one after the other. The list holds every child's save, every record of every store, and the length and SHA-256 of each piece. All of it is checked before a parent is asked anything.
+
+A restore is all or nothing:
+
+1. Read the whole file into memory. Stop everything else from writing: `freeze()` in `save.js`, which the stores ask with `frozen()`.
+2. Write the old records to a database of their own, `cuddle-club-undo`.
+3. Set `cuddle-club-restoring` in `localStorage` to the SHA-256 of all the new saves together.
+4. Replace the paintings, the photos and clips, and the phone letters, each database in one transaction, and read them back.
+5. Write the saves, the list of children last. When all of them are there the new game counts. Remove the mark and the old records.
+
+When a step fails, the old records are put back at once. When the device goes off in between, `main.js` finds the mark at the next start and `recover()` finishes the job: if the saves are already the new ones it only tidies up, otherwise it puts the old records back.
+
+- **A new store** in one of the databases in `BASES` is copied without any change. **A new database** needs one line in `BASES`, and its `store()` has to ask `frozen()` before it writes, and `npm test` fails until it is there.
+- **Something that belongs to the device** and not to the game, such as the family code, goes in `DEVICE` in `game/save.js`. It is never written to a file, and a restore keeps the device's own. Put every new secret there.
+- A store that the file does not know, because the file is older, is left as it is. A file with a store that the game does not know is refused as newer.
+- Raise `FORMAT` only when an older game could no longer read the file correctly.
+- Format 1 holds one game: `{ made, game, bases, parts }`, and is still what a device with one child writes. Format 2 adds `family` (the list) and `kids` (the other games by id). A game that knows only format 1 refuses format 2 as newer and changes nothing. Restoring replaces every child's game on the device, and the parent is shown whose.
+- On a touch screen the file goes through the share window (Save to Files), because an installed iPad app has no way back from a download page. Elsewhere it is a download.
+
+## The mailbox
+
+| File | Job |
+|---|---|
+| `game/data/mailbag.js` | Which letter comes. No clock, storage or network of its own, so `tests/letters.mjs` can play years of days |
+| `game/data/letters.js` | The letters Daddy has kept, beside his first thirty in `words.js` |
+| `game/ui/daily.js` | Hands the chooser what it needs and writes down what came |
+| `game/data/today.js`, `game/ui/fun.js` | Something fun under the letter: the words, and the windows |
+| `game/data/planes.js`, `game/ui/planes.js` | Paper planes: the rules and how a plane flies, and the screen |
+| `game/data/weather.js`, `game/ui/skybox.js` | The weather, and its switch in the parent corner |
+
+`choose()` looks at a day in this order: a day that comes once a year (birthday, holiday), counting letters (the 10th, the 100th), the weather, the season and the day of the week, and then any letter, from the group with the most left. A letter that needs daylight, the morning or the evening waits for it. An id is the group and the number in it (`storm.4`, his own are `first.0` to `first.29`) and never changes, because `S.love.got` holds them with their days. A save from before that list counted the first thirty, and `gotten()` turns the count into the list.
+
+`ONLY` in `mailbag.js` names the letters with words that are only Briar's. They never reach another child, and neither do her game and badge (`who` in `catalog.js`).
+
+`S.love.fun` holds which small games came and `S.love.planes` the planes: both are per child and are copied with the game.
+
+**Weather.** Off until a parent picks an airport. Then `https://api.weather.gov/stations/<airport>/observations/latest` is asked at the start and about twice an hour. It is the National Weather Service of the United States: open data, no account, no key. Nothing else is sent: no town, no name, no position. The airport is in `DEVICE`, so it is shared by the children and is in no copy of the game. A report older than two and a half hours does not count. With no answer the letters go by the season.
 
 ## Voices
 
@@ -117,13 +173,25 @@ To add or change a spoken line:
 2. Put the ids of the new lines in `only` in `tools/voice/job.json` and push to a feature branch. The `voices` workflow says them with VoxCPM2 in the voices of `tools/voice/refs/` (`<who>.flac`, or `<who>-<mood>.flac` where a feeling has a reference of its own), writes each take down again with a speech recognizer, checks that it still sounds like the same character, keeps the best one and prints the clips. Daddy is said with Qwen3-TTS (`"program": "qwen"` in `cast.json`): every take is also measured for its rhythm and melody (`tools/voice/rhythm.py`) and the one closest to people reading to children is kept, so give it 6 `tries`. `job.json`: `{ "mode": "record", "tries": 4, "cfg": 2, "only": [ids], "who": [0, 1] }`, with one number in `who` for each machine. With `"rhythm": true` in the job, or on a voice in `cast.json`, every take is also judged by the rhythm of natural talk, as Daddy's are; the Drift's friends are.
 3. Run `python3 tools/voice/pack.py <run id>`. It reads the clips from the workflow's log and writes `game/voice/`.
 4. Put `job.json` back to `{ "mode": "check", "who": [0, 1, 2, 3] }` and push: the workflow then listens to the finished files and prints what it hears next to each line.
-5. Change the name of `VOICES` and raise `CACHE` in `sw.js`.
+5. Raise `CACHE` in `sw.js`. Change the name of `VOICES` too, but only if a file changed that devices already have: it makes every device fetch all the files again.
+
+New lines go in a file of their own (`pack` in `lines.mjs`, and `PACKS` in `sw.js`), added at the end of the list. Then the older files stay the same to the byte, and a device that has them fetches only the new one. `riddles.bin`, `spinner.bin` and `stories.bin` were added this way. For the same reason `RETIRED` in `game/ai/tales.js` keeps three endings that are no longer told.
+
+## Riddles and stories
+
+| File | What it holds |
+|---|---|
+| `game/data/riddles.js` | 120 riddles, two for each of the 60 pictures, three clues each. The save remembers which were heard (`riddles`), so all of them come by before one comes back |
+| `game/ai/tales.js` | Story Spinner: six heroes, six places, six things. Seven pages: who, where, what they find, something silly there (by place), the way out (written for each hero with each thing), what comes of it (by thing), an ending |
+| `game/data/stories.js` | Ten whole stories of seven pages, told by Fern. The save remembers which were heard (`tales`) |
+
+`npm test` holds all of them to the same rules as the words of a model (`checkReply` in `game/ai/guard.js`). The first four heroes, places and things are the ones the server can write a new story about.
 
 ## The AI friends
 
 | File | Job |
 |---|---|
-| `game/play/chat.js` | The chats, the friend who pops up, what comes after a game, Story Spinner |
+| `game/play/chat.js` | The chats, the friend who pops up, what comes after a game, Story Spinner and Fern's own stories |
 | `game/ai/brain.js` | Asks the server, and has an answer of its own when it cannot |
 | `game/ai/bank.js` | Every line a friend can say in a chat, and the lists of pictures |
 | `game/ai/guard.js` | The safety rules: what a child may send, what a model may say, and the fixed answers |
@@ -156,6 +224,19 @@ His recordings are shown as his and played as they are. A written letter has no 
 
 An iPhone records AAC in an MP4 file, which an iPad plays. The page asks for that first and falls back to WebM on browsers that have nothing else.
 
+## The iPad check
+
+`game/check.js` measures and judges, `game/ui/check.js` shows it. It is started from the parent corner.
+
+- The check saves once, and then `freeze(true)` in `save.js` blocks every write until the page is loaded again. It looks at the game of the child who is playing. The check always ends in a reload, so whatever happened on the island meanwhile is thrown away.
+- `borrow()` puts an empty activity in `g.act`. While an activity owns the island, no star, friend, present or stretch break can come up.
+- Speed is judged on the worst pictures as well as the average (`paces`, `judgePace`), against what the screen does with nothing drawn. A device held to 30 by Low Power Mode is told so. Only pictures the game really made are counted (`A.time` moves), because with `A.half` it draws every other one.
+- The other children's games are only checked for being readable, and the game's own stores are only read. Tests write to `cuddle-club-check`, a key and a database of their own, and take it away again. A store that does not exist is not opened, because an empty one would stop the game from making its own.
+- The offline part reads the file list out of `sw.js` (`readList`), so keep `CACHE`, `VOICES`, `PACKS` and one file to a line there.
+- `tests/check.mjs` and the part `check` in `tests/play.mjs` break each thing on purpose. A new line in the result needs a test that makes it fail.
+
+The figures for each region: pictures a second, then milliseconds between pictures (middle, 95%, 99%, longest), the share that came late, the longest wait on arrival, milliseconds of game work, draw calls, triangles, picture quality.
+
 ## Offline
 
 `sw.js` keeps every file and answers from there first. When it replaces one of the first game's versions it moves open windows on to the new one. Raise `CACHE` on every release.
@@ -163,7 +244,7 @@ An iPhone records AAC in an MP4 file, which an iPad plays. The page asks for tha
 ## Rules
 
 - Never punish. No lives, no streaks, nothing lost by staying away.
-- Nothing leaves the device until a parent has typed the family code. Then only what is listed under The AI friends, and which of Daddy's letters arrived and were opened. No links out. The parent corner is behind a multiplication question.
+- Nothing leaves the device unless a parent saves a copy of the game somewhere, or has typed the family code, and then only what is listed under The AI friends, and which of Daddy's letters arrived and were opened. No links out. The parent corner is behind a multiplication question.
 - What a child must know is spoken as well as shown.
 - Buttons are at least 44 px. Every window must fit a phone and an iPad both ways up.
 - No emoji, no assets from elsewhere. See `licenses.md`.

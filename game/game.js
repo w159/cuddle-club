@@ -14,10 +14,10 @@ import { ACTS, FUN, runAct, actPosts } from './play/act.js';
 import { visit } from './play/chat.js';
 import { watchMail } from './data/mail.js';
 import { Hud, talking, talkNext } from './ui/hud.js';
-import { panel, panelOpen, onPanels, toast, confetti, el, root, icon, escape, $ } from './ui/kit.js';
+import { panel, panelOpen, onPanels, toast, confetti, el, root, icon, escape, $, kidMark } from './ui/kit.js';
 import { petThumb } from './gfx/thumbs.js';
 import { THING } from './world/things.js';
-import { S, save, cur, track, reward, bus, level, love } from './save.js';
+import { S, save, cur, track, reward, bus, level, love, kid, kids } from './save.js';
 import { sfx, playSong, speak, wake, loop } from './audio.js';
 import { A, wait, tickWaits } from './app.js';
 import { ambience } from './ambience.js';
@@ -36,7 +36,7 @@ export class Game {
   // all 50 stars home: a cloud boat waits at the pier (the Drift, game/drift/)
   boat() { if (S.stars.length >= 50) import('./drift/gate.js').then(m => m.gate(this)).catch(e => console.warn('no boat', e)); }
   safe(p) { return Array.isArray(p) && Number.isFinite(p[0] + p[1]) && this.W.T.height(p[0], p[1]) > 0.3; }
-  portrait() { this.hud.portrait(petThumb(cur(), 'head')); }
+  portrait() { this.hud.portrait(petThumb(cur(), 'head'), kids().length > 1 ? kidMark(kid().mark) : ''); }
   play() { this.mode = 'play'; this.began = performance.now(); this.hud.show(true); this.syncInput(); this.rig.free(); this.song(); }
   hold(v = true) { this.mode = v ? 'cut' : 'play'; this.hud.show(!v); this.syncInput(); if (v) this.input.release(); }
   song() { if (this.act && this.act.song) return; playSong(SONG[this.zone]); }

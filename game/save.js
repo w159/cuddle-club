@@ -1,8 +1,10 @@
-// The save. New key; the first game's keys are only ever read, so they stay behind as a fallback.
+// The save. The first game's keys are only ever read, so they stay behind as a fallback. Every child has a whole game of their own:
+// the first child's stays under KEY, in the shape it always had, and each other child's is one more of the same under KID and an id.
 import { FUR, EYES, OUTFIT, PATTERNS, ITEMS, DECOR, ROOMS, BADGES, CROPS } from './data/catalog.js';
 import { SPECIES_INFO } from './data/words.js';
 
-export const KEY = 'cuddle-club-v3', V2 = 'cuddle-club-v2', V1 = 'kitty-cuddle-club';
+export const KEY = 'cuddle-club-v3', V2 = 'cuddle-club-v2', V1 = 'kitty-cuddle-club', RESTORING = 'cuddle-club-restoring', FAMILY = 'cuddle-club-family', KID = 'cuddle-club-kid-';
+const run = {}; // right and wrong answers in a row
 const STATS = ['food', 'clean', 'fun', 'sleep'], SLOTS = ['hat', 'face', 'neck', 'body'], SKILLS = ['count', 'letters', 'math', 'memory', 'pattern', 'shapes', 'music', 'says', 'riddles', 'four'];
 const LEVEL = { '3-4': 1, '5-6': 2, '7-9': 3 };
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, arr = v => Array.isArray(v) ? v : [], num = (v, f = 0) => Number.isFinite(Number(v)) ? Number(v) : f, cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -20,7 +22,7 @@ const fresh = () => ({
   v: 3, made: Date.now(), t: Date.now(), pets: [], cur: null, hearts: 0, owned: [], room: { theme: 'cabin' }, home: { items: [], art: [] }, pantry: {}, garden: Array(6).fill(null), stickers: [], counts: {}, skill: Object.fromEntries(SKILLS.map(k => [k, 2])),
   settings: { sound: true, music: true, voice: true, ageBand: '7-9', breakMins: 20, childName: 'Briar', dadName: 'Daddy', sillySounds: true, quality: 'auto', stick: 'left' },
   daily: { last: '' }, art: [], love: { count: 0, last: '', hugAt: 0 }, jobs: null,
-  stars: [], quests: {}, medals: {}, gear: { trail: 'none', glider: 'leaf' }, rank: 0, seen: {}, dug: [], at: null, isNew: true,
+  stars: [], quests: {}, medals: {}, gear: { trail: 'none', glider: 'leaf' }, rank: 0, seen: {}, dug: [], at: null, isNew: true, about: { who: '', birthday: '' },
 });
 
 function fixPet(p) {
@@ -50,7 +52,8 @@ export function fromV1(old) {
 const START = [['rug', 4.5, 3.6], ['bed', 8, 4.7], ['books', 2.1, 0.6], ['lampfloor', 6.6, 0.6], ['picture', 4.5, 0], ['plant', 0.5, 5.6], ['beanbag', 1.3, 3.4]];
 function clean(raw) {
   const f = fresh(), s = { ...f, ...raw };
-  ['settings', 'skill', 'daily', 'love', 'gear', 'room', 'home'].forEach(k => { s[k] = { ...f[k], ...obj(raw[k]) }; }); ['counts', 'pantry', 'quests', 'medals', 'seen'].forEach(k => { s[k] = obj(raw[k]); }); ['owned', 'stickers', 'art', 'stars', 'dug'].forEach(k => { s[k] = arr(raw[k]); });
+  ['settings', 'skill', 'daily', 'love', 'gear', 'room', 'home', 'about'].forEach(k => { s[k] = { ...f[k], ...obj(raw[k]) }; }); ['counts', 'pantry', 'quests', 'medals', 'seen'].forEach(k => { s[k] = obj(raw[k]); }); ['owned', 'stickers', 'art', 'stars', 'dug'].forEach(k => { s[k] = arr(raw[k]); });
+  if (s.love.got !== undefined) s.love.got = Array.isArray(s.love.got) ? s.love.got.filter(q => Array.isArray(q) && /^[a-z0-9]+\.\d+$/.test(q[0]) && /^\d{4}-\d\d-\d\d$/.test(q[1])) : undefined; // which letters came, and when: ui/daily.js
   s.home.items = arr(s.home.items).filter(i => i && DECOR.some(d => d.id === i.id)); s.home.art = arr(s.home.art);
   if (!s.home.set) { s.home.set = 1; if (!s.home.items.length) START.forEach(([id, x, z]) => { s.home.items.push({ id, on: DECOR.find(d => d.id === id).on, x, z, r: 0 }); if (!s.owned.includes(id)) s.owned.push(id); }); }
   s.art = s.art.filter(u => typeof u === 'string' && /^data:image\//.test(u));
@@ -66,10 +69,73 @@ export const bus = {
 };
 export let S = null;
 let block = false, timer = 0;
+
+// ---------- the children: who there is and who is playing ----------
+// FAMILY is only this list. It is first written when there is a second child. Without it there is one child, and everything is as it always was.
+const NAME = fresh().settings.childName, trim = n => String(n || '').trim().slice(0, 14), put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { console.warn('Cuddle Club could not save', e); return false; } }, has = k => { try { return localStorage.getItem(k) !== null; } catch (e) { return false; } }; // a browser can refuse all storage: then there is one child, and the game still runs
+export const keyOf = id => id ? KID + id : KEY; // where a child's game is kept
+let slot = '', family = { now: '', list: [{ id: '', name: NAME }] }; // slot: whose game S is. S is only ever written there
+export const mine = k => slot ? `${k}-${slot}` : k; // the name, for this child, of something that is kept outside the save
+// belongs to the device and not to a child: the same for everyone who plays here, and never in a file with a copy of the game. The settings
+// are the same for everyone too, apart from the ones in OWN_SET
+export const DEVICE = [['ai', 'code'], ['ai', 'on'], ['ai', 'device'], ['sky', 'station'], ['sky', 'name']];
+const MOST = 6, OWN_SET = ['childName', 'ageBand', 'kids'];
+function carry(to, from) { const s = { ...obj(from.settings) }; OWN_SET.forEach(k => { delete s[k]; if (k in obj(to.settings)) s[k] = to.settings[k]; }); to.settings = s; DEVICE.forEach(([a, b]) => { if (b in obj(from[a])) to[a] = { ...obj(to[a]), [b]: from[a][b] }; else if (to[a]) delete to[a][b]; }); return to; }
+function readFamily() { const f = obj(read(FAMILY)), seen = new Set(), list = arr(f.list).filter(q => q && (q.id === '' || /^[a-z0-9]{6,24}$/.test(q.id)) && !seen.has(q.id) && seen.add(q.id)).map(q => ({ ...q, name: trim(q.name) || NAME, mark: cl(num(q.mark), 0, MOST - 1) })); return f.v === 1 && seen.has('') ? { now: seen.has(f.now) ? f.now : '', list } : null; }
+export function gameKeys() { const l = new Set([KEY, FAMILY, ...obj(readFamily() || family).list.filter(q => q.id).map(q => KID + q.id)]); try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^cuddle-club-kid-[a-z0-9]+$/.test(k)) l.add(k); } } catch (e) { /* no storage */ } return [...l].sort(); }
+function edit(f) { const next = JSON.parse(JSON.stringify(readFamily() || family)); if (f(next) === false || !put(FAMILY, JSON.stringify({ v: 1, now: next.now, list: next.list }))) return false; family = next; return true; } // read again first: the game can be open twice
+function first() { const raw = read(KEY); if (raw && raw.v === 3) return raw; const v2 = read(V2), v1 = read(V1); return v2 && arr(v2.pets).length ? fromV2(v2) : v1 && arr(v1.cats).length ? fromV1(v1) : fresh(); }
+function begin(q) { const s = fresh(), a = obj(q.start); if (a.ageBand) s.settings.ageBand = a.ageBand === '5-6' ? '5-6' : '7-9'; s.skill = { ...s.skill, ...obj(a.skill) }; s.about = { ...s.about, ...obj(a.about) }; return s; }
+const levels = b => Object.fromEntries(SKILLS.map(k => [k, LEVEL[b] || 2]));
+// Who a child is does not hang on how the name is spelled today. `who` is 'briar', 'jude' or 'other', and stays when the name is typed anew:
+// only the full name of the other one changes it, or the parent corner. A game from before all this was made for Briar.
+const known = n => (/^(briar|jude)(?![a-z])/i.exec(trim(n)) || [''])[0].toLowerCase(), whose = (about, name, id) => obj(about).who || known(name) || (id ? 'other' : 'briar');
+// There is no list yet, or it was damaged. Children who were only names in the parent corner shared one game until now. All of it stays with
+// the child it was made for, and the others start their own, at the puzzle level they had.
+function gather(raw) {
+  const s = raw.settings = obj(raw.settings), games = gameKeys().filter(k => k.startsWith(KID) && has(k)).map(k => ({ id: k.slice(KID.length), name: trim(obj(obj(read(k)).settings).childName) || NAME })), names = [...new Set([s.childName, ...arr(s.kids)].map(trim).filter(Boolean))], was = names[0] || NAME;
+  if (names.length < 2 && !games.length) return { now: '', list: [{ id: '', name: was }] };
+  const old = trim(obj(obj(read(V2)).settings).childName), hers = games.length ? was : [old, NAME].find(n => names.includes(n)) || was, old3 = raw.kids = { ...obj(raw.kids) }; // the first game knew one child only
+  if (hers !== was) { old3[was] = { skill: { ...obj(raw.skill) }, ageBand: s.ageBand }; const k = obj(old3[hers]); s.childName = hers; if (k.skill) { raw.skill = { ...obj(raw.skill), ...k.skill }; s.ageBand = k.ageBand; } s.kids = names; }
+  family = { now: '', list: [{ id: '', name: hers }, ...games, ...names.filter(n => n !== hers && !games.some(g => g.name === n)).map(name => ({ id: uid(), name, start: old3[name] }))].slice(0, MOST).map((q, i) => ({ ...q, mark: i })) };
+  if (hers === was || put(KEY, JSON.stringify(raw))) edit(() => {}); return family;
+}
+const peek = id => { const s = id === slot ? S : read(keyOf(id)); return s && s.v === 3 ? s : null; };
+export const kids = () => family.list.map(q => q.name);
+const child = q => { const s = peek(q.id), a = s || obj(q.start), pets = s ? arr(s.pets).filter(p => p && typeof p === 'object') : [], p = pets.find(p => p.id === s.cur) || pets[0], about = obj(a.about); return { id: q.id, name: q.name, mark: q.mark || 0, on: q.id === slot, who: whose(about, q.name, q.id), birthday: about.birthday || '', ageBand: (s ? obj(s.settings) : a).ageBand === '5-6' ? '5-6' : '7-9', pets: pets.length, stars: s ? new Set(arr(s.stars)).size : 0, pet: p ? fixPet(p) : null }; };
+export const players = () => family.list.map(child);
+// the one who is playing. Things made for one child ask isFor('briar') or isFor('jude'), never the name
+export const kid = () => ({ id: slot, name: S.settings.childName, who: S.about.who, birthday: S.about.birthday, mark: (family.list.find(q => q.id === slot) || {}).mark || 0 });
+export const isFor = who => S.about.who === who;
+// makes another child the one who plays. S is still the old one until the next load(). False when the device has no room, and then nothing has changed
+export function change(id) {
+  const q = family.list.find(k => k.id === id); if (!q || !S || block) return false; if (id === slot) return true; if (!save(true)) return false;
+  const old = read(keyOf(id)), isNew = !old || old.v !== 3, next = carry(isNew ? (id ? begin(q) : first()) : old, S); next.settings.childName = q.name; if (isNew) next.t = Date.now();
+  if (put(keyOf(id), JSON.stringify(next)) && (!isNew || roomy()) && edit(f => { f.now = id; })) return true; if (isNew && id) localStorage.removeItem(keyOf(id)); return false;
+}
+export function addKid(name, band) {
+  const n = trim(name), low = n.toLowerCase(), marks = family.list.map(q => q.mark || 0); if (!n) return 'empty'; if (kids().some(k => k.toLowerCase() === low)) return 'same'; if (marks.length >= MOST) return 'many'; const id = uid(), mark = [0, 1, 2, 3, 4, 5].find(i => !marks.includes(i));
+  return edit(f => { f.list.push({ id, name: n, mark, start: { ageBand: band, skill: levels(band), about: { who: whose(null, n, id) } } }); }) ? 'ok' : 'full';
+}
+// what a parent can change about any of the children, whoever is playing: { name, who, birthday: 'MM-DD' or '', ageBand }
+export function editKid(id, o) {
+  const q = family.list.find(k => k.id === id); if (!q) return false; const name = trim(o.name) || q.name;
+  const set = s => { s.settings = obj(s.settings); s.about = { ...obj(s.about), who: o.who || ('name' in o && known(name)) || whose(s.about, q.name, id) }; if ('birthday' in o) s.about.birthday = /^\d\d-\d\d$/.test(o.birthday) ? o.birthday : ''; if (o.ageBand && o.ageBand !== s.settings.ageBand) { s.settings.ageBand = o.ageBand; s.skill = { ...obj(s.skill), ...levels(o.ageBand) }; } s.settings.childName = name; };
+  const s = peek(id); let ok = true; if (s) { set(s); ok = id === slot ? save(true) : put(keyOf(id), JSON.stringify(s)); } q.name = name;
+  if (family.list.length > 1 || has(FAMILY)) ok = edit(f => { const k = f.list.find(k => k.id === id); if (!k) return false; k.name = name; if (!s) { const t = begin(k); set(t); k.start = { ageBand: t.settings.ageBand, skill: t.skill, about: t.about }; } }) && ok; return ok;
+}
+export function removeKid(id) { if (!id || id === slot || !edit(f => { f.list = f.list.filter(q => q.id !== id); if (f.now === id) f.now = slot; })) return false; localStorage.removeItem(KID + id); return true; } // never the first child's game, and never the one that is open
+// what the friends and the children said, for the parent corner: everyone's, with the name when there are several
+export const allLogs = () => family.list.flatMap(q => arr(obj(obj(peek(q.id)).ai).log).map(l => ({ ...l, kid: family.list.length > 1 ? q.name : '' }))).sort((a, b) => a.t - b.t);
+export function clearLogs() { family.list.forEach(q => { const s = peek(q.id); if (!s || !s.ai) return; s.ai.log = []; if (q.id !== slot) put(keyOf(q.id), JSON.stringify(s)); }); save(true); }
+// every child's game, for a copy of all of it
+export function everyone() { save(true); return { now: slot, list: JSON.parse(JSON.stringify(family.list)), games: Object.fromEntries(family.list.map(q => [q.id, JSON.parse(JSON.stringify(peek(q.id)))])) }; }
+// pictures are by far the biggest part of a save. Some room always stays free, so that the walls never stop anyone's stars from being saved
+export function roomy() { const k = 'cuddle-club-room'; let ok = true; try { localStorage.setItem(k, '0'.repeat(60000)); } catch (e) { ok = false; } try { localStorage.removeItem(k); } catch (e) { /* it was never there */ } return ok; }
+
 export function load() {
-  let raw = read(KEY);
-  if (!raw || raw.v !== 3) { const v2 = read(V2), v1 = read(V1); raw = v2 && arr(v2.pets).length ? fromV2(v2) : v1 && arr(v1.cats).length ? fromV1(v1) : fresh(); }
-  S = clean(raw);
+  let raw = null; const f = readFamily(); if (f) family = f; else { raw = first(); family = gather(raw); } slot = family.now; const q = family.list.find(k => k.id === slot); if (slot || !raw) raw = slot ? read(keyOf(slot)) : first(); if (!raw || raw.v !== 3) raw = carry(begin(q), first());
+  S = clean(raw); if (family.list.length > 1 || has(FAMILY)) S.settings.childName = q.name; S.about.who = whose(S.about, S.settings.childName, slot); Object.keys(run).forEach(k => { delete run[k]; });
   // a little time passes while away: at most 30 points, never below 15
   const drop = Math.min(30, Math.max(0, Date.now() - num(S.t, Date.now())) / 60000 * 0.5); S.pets.forEach(p => STATS.forEach(k => { const v = p.stats[k]; p.stats[k] = Math.max(Math.min(v, 15), v - drop); }));
   save(true); return S;
@@ -77,9 +143,16 @@ export function load() {
 export function save(now) { // returns false when the device refused the write
   if (block || !S) return false;
   if (now !== true) { if (!timer) timer = setTimeout(() => { timer = 0; save(true); }, 400); return true; }
-  clearTimeout(timer); timer = 0; S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { console.warn('Cuddle Club could not save', e); return false; }
+  clearTimeout(timer); timer = 0; S.t = Date.now(); return put(keyOf(slot), JSON.stringify(S));
 }
-export function resetAll() { block = true; try { [KEY, V2, V1].forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing to clear */ } }
+export function freeze(on) { block = on; if (on) { clearTimeout(timer); timer = 0; } } // while a copy is put back nothing else may write, neither here nor in the databases
+export const frozen = () => block;
+export const halfDone = () => { try { return !!localStorage.getItem(RESTORING); } catch (e) { return false; } };
+// start over: only the game of the child who is playing. With one child that is everything, as before
+export function resetAll() {
+  freeze(true); if (family.list.length > 1) { const s = carry(begin({ start: { ageBand: S.settings.ageBand, skill: levels(S.settings.ageBand), about: S.about } }), S); s.settings.childName = S.settings.childName; put(keyOf(slot), JSON.stringify(s)); }
+  try { (family.list.length > 1 ? slot ? [] : [V2, V1] : [KEY, V2, V1, FAMILY]).forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing to clear */ }
+}
 
 export const cur = () => S.pets.find(p => p.id === S.cur) || S.pets[0];
 export const level = p => Math.min(20, 1 + Math.floor((p.love || 0) / 25));
@@ -90,11 +163,7 @@ export function love(p, n) { const a = level(p); p.love = Math.max(0, (p.love ||
 export function badge(id) { const s = BADGES.find(x => x.id === id); if (!s || S.stickers.includes(id)) return; S.stickers.push(id); save(); bus.emit('badge', s); }
 function specials() { if (new Set(S.pets.map(p => p.species)).size >= 4) badge('zoo'); if (S.pets.some(p => level(p) >= 5)) badge('bff'); }
 export function track(key, n = 1) { const t = S.counts[key] = (S.counts[key] || 0) + n; BADGES.forEach(b => { if (b.key === key && t >= b.n) badge(b.id); }); specials(); save(); bus.emit('track', { key, n }); }
-const run = {};
 export const skill = k => cl(num(S.skill[k], LEVEL[S.settings.ageBand] || 2), 1, 5);
 export function result(k, ok) { let n = run[k] || 0; n = ok ? Math.max(0, n) + 1 : Math.min(0, n) - 1; if (n >= 3 || n <= -2) { S.skill[k] = cl(skill(k) + (n > 0 ? 1 : -1), 1, 5); n = 0; save(); } run[k] = n; }
 export function setAge(band) { S.settings.ageBand = band; SKILLS.forEach(k => { S.skill[k] = LEVEL[band] || 2; }); save(); }
-// more than one child can play on the same device: each keeps an own level for the games
-export const kids = () => [...new Set([S.settings.childName, ...arr(S.settings.kids)].map(n => String(n || '').trim()).filter(Boolean))];
-export function setKid(name) { const s = S.settings; if (name === s.childName) return; const all = kids(); S.kids = obj(S.kids); S.kids[s.childName] = { skill: { ...S.skill }, ageBand: s.ageBand }; const k = obj(S.kids[name]); s.childName = name; s.kids = all; if (k.skill) { S.skill = { ...S.skill, ...obj(k.skill) }; s.ageBand = k.ageBand === '5-6' ? '5-6' : '7-9'; } save(true); }
 export { STATS, SLOTS };

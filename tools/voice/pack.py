@@ -1,5 +1,6 @@
 """Puts recorded clips into the game. Usage: python3 tools/voice/pack.py <run id of the voices workflow> [more run ids]
 Needs the gh command. Clips already in game/voice are kept unless a run has a new one; clips whose line is gone are dropped.
+A letters file with nothing new is left as it is, even when a clip moved to a newer file (letters-love-4), because it may be on an iPad already.
 """
 import base64, collections, concurrent.futures, json, os, re, subprocess, sys
 
@@ -25,10 +26,10 @@ def read(run):
     return {i: c for i, (c, n) in best.items()}, [n for c, n in best.values()]
 
 def main(runs):
-    lines = json.load(open(os.path.join(HERE, "lines.json"), encoding="utf-8")); have, notes = {}, {}; os.makedirs(OUT, exist_ok=True); index = os.path.join(OUT, "index.json")
+    lines = json.load(open(os.path.join(HERE, "lines.json"), encoding="utf-8")); have, notes, was, files = {}, {}, {}, {}; os.makedirs(OUT, exist_ok=True); index = os.path.join(OUT, "index.json")
     if os.path.exists(index):
         for pack, at in json.load(open(index)).items():
-            b = open(os.path.join(OUT, pack + ".bin"), "rb").read(); have.update({k: b[a:a + n] for k, (a, n) in at.items()})
+            b = open(os.path.join(OUT, pack + ".bin"), "rb").read(); was[pack], files[pack] = at, b; have.update({k: b[a:a + n] for k, (a, n) in at.items()})
     for run in runs:
         clips, said = read(run); have.update({line_key(lines[i]): c for i, c in clips.items() if i < len(lines)}); notes.update({n["ids"][0]: n for n in said if n["ids"][0] < len(lines)}); print(run, len(clips), "clips")
     packs, new = collections.defaultdict(bytearray), collections.defaultdict(dict); missing = []
@@ -37,6 +38,8 @@ def main(runs):
         if k in new.get(p, {}): continue
         if k not in have: missing.append(l["id"]); continue
         new[p][k] = [len(packs[p]), len(have[k])]; packs[p] += have[k]
+    for p, at in was.items():
+        if p.startswith("letters-") and p in new and set(new[p]) <= set(at) and all(have[k] == files[p][at[k][0]:sum(at[k])] for k in new[p]): packs[p], new[p] = files[p], {k: at[k] for k in at if k in new[p]}
     for p, b in packs.items(): open(os.path.join(OUT, p + ".bin"), "wb").write(b)
     json.dump(new, open(index, "w"), separators=(",", ":"))
     for n in notes.values():

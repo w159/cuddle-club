@@ -1,6 +1,6 @@
 # Changelog
 
-## Next (a second island: the Drift)
+## v19, branch feature/second-island: a second island, the Drift
 
 - When all 50 Star Lights are home, a cloud boat waits at the end of the pier. It sails to the Drift: isles that float over a sea of clouds, where it is always night. A child who already has 50 finds the boat there at the next visit. Nothing changes for a child who is still collecting.
 - Its story: Oona the sky whale sleeps because the wind blew her song away. Five friends each help to win back a part. With all five the child climbs on her back and flies, and looks down on Star Island.
@@ -11,6 +11,54 @@
 - The Drift is loaded when the boat sails, so the start of the game is as quick as before.
 - All 114 lines are recorded. Takes were chosen by their words and by the rhythm of natural talk, measured like Daddy's.
 - The climb and the medal times follow the pet's running speed, so they fit the new movement.
+
+## v17, branch feature/more-riddles: many more riddles and stories, all of them spoken
+
+- Riddle Reef has 120 riddles instead of 24, two for every picture. A child hears all of them before one comes back.
+- Story Spinner has six heroes, six places and six things, so 216 picks instead of 64. The stories are seven pages instead of four, and how the trouble is solved depends on the hero and the thing.
+- Fern also tells ten whole stories. The ones a child has heard get a tick.
+- Everything is recorded in the voices Coral and Fern already had, so a child who can not read yet gets all of it, with no internet too.
+- The new recordings are in three files of their own. A device that has the game fetches only those, not all the voices again.
+
+## v17, branch feature/ipad-check: one tap to try the game on the iPad
+
+- Parent corner: iPad check tries the game on the device it runs on. The pet runs through all five regions while the pictures are timed, then sound, touch, saving, paintings and the copy for playing without internet are tried. It ends in one screen to photograph, with a plain line for each thing and the exact figures under it.
+- Nothing is saved while it runs, and the game opens again from the save as it was. Closing it half way changes nothing. Nothing is sent, and no name, letter or code is on the screen.
+
+## v17, branch feature/letters-from-daddy: more letters out loud
+
+- 37 more of the letters Daddy read and kept can be heard in his voice. Their recordings are in files of their own, fetched when the letter is opened.
+
+## v16, branch feature/letters-from-daddy: letters that fit the day, and a game for each child
+
+- The letter of the day fits the day: birthdays, holidays, the season, the day of the week, and the weather when a grown-up switches it on. No letter comes twice while there is another one, and two children never open the same letter on the same day. A storm that comes up later brings one more.
+- New letters are only in the game when Daddy has read and kept those exact words (`tools/letters/README.md`). His first thirty are unchanged, and the letters a child had stay in the letter box.
+- Something fun lies under each letter: things to do, would you rather, rhymes, true or silly, and secret messages in pictures. About 280 of them, in the game's own words and never signed by Daddy. They go round before one comes twice.
+- The new letters get his voice in batches (`ALOUD` in `tools/voice/lines.mjs`). A letter without a recording is text, with no "Read it to me". The small games are text.
+- Briar Briar is only for Briar, and so are the letters with her words in them.
+- Jude has a game of his own: Paper planes. A letter from Daddy comes in pieces on paper planes, he catches them in the right order and hears it, and then sees how far his own plane flies. Six planes to unlock, and a badge.
+- Parent corner: Weather in the letters. Pick a state and an airport. It is off at first, and only the airport is sent, to the National Weather Service.
+
+## v16, branch feature/own-games: a game for every child
+
+- Every child on the same iPad has a whole game of their own: pets, stars, hearts, clubhouse, garden, badges, wall of paintings, the unfinished painting, Daddy's letters, puzzle level. With one child nothing changes.
+- Parent corner: Children lists everyone with their pets and stars. Add a child, change a name, set the age group and the birthday, or remove a game.
+- Who is playing? shows each child's own pet and a sign, so nobody has to read. It asks at the start and is in the menu. The sign also sits beside the pet's picture during play.
+- Things made for one child stay with that child, however the name is typed: `isFor('briar')`, `isFor('jude')` in `game/save.js`.
+- Names that were already listed under More children shared one game until now. All of it stays Briar's; the others start their own, at the puzzle level they had.
+- Shared by all children: sound and other settings, the photo album, Daddy's recordings except the name call and the special message, the family code.
+- Save a copy holds every child's game. Copies made before still work. `tests/play-upgrade.mjs` opens a v15 game and a v15 copy with this one in a real browser and compares every value.
+- A picture is only hung up while enough room stays free for everyone's stars to be saved.
+- A few slow seconds no longer leave the plainest picture for the rest of the visit.
+- The voice files are 2.7 MB smaller: old sound that nothing plays is gone. A device fetches them once more.
+
+## v15, branch feature/game-backup: a copy of the whole game
+
+- Parent corner: Save a copy puts the whole game in one file (pets, stars, hearts, clubhouse, paintings, photos, recordings, the letters from Daddy's phone and who has opened them). Restore a copy puts it back on this device or another one.
+- A new device offers it on the first screen: I have a saved copy.
+- Before anything is replaced, the copy and the game on the device are shown side by side.
+- A file that is wrong, cut short, damaged or from a newer game is refused. With no room left, or when the device goes off half way, the old game stays.
+- The family code is never in the file. On a new device it has to be typed again before the AI friends and new letters work.
 
 ## v14, Dec 23: running and turning that feel natural
 

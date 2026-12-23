@@ -10,6 +10,15 @@ const hyp = Math.hypot, seeded = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; le
 test('the Drift opens with the 50th Star Light and not before', () => { const S = save.load(); S.stars = Array.from({ length: 49 }, (_, i) => 's' + i); assert.strictEqual(isOpen(), false); S.stars.push('s49'); assert.strictEqual(isOpen(), true); });
 test('a save from before the Drift keeps every word of it', () => { const S = save.S, was = JSON.stringify(S), d = D(); assert.deepStrictEqual([d.songs, d.pearls, d.done, d.puzzle], [[], [], 0, 1]); const { drift, ...rest } = JSON.parse(JSON.stringify(S)); assert.deepStrictEqual(rest, JSON.parse(was)); });
 test('a damaged corner of the save is mended, not trusted', () => { const S = save.S; S.drift = { songs: [0, 9, 0, 'x'], pearls: 'no', seen: 3, tunes: { a: 1 }, at: 5, puzzle: 99 }; const d = D(); assert.deepStrictEqual([d.songs, d.pearls, d.seen, d.tunes, d.at, d.puzzle], [[0], [], {}, [], null, 8]); S.drift = null; assert.deepStrictEqual(D().songs, []); });
+test('two children: each has a Drift of their own, with its own songs, pearls, tunes, medals and gifts', () => {
+  const hers = { songs: [0, 1, 2, 3, 4], pearls: L.PEARLS.slice(0, 12).map(p => p.id), done: 1, tunes: [{ g: [[1]], k: 0, s: 0.27 }] }, his = { songs: [2], pearls: [L.PEARLS[19].id] }, stars = Array.from({ length: 50 }, (_, i) => 's' + i), words = d => JSON.parse(JSON.stringify(d));
+  save.S.stars = stars.slice(); Object.assign(D(), hers); save.S.medals = { 'drift-lamps': { m: 3 } }; save.S.owned.push('lantern'); save.S.counts.pearl = 12; assert.strictEqual(save.addKid('Jude', '5-6'), 'ok'); const jude = save.players().find(q => q.name === 'Jude').id, go = id => { assert(save.change(id)); save.load(); };
+  for (let turn = 0; turn < 3; turn++) {
+    go(jude); if (!turn) { assert.strictEqual(isOpen(), false, 'her stars open it for him'); assert.deepStrictEqual([D().songs, D().pearls, D().done, D().tunes], [[], [], 0, []]); assert.deepStrictEqual([save.S.medals, save.S.owned.includes('lantern'), save.S.counts.pearl], [{}, false, undefined]); save.S.stars = stars.slice(); Object.assign(D(), his); D().seen.lumi = 1; } assert(isOpen()); assert.deepStrictEqual([D().songs, D().pearls, D().done, D().seen], [his.songs, his.pearls, 0, { lumi: 1 }]);
+    go(''); assert.deepStrictEqual([D().songs, D().pearls, D().done, D().tunes], [hers.songs, hers.pearls, 1, hers.tunes]); assert.strictEqual(D().seen.lumi, undefined); assert.deepStrictEqual(save.S.medals, { 'drift-lamps': { m: 3 } });
+  }
+  const { games } = save.everyone(); assert.deepStrictEqual([words(games['']).drift.songs, words(games[jude]).drift.songs, words(games[jude]).drift.pearls], [hers.songs, his.songs, his.pearls], 'a copy of the game takes both along'); assert(save.removeKid(jude)); save.S.drift = null;
+});
 
 // ---------- where things are ----------
 const T = new L.Ground();

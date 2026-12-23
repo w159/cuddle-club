@@ -8,6 +8,8 @@ export function el(html) { const t = document.createElement('template'); t.inner
 export const root = () => document.getElementById('ui');
 export const btn = (label, ic, cls = '', attrs = '') => `<button type="button" class="btn ${cls}" ${attrs}>${ic ? icon(ic) : ''}${label ? `<span>${label}</span>` : ''}</button>`;
 export { icon };
+// every child has a sign of their own, so that nobody has to read a name
+export const kidMark = i => { const [ic, c] = [['star', '#8f6bf2'], ['rocket', '#38a9f5'], ['flower', '#35c081'], ['moon', '#33497d'], ['cake', '#ff8a5c'], ['bolt', '#ff5c8a']][i] || ['star', '#8f6bf2']; return `<i class="kidmark" style="--c:${c}">${icon(ic)}</i>`; };
 
 // ---------- panels: a stack, the top one owns Escape ----------
 const stack = [], watchers = new Set();

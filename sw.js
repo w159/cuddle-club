@@ -1,10 +1,11 @@
 // Offline support: keeps the whole game on the device and answers from there first.
 // BUMP THE VERSION ON EVERY RELEASE, or installed copies keep playing the old files. `npm test` checks the list below.
-const CACHE = 'cuddle-club-v14';
+const CACHE = 'cuddle-club-v19';
 // The recorded voices are bigger than the rest of the game together, so they have a cache of their own: they are fetched once the
-// child is playing, and stay when the game gets a new version. Change this name only when the recordings change.
-const VOICES = 'cuddle-club-voices-3';
-const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze', 'holiday', 'drift'].map(p => `game/voice/${p}.bin`);
+// child is playing, and stay when the game gets a new version. Change this name only when a file changes that devices already have:
+// it makes them fetch every file again. New recordings go in a file of their own, which is simply added.
+const VOICES = 'cuddle-club-voices-4';
+const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze', 'holiday', 'riddles', 'spinner', 'stories', 'drift'].map(p => `game/voice/${p}.bin`);
 const FILES = [
   './',
   'index.html',
@@ -17,7 +18,10 @@ const FILES = [
   'game/ambience.js',
   'game/app.js',
   'game/audio.js',
+  'game/check.js',
   'game/data/alt.js',
+  'game/data/before.js',
+  'game/data/backup.js',
   'game/data/catalog.js',
   'game/data/jobs.js',
   'game/data/letters.js',
@@ -25,7 +29,11 @@ const FILES = [
   'game/data/mail.js',
   'game/data/mailbag.js',
   'game/data/media.js',
+  'game/data/planes.js',
   'game/data/riddles.js',
+  'game/data/stories.js',
+  'game/data/today.js',
+  'game/data/weather.js',
   'game/data/words.js',
   'game/fonts/fredoka.woff2',
   'game/drift/acts.js',
@@ -76,8 +84,12 @@ const FILES = [
   'game/play/stars.js',
   'game/play/toys.js',
   'game/save.js',
+  'game/ui/backup.js',
+  'game/ui/check.css',
+  'game/ui/check.js',
   'game/ui/daily.js',
   'game/ui/fibre.png',
+  'game/ui/fun.js',
   'game/ui/hud.css',
   'game/ui/hud.js',
   'game/ui/icons.js',
@@ -86,9 +98,12 @@ const FILES = [
   'game/ui/letters.js',
   'game/ui/look.css',
   'game/ui/love.js',
+  'game/ui/mailbox.css',
   'game/ui/paint.css',
   'game/ui/parent.js',
+  'game/ui/planes.js',
   'game/ui/screens.js',
+  'game/ui/skybox.js',
   'game/ui/studio.css',
   'game/ui/studio.js',
   'game/vendor/three.js',

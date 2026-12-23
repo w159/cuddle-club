@@ -3,7 +3,7 @@ import { panel, icon, esc, toast, confetti, $, $$ } from '../ui/kit.js';
 import { petThumb } from '../gfx/thumbs.js';
 import { col } from '../gfx/core.js';
 import { SIZE } from '../world/layout.js';
-import { S, save, cur, reward, bus } from '../save.js';
+import { S, save, cur, reward, bus, kids } from '../save.js';
 import { sfx } from '../audio.js';
 import { best, showScore } from '../play/act.js';
 import { A } from '../app.js';
@@ -30,7 +30,7 @@ export function bigMap(g) {
   const k = g.map.width / SIZE, s = W0 * k; $('canvas', p.body).getContext('2d').drawImage(g.map, (g.map.width - s) / 2, (g.map.width - s) / 2 + 4 * k, s, s, 0, 0, 560, 560); $$('[data-i]', p.body).forEach(b => b.onclick = () => { const q = pins[b.dataset.i]; sfx.good(); point(g, q.x, q.z, q.y, q.name); p.close(true); }); $$('[data-z]', p.body).forEach(b => b.onclick = () => { const i = isle(b.dataset.z), to = { harbor: SPOTS.start, meadow: [i.x + 3, i.z + 12], garden: [i.x + 11.6, i.z + 6.4], tower: [i.x + 7, i.z + 11.5], cove: [i.x + 1, i.z + 8], cradle: [i.x, i.z + 1] }[i.id]; p.close(true); g.hop(...to); });
 }
 export function menu(g) {
-  const items = [['map', 'map', 'Map', 'sky'], ['box', 'pearl', 'Pearls and song', 'grape'], ['dress', 'shirt', 'Dress up', 'coral'], ...(S.pets.length > 1 ? [['swap', 'paw', 'Swap pet', 'leaf']] : []), ['photo', 'camera', 'Photo', 'sun'], ['settings', 'gear', 'Settings', 'plain'], ['home', 'boat', 'Sail home', 'rose']], p = panel({ title: 'Menu', icon: 'compass', width: '38em', html: `<div class="tiles">${items.map(i => `<button type="button" class="card m-${i[3]}" data-k="${i[0]}">${icon(i[1])}<span>${i[2]}</span></button>`).join('')}</div>` });
+  const items = [['map', 'map', 'Map', 'sky'], ['box', 'pearl', 'Pearls and song', 'grape'], ['dress', 'shirt', 'Dress up', 'coral'], ...(S.pets.length > 1 ? [['swap', 'paw', 'Swap pet', 'leaf']] : []), ['photo', 'camera', 'Photo', 'sun'], ['settings', 'gear', 'Settings', 'plain'], ...(kids().length > 1 ? [['who', 'friends', 'Who is playing?', 'sky']] : []), ['home', 'boat', 'Sail home', 'rose']], p = panel({ title: 'Menu', icon: 'compass', width: '38em', html: `<div class="tiles">${items.map(i => `<button type="button" class="card m-${i[3]}" data-k="${i[0]}">${icon(i[1])}<span>${i[2]}</span></button>`).join('')}</div>` });
   $$('[data-k]', p.body).forEach(b => b.onclick = () => { sfx.tap(); p.close(true); const k = b.dataset.k; if (k === 'map') bigMap(g); else if (k === 'box') pearlBox(g); else if (k === 'swap') swap(g); else if (k === 'home') g.askHome(); else A.open(k); });
 }
 function swap(g) { const p = panel({ title: 'Play as', icon: 'paw', width: '34em', html: `<div class="shelf">${S.pets.map(o => `<button type="button" class="card ${o.id === S.cur ? 'on' : ''}" data-p="${o.id}"><img alt="" src="${petThumb(o, 'head')}"><span>${esc(o.name)}</span></button>`).join('')}</div>` }); $$('[data-p]', p.body).forEach(b => b.onclick = () => { p.close(true); if (b.dataset.p === S.cur) return; S.cur = b.dataset.p; save(); bus.emit('pet'); sfx.sparkle(); const q = g.player.p; g.fx.sparkle(q.x, q.y + 0.9, q.z, 26); g.player.actor.anim.play('spin', 0.8); }); }
