@@ -22,7 +22,7 @@ export class Hud {
   }
   count(p, v) { $('span', p).innerHTML = v === null ? `${S.stars.length}<small> / 50</small>` : v; p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit'); }
   refresh() { $('span', this.hearts).textContent = S.hearts; $('span', this.stars).innerHTML = `${S.stars.length}<small> / 50</small>`; }
-  portrait(url) { this.face.innerHTML = `<img alt="" src="${url}">`; }
+  portrait(url, sign = '') { this.face.innerHTML = `<img alt="" src="${url}">`; const f = this.face.parentElement, was = $('.kidmark', f); if (was) was.remove(); if (sign) f.prepend(el(sign)); }
   show(v) { this.h.classList.toggle('off', !v); }
   // the touch stick: always in its corner while there is somewhere to walk, and back there when the thumb lifts
   pad(v) { if (v === !this.stickEl.hidden) return; this.stickEl.hidden = !v; this.h.classList.toggle('pad', v); }

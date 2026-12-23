@@ -13,10 +13,10 @@ import { Toys } from './play/toys.js';
 import { ACTS, FUN, runAct, actPosts } from './play/act.js';
 import { visit } from './play/chat.js';
 import { Hud, talking, talkNext } from './ui/hud.js';
-import { panel, panelOpen, onPanels, toast, confetti, el, root, icon, escape, $ } from './ui/kit.js';
+import { panel, panelOpen, onPanels, toast, confetti, el, root, icon, escape, $, kidMark } from './ui/kit.js';
 import { petThumb } from './gfx/thumbs.js';
 import { THING } from './world/things.js';
-import { S, save, cur, track, reward, bus, level, love } from './save.js';
+import { S, save, cur, track, reward, bus, level, love, kid, kids } from './save.js';
 import { sfx, playSong, speak, wake, loop } from './audio.js';
 import { A, wait, tickWaits } from './app.js';
 import { Solids } from './world/collide.js';
@@ -31,7 +31,7 @@ export class Game {
     onPanels(n => { this.syncInput(); if (n) this.input.release(); }); this.mailDot(); this.portrait(); bus.on('pet', () => { this.player.swap(); this.portrait(); this.palsRefresh(); }); bus.on('dress', () => { this.player.actor.redress(); this.portrait(); }); bus.on('gear', () => this.player.gear()); this.rig.aspect(innerWidth / innerHeight); this.rig.snap(this.body);
   }
   safe(p) { return Array.isArray(p) && Number.isFinite(p[0] + p[1]) && this.W.T.height(p[0], p[1]) > 0.3; }
-  portrait() { this.hud.portrait(petThumb(cur(), 'head')); }
+  portrait() { this.hud.portrait(petThumb(cur(), 'head'), kids().length > 1 ? kidMark(kid().mark) : ''); }
   play() { this.mode = 'play'; this.began = performance.now(); this.hud.show(true); this.syncInput(); this.rig.free(); this.song(); }
   hold(v = true) { this.mode = v ? 'cut' : 'play'; this.hud.show(!v); this.syncInput(); if (v) this.input.release(); }
   song() { if (this.act && this.act.song) return; playSong(SONG[this.zone]); }
