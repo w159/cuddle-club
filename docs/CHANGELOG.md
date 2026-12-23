@@ -13,6 +13,7 @@ Played on a touch screen and with keys, the last version felt jumpy, and the tur
 - Both ends of the red bridge ended in the air, so the path to the canyon ran into a wall. The banks now come up to meet it.
 - Stepping Stones on the harder setting laid its last rows on top of each other. It now ends where the river does.
 - A thumb that points nearly straight up runs straight ahead.
+- The round activity signs melt away when they stand between the camera and the pet, as trees do.
 
 ## 2026-12-22 (v9: friends who talk back, and four new games)
 

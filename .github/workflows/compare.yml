@@ -3,7 +3,7 @@ name: compare
 on:
   push:
     branches: ['feature/**']
-    paths: ['game/play/body.js', 'game/play/camera.js', 'game/play/input.js', 'game/play/player.js', '.github/workflows/compare.yml']
+    paths: ['game/play/body.js', 'game/play/camera.js', 'game/play/input.js', 'game/play/player.js', 'game/world/things.js', '.github/workflows/compare.yml']
   workflow_dispatch:
 concurrency:
   group: compare-${{ github.ref }}

@@ -17,7 +17,7 @@ export class Rig {
     const d = wrap(body.yaw + Math.PI - this.yaw), run = sp > 1, led = this.push > 0.1; this.rest = run || led || !body.ground && !body.swim ? 0 : this.rest + dt; this.alone = run && !led ? this.alone + dt : 0; let goal = 0, ease = 7;
     if (this.manual <= 0) {
       if (run && led) { const s = Math.sin(d); goal = (body.gliding ? 0.9 : DRIFT[this.mode]) * Math.sign(s) * smooth(0.04, 0.9, Math.abs(s)) * Math.min(1, sp / 6); ease = 3.5; }
-      else if (this.mode === 'behind' && (this.alone > 0.4 || this.rest > 0.7)) { const q = Math.abs(d) > 2.4 && Math.abs(this.spin) > 0.1 && d * this.spin < 0 ? d + Math.sign(this.spin) * Math.PI * 2 : d; goal = clamp(q * 2, -1.7, 1.7); ease = 4; }
+      else if (this.mode === 'behind' && (this.alone > 0.4 || this.rest > 0.7)) { const q = Math.abs(d) > 2.4 && Math.abs(this.spin) > 0.1 && d * this.spin < 0 ? d + Math.sign(this.spin) * Math.PI * 2 : d; goal = clamp(q * 2, -1.4, 1.4); ease = 4; }
       if (run || this.rest > 0.7) this.pitch = damp(this.pitch, body.gliding ? 0.42 : 0.34, 0.6, dt);
     }
     this.spin = damp(this.spin, goal, ease, dt); this.yaw += this.spin * dt;
