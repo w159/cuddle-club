@@ -52,7 +52,7 @@ const sideMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.
 export class DriftWorld {
   constructor(tier = 2) {
     this.scene = new THREE.Scene(); this.T = new Ground(); this.solids = new Solids(); this.spots = []; this.time = 0; this.sky = new NightSky(this.scene); this.halos = new Halos(this.scene); this.T.isDrift = true; this.nodes = {}; this.movers = []; this.fogColor = this.scene.fog.color;
-    ISLES.forEach(i => { const g = isleMesh(i); this.scene.add(g); if (!i.big) this.solids.cyl(i.x, i.z, i.R * 0.8, i.under, i.under + 1.2, { roof: 1 }); }); this.houses(); this.plants(tier); this.trails(); this.winds(); this.climb(); this.finds();
+    ISLES.forEach(i => { const g = isleMesh(i); this.scene.add(g); if (!i.big) this.solids.cyl(i.x, i.z, i.R * 0.8, i.under, i.under + 1.2, { roof: 1 }); }); this.houses(); this.plants(tier); this.melts(); /* houses and plants only: what moves is not where it was */ this.trails(); this.winds(); this.climb(); this.finds();
   }
   ground(x, z) { return this.T.height(x, z); }
   lift(p) { for (const d of DRAFTS) { const k = Math.hypot(p.x - d[0], p.z - d[1]); if (k < d[2] + 0.6 && p.y < d[3]) return 7.5 * smooth(d[3], d[3] - 4, p.y) + 0.6; } return 0; }
@@ -94,7 +94,7 @@ export class DriftWorld {
   finds() { this.pearls = PEARLS.map(p => { const o = pearl(); o.position.set(p.x, p.y, p.z); this.scene.add(o); return { ...p, o, got: false, halo: this.halos.add(p.x, p.y, p.z, 2.6, '#c8b0ff', 0.55) }; }); }
   // body: whoever stands on something that moves is carried along
   update(dt, focus, cam, body) {
-    this.time += dt; const t = this.time; this.sky.update(focus, cam); U.player.value.copy(focus);
+    this.time += dt; const t = this.time; this.sky.update(focus, cam); U.player.value.copy(focus); this.melting(cam.position, focus);
     for (const q of this.gears) { if (q.spin) { q.o.rotation.y += q.spin * dt; if (body && body.on === q.s) { q.s.vx = (body.p.z - q.z) * q.spin; q.s.vz = -(body.p.x - q.x) * q.spin; } } if (q.up) { const k = 0.5 - 0.5 * Math.cos(clamp((((t * 0.19 + q.ph) % 1) * 1.25 - 0.125) * 2 > 1 ? 2 - (((t * 0.19 + q.ph) % 1) * 1.25 - 0.125) * 2 : (((t * 0.19 + q.ph) % 1) * 1.25 - 0.125) * 2) * PI), y = q.y + q.up * k; q.s.vy = (y + 0.1 - q.s.y1) / Math.max(dt, 1e-3); q.s.y0 = y - 0.35; q.s.y1 = y + 0.1; q.o.position.y = y; } }
     for (const q of this.puffs) { q.t += dt; const k = q.t < 0.9 ? 1 + Math.sin(q.t * 16) * 0.22 * (1 - q.t / 0.9) : 1; q.o.scale.set(q.r * (2 - k), q.r * 0.8 * k, q.r * (2 - k)); }
     for (const p of this.pearls) if (!p.got) { p.o.position.y = p.y + Math.sin(t * 1.8 + p.x) * 0.14; p.halo.y = p.o.position.y; p.o.userData.ring.rotation.set(t * 1.1 + p.x, t * 0.8, 0); }
@@ -105,7 +105,7 @@ export class DriftWorld {
     this.boat.position.y = 3.4 + Math.sin(t * 0.9) * 0.16; this.boat.rotation.z = Math.sin(t * 0.7) * 0.03; const h = this.clock.g.userData.hands; h.forEach(([a, b], i) => { a.rotation.z = -t * 0.05 - i; b.rotation.z = -t * 0.6 - i; }); this.halos.update(t);
   }
 }
-Object.assign(DriftWorld.prototype, { spot: World.prototype.spot, unspot: World.prototype.unspot, nearest: World.prototype.nearest });
+Object.assign(DriftWorld.prototype, { spot: World.prototype.spot, unspot: World.prototype.unspot, nearest: World.prototype.nearest, melts: World.prototype.melts, melting: World.prototype.melting });
 const _c = new THREE.Color(), GEARSX = isle('tower').x, GEARSZ = isle('tower').z;
 import { MODELS } from '../world/models.js';
 let puffGeo = null; const PUFF = () => puffGeo || (puffGeo = MODELS.cloudling()[0].clone().translate(0, -0.1, 0));

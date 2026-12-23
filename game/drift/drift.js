@@ -133,7 +133,8 @@ export class Drift {
     const q = this.W.pearls.filter(o => !o.got).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return q ? { x: q.x, y: q.y - 1, z: q.z, text: q.hint } : null;
   }
   pointer(dt) {
-    this.goalT -= dt; const p = this.player.p, h = this.hud; if (this.goalT < 0) { this.goalT = 0.25; this.g = this.riding || this.mode === 'cut' || talking() ? null : this.act ? this.act.aim || null : this.goal(); const g = this.g; if (g && Math.hypot(g.x - p.x, g.z - p.z) > 7) this.stars.point(g.x, g.y, g.z); else this.stars.point(); const m = []; h.heading = this.body.yaw; this.list.forEach(n => m.push({ x: n.a.p.x, z: n.a.p.z, icon: n.icon })); m.push({ x: WHALE.x, z: WHALE.z, icon: 'whale', big: true }, { x: this.W.boat.position.x, z: this.W.boat.position.z, icon: 'boat' }); if (g) m.push({ x: g.x, z: g.z, icon: 'star', edge: true, big: true }); h.drawMap(p.x, p.z, this.rig.yaw, m); }
+    this.goalT -= dt; const p = this.player.p, h = this.hud; if (this.goalT < 0) { this.goalT = 0.25; this.g = this.riding || this.mode === 'cut' || talking() ? null : this.act ? this.act.aim || null : this.goal(); const g = this.g; if (g && Math.hypot(g.x - p.x, g.z - p.z) > 7) this.stars.point(g.x, g.y, g.z); else this.stars.point(); const m = this.marks = []; this.list.forEach(n => m.push({ x: n.a.p.x, z: n.a.p.z, icon: n.icon })); m.push({ x: WHALE.x, z: WHALE.z, icon: 'whale', big: true }, { x: this.W.boat.position.x, z: this.W.boat.position.z, icon: 'boat' }); if (g) m.push({ x: g.x, z: g.z, icon: 'star', edge: true, big: true }); }
+    this.mapT = (this.mapT || 0) - dt; if (this.mapT < 0) { this.mapT = 0.1; h.heading = this.body.yaw; h.drawMap(p.x, p.z, this.rig.yaw, this.marks); }
     const g = this.g; if (!g) { h.setGoal(); return; } const dx = g.x - p.x, dz = g.z - p.z, y = this.rig.yaw, c = Math.cos(y), n = Math.sin(y); h.setGoal(g.text, Math.atan2(dx * c - dz * n, -(dx * n + dz * c)), Math.hypot(dx, dz));
   }
 
@@ -163,6 +164,6 @@ let noteG = null; export const NOTE = () => noteG || (noteG = new Builder().add(
 let made = null; const set = A.setStage; A.setStage = (st, ...more) => set(st || A.away, ...more); // A.away: whoever closes the dressing room comes back here, not to Star Island
 // up on the cloud boat. how.first tells the story
 export async function sail(home) {
-  if (!isOpen()) return null; const f = el('<div class="fade thru"></div>'); root().appendChild(f); await new Promise(r => setTimeout(r, 220)); if (!made) made = new Drift(home); A.away = made; made.mode = 'cut'; await A.setStage(made); f.remove(); made.strings(); const first = !D().seen.intro; await made.arrive(first); return made;
+  if (!isOpen()) return null; const f = el('<div class="fade thru"></div>'); root().appendChild(f); await new Promise(r => setTimeout(r, 220)); if (!made) { made = new Drift(home); if (A.takeIn) A.takeIn(made); } A.away = made; made.mode = 'cut'; await A.setStage(made); f.remove(); made.strings(); const first = !D().seen.intro; await made.arrive(first); return made;
 }
 export { D, dropWaits, LEN, ISLES, BIG, SONG_ISLE, PEARLS };

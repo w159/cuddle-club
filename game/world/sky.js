@@ -16,8 +16,8 @@ export class Sky {
     this.scene = scene; this.clock = 0.16; this.cur = {};
     this.hemi = new THREE.HemisphereLight('#fff', '#fff', 1); scene.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight('#fff', 1); sun.castShadow = true; sun.shadow.mapSize.set(shadowSize, shadowSize);
-    this.span = 34; Object.assign(sun.shadow.camera, { left: -this.span, right: this.span, top: this.span, bottom: -this.span, near: 1, far: 190 });
-    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
+    this.reach(34);
+    sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.03; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
     scene.fog = new THREE.Fog('#cfe', 55, 235); scene.background = null;
     this.u = { cTop: { value: col('#fff') }, cMid: { value: col('#fff') }, cLow: { value: col('#fff') }, uSun: { value: new THREE.Vector3(0.4, 0.5, 0.3) }, cSun: { value: col('#fff') }, uNight: U.night, uTime: U.time };
     const dome = this.dome = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.u,
@@ -64,6 +64,7 @@ export class Sky {
         }` });
     const g = new THREE.CircleGeometry(520, 64); g.rotateX(-Math.PI / 2); const o = this.water = new THREE.Mesh(g, m); o.renderOrder = 1; o.frustumCulled = false; this.scene.add(o);
   }
+  reach(n) { this.span = n; const c = this.sun.shadow.camera; Object.assign(c, { left: -n, right: n, top: n, bottom: -n, near: 35, far: 145 }); c.updateProjectionMatrix(); }
   setClock(t) {
     this.clock = ((t % 1) + 1) % 1; let i = 0; while (i < ORDER.length - 2 && this.clock >= ORDER[i + 1][1]) i++;
     const a = DAY[ORDER[i][0]], b = DAY[ORDER[i + 1][0]], k = smooth(0.35, 1, (this.clock - ORDER[i][1]) / (ORDER[i + 1][1] - ORDER[i][1]));

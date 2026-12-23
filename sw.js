@@ -1,6 +1,6 @@
 // Offline support: keeps the whole game on the device and answers from there first.
 // BUMP THE VERSION ON EVERY RELEASE, or installed copies keep playing the old files. `npm test` checks the list below.
-const CACHE = 'cuddle-club-v13';
+const CACHE = 'cuddle-club-v14';
 // The recorded voices are bigger than the rest of the game together, so they have a cache of their own: they are fetched once the
 // child is playing, and stay when the game gets a new version. Change this name only when the recordings change.
 const VOICES = 'cuddle-club-voices-3';
@@ -134,6 +134,7 @@ self.addEventListener('message', event => {
 });
 self.addEventListener('fetch', event => {
   const { request } = event; if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  if (request.url.endsWith('.bin')) { event.respondWith(caches.open(VOICES).then(cache => cache.match(request)).then(hit => hit || fetch(request))); return; }
+  // a voice that is heard before the rest are fetched is kept on its way through, so it is there without a network from the first minute
+  if (request.url.endsWith('.bin')) { event.respondWith(caches.open(VOICES).then(cache => cache.match(request).then(hit => hit || fetch(request.url, { cache: 'no-cache' }).then(r => { if (r.status === 200) event.waitUntil(cache.put(request, r.clone()).catch(() => {})); return r; })))); return; }
   event.respondWith(caches.open(CACHE).then(cache => cache.match(request, { ignoreSearch: true }).then(hit => hit || (request.mode === 'navigate' ? cache.match('index.html') : null))).then(hit => hit || fetch(request)));
 });

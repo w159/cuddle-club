@@ -9,6 +9,30 @@
 - New ways to get about: trails of moonlight to ride, clouds that bounce, columns of wind, and bubbles that bring you back. A fall costs nothing.
 - Twenty moon pearls to find. They bring a lantern glider, an aurora trail, moth wings and a whale hat, which also work on Star Island. They cannot be bought.
 - The Drift is loaded when the boat sails, so the start of the game is as quick as before.
+- All 114 lines are recorded. Takes were chosen by their words and by the rhythm of natural talk, measured like Daddy's.
+- The climb and the medal times follow the pet's running speed, so they fit the new movement.
+
+## v14, Dec 23: running and turning that feel natural
+
+- The picture no longer skips from the browser's clock. The time between two pictures is told with a wobble, and the pet was moved by it: a long step, a short one. Now the beat of the screen is worked out and each picture counts as whole beats. With times recorded from Safari's engine on a Mac, visibly uneven steps fall from 6.8 in 100 to 1.2.
+- Everything is shown to the graphics chip before play starts, a quarter less is drawn, late pictures count against the fineness, and phones and tablets keep one fineness instead of trying finer ones while a child plays.
+- A push means the same at every moment: up is away from the camera, right is right in the picture. The pet goes there at once, whichever way it faces, and is at full speed in a fifth of a second.
+- It runs at 5.4 instead of 7.4, close to other games for its size. Star Kick kicks as hard as before, and Dash, Hide and Seek and the climb give more time to match.
+- The camera is nearer and trails behind on a long lead. It comes round gently when the pet runs to one side and never turns by itself while it stands. Drag, swipe or hold Z or X to turn it.
+- The run is drawn anew, from the feet up: a foot comes down, stays where it is put while the pet passes over it, pushes off and swings up behind with its sole showing. The head sinks and nods as the pet lands, ears and tail follow a moment later, and a stop ends in a little rock instead of a freeze. All six kinds of pet and the babies run this way.
+- The pet stands on the ground. There was a gap between its feet and its shadow, so it seemed to float. The shadow now begins at the feet, with a soft dark spot right under them, and a bent tail throws a bent shadow.
+- The stick comes to the thumb. Putting a thumb down a little off its middle no longer pushes the pet, and after a push too far the way back is short.
+- The view looks a little further ahead, with less empty ground in front of the pet.
+- Pushed straight at a tree, a stump or a friend, the pet runs round it instead of stopping dead.
+- What stands between the camera and the pet is gone at once, with a thin soft edge. Before, passing a tree filled the whole picture with dots.
+- With no finger left on the glass nothing is held. After steering and jumping with two fingers, the stick could turn the view instead of the pet.
+- Two quick taps on the jump button, or two fingers moving apart, no longer make Safari enlarge the page. The stick was off the screen then.
+- The narrator is kept for playing without internet as soon as it is first loaded.
+- Lamps, with their bulbs, and activity signs melt away between the camera and the pet, as trees do.
+- Steps, slopes, slow or uneven pictures no longer jerk the pet or the view: 30, 60 and 120 pictures a second give the same path.
+- Of two opposite keys the newer one counts, Cmd lets go of all keys, and a trackpad zooms gently.
+- Both ends of the red bridge ended in the air, so the path to the canyon ran into a wall. The banks now come up to meet it.
+- Stepping Stones on the harder setting laid its last rows on top of each other. It now ends where the river does.
 
 ## 2026-12-23 (v13: letters and voice notes from Daddy's phone)
 
