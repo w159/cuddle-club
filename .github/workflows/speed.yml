@@ -1,30 +1,33 @@
 name: speed
 # macOS runners have a graphics chip, so motion and frame rate are looked at there. They can wait a long time for a free machine.
 on:
+  push:
+    branches: ['feature/**']
+    paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml', '.github/workflows/mail.yml', 'server/public/**', 'tests/play-mail.mjs', 'tests/live.mjs']
   workflow_dispatch:
 concurrency:
-  group: speed-${{ github.ref }}-${{ github.run_id }}
+  group: speed-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  sim:
+  speed:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { kind: pad, os: macos-26 }
-          - { kind: pad, os: macos-15 }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+          - { browser: webkit, part: 'speed,move' }
+          - { browser: chromium, part: 'speed' }
+    runs-on: macos-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: |
-          ls -d /Applications/Xcode*.app; xcodebuild -version
-          which ffmpeg || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg
-          mkdir -p "$RUNNER_TEMP/w" && cd "$RUNNER_TEMP/w" && npm pack appium-webdriveragent@17.6.0 && tar xzf *.tgz
-      - run: |
-          git worktree add --detach ../after HEAD; git worktree add ../before f53c729
-          cp -r tests/sim "$RUNNER_TEMP/sim"; cd "$RUNNER_TEMP/sim"; G="$(dirname "$GITHUB_WORKSPACE")"
-          PLAYS=0123 WDA="$RUNNER_TEMP/w/package" node sim.mjs ${{ matrix.kind }} "$G/before" "$G/after" "$G/before" "$G/after" "$G/before" "$G/after"
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install ${{ matrix.browser }}
+      - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
+        env: { SHEETS: 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: speed-${{ matrix.browser }}
+          path: play-out
+          if-no-files-found: ignore
