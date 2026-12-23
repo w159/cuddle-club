@@ -34,7 +34,7 @@ jobs:
         run: |
           pip install -q uv; cpu() { uv pip install --system -q "torch==$1" "torchaudio==$1" --index-url https://download.pytorch.org/whl/cpu; }
           case ${{ matrix.who }} in
-            qwen) cpu 2.8.0; uv pip install --system -q qwen-tts==0.1.1 ;;
+            qwen|talk|hush|deep) cpu 2.8.0; uv pip install --system -q qwen-tts==0.1.1 ;;
             chatter) cpu 2.6.0; uv pip install --system -q chatterbox-tts==0.1.7 'setuptools<81' ;;
             vibe) cpu 2.8.0; uv pip install --system -q transformers==5.27.1 diffusers accelerate ;;
             vox) cpu 2.8.0; uv pip install --system -q 'transformers<5' einops huggingface-hub pydantic tqdm safetensors inflect regex wetext simplejson sortedcontainers addict; uv pip install --system -q --no-deps voxcpm==2.0.3 ;;

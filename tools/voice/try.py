@@ -4,7 +4,7 @@ Each take is printed with its words (written down by a speech recognizer) and it
 """
 import base64, io, json, os, subprocess, sys, time, urllib.parse, urllib.request
 import numpy as np, soundfile as sf, librosa, torch
-from rhythm import measure
+from rhythm import measure, unlike
 
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time(); REF = os.path.join(HERE, "refs/daddy.flac")
 REF_TEXT = json.load(open(os.path.join(HERE, "cast.json")))["daddy"]["sample"]
@@ -24,13 +24,14 @@ def heard(x, sr):
 def out(name, x, sr, text, t):
     """Prints one take: the notes on it, then the sound."""
     x = np.asarray(x, dtype=np.float32).reshape(-1); x = x / max(1e-4, np.abs(x).max()) * .9; w = f"/tmp/{name}.wav"; sf.write(w, x, sr)
-    r, _ = measure(w, text); r.update(name=name, took=round(time.time() - t), heard=heard(x, sr)); print("TAKE", json.dumps(r), flush=True)
+    r, _ = measure(w, text); r.update(name=name, unlike=unlike(r), took=round(time.time() - t), heard=heard(x, sr)); print("TAKE", json.dumps(r), flush=True)
     b = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", w, "-ac", "1", "-ar", "24000", "-b:a", "96k", "-f", "mp3", "-"], stdout=subprocess.PIPE, check=True).stdout; b = base64.b64encode(b).decode()
     for i in range(0, len(b), 30000): print(f"MP3 {name}.mp3 {i // 30000} {b[i:i + 30000]}", flush=True)
+    return r
 
 def go(name, text, seed, f):
     t = time.time(); torch.manual_seed(seed); np.random.seed(seed)
-    try: x, sr = f(); out(name, x, sr, text, t)
+    try: x, sr = f(); return out(name, x, sr, text, t), x, sr
     except Exception as e: log("FAILED", name, type(e).__name__, str(e)[:300])
 
 DAD = {
@@ -46,6 +47,23 @@ def qwen():
     for k in range(4):
         for n, how in DAD.items(): go(f"qwen-{n}-eve-{k}", EVE, 10 + k, lambda: say(EVE, how))
     for n, how in DAD.items(): go(f"qwen-{n}-day-0", DAY, 10, lambda: say(DAY, how))
+
+HELLO = "Okay, so, guess what I did today? I tried to make pancakes, and one of them came out shaped like a duck. A real duck! I laughed so hard. And you know what? I saved it for you."
+DAD["deep"] = "An American dad in his late thirties with a low, slightly husky voice, calm but lively. He is telling his kid a little story on the couch, amused and full of affection. Natural everyday speech with uneven pauses, words stretched for fun, the voice rising in the middle and dropping at the end."
+def design(n):
+    """Invents a dad from a description, keeps the take that moves most like a person, and says both letters in that voice, several takes each."""
+    import gc
+    from qwen_tts import Qwen3TTSModel
+    get = lambda kind: Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-" + kind, device_map="cpu", dtype=torch.float32, attn_implementation="sdpa")
+    m = get("VoiceDesign"); best = None; log("ready")
+    def new(): w, sr = m.generate_voice_design(text=HELLO, language="English", instruct=DAD[n]); return w[0], sr
+    for k in range(6):
+        q = go(f"{n}-hello-{k}", HELLO, 60 + k, new)
+        if q and (s := q[0]["unlike"] + max(0, 95 - q[0]["hz"], q[0]["hz"] - 145) / 15) is not None and (best is None or s < best[0]): best = (s, k, q[1], q[2])
+    log("chose", n, best[1], best[0]); del m; gc.collect(); m = get("Base"); p = m.create_voice_clone_prompt(ref_audio=(best[2], best[3]), ref_text=HELLO)
+    def say(text): w, sr = m.generate_voice_clone(text=text, language="English", voice_clone_prompt=p); return w[0], sr
+    for t, text in (("eve", EVE), ("day", DAY)):
+        for k in range(4): go(f"{n}-{t}-{k}", text, 70 + k, lambda: say(text))
 
 def vox():
     from voxcpm import VoxCPM
@@ -89,4 +107,4 @@ def people():
 
 if __name__ == "__main__":
     if sys.argv[1] == "chatter": people()
-    globals()[sys.argv[1]](); log("done")
+    design(sys.argv[1]) if sys.argv[1] in DAD else globals()[sys.argv[1]](); log("done")
