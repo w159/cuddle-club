@@ -1,5 +1,13 @@
 # Changelog
 
+## Next version (many more riddles and stories, all of them spoken)
+
+- Riddle Reef has 120 riddles instead of 24, two for every picture. A child hears all of them before one comes back.
+- Story Spinner has six heroes, six places and six things, so 216 picks instead of 64. The stories are seven pages instead of four, and how the trouble is solved depends on the hero and the thing.
+- Fern also tells ten whole stories. The ones a child has heard get a tick.
+- Everything is recorded in the voices Coral and Fern already had, so a child who can not read yet gets all of it, with no internet too.
+- The new recordings are in three files of their own. A device that has the game fetches only those, not all the voices again.
+
 ## 2026-12-22 (v9: friends who talk back, and four new games)
 
 - Every friend can chat. The child answers with pictures: how I feel, be silly, tell me something, Daddy, what to play. 260 new recorded lines, in each friend's own voice.
