@@ -29,9 +29,10 @@ export function judgePace(p, cap = 60) { // cap: what the screen does when nothi
 }
 export const capOf = blank => { const r = 1000 / (blank.mid || 16.7); return [120, 90, 60, 48, 30].find(c => Math.abs(r - c) < c * 0.12) || Math.max(1, Math.round(r)); };
 const WORDS = { good: 'smooth', jumpy: 'jumpy', slow: 'slow', fail: 'much too slow' };
-export function speedLines(runs, cap) { // runs: [{ name, pace, arrive }]
+export function speedLines(runs, cap, blank = null) { // runs: [{ name, pace }]. blank: the pace with nothing drawn
   const out = runs.map(r => { if (!r.pace) return line('speed', r.name, 'skip', 'The check could not get there.'); const j = judgePace(r.pace, cap), p = r.pace; return line('speed', r.name, j === 'jumpy' ? 'slow' : j, `${Math.round(p.fps)} pictures a second, ${WORDS[j]}${j === 'good' ? '' : `. Longest wait ${Math.round(p.max)} ms`}.`); });
-  if (cap <= 40) out.push(line('cap', 'Power', 'note', `The device itself holds pictures to ${cap} a second. Low Power Mode does that. Switch it off in Settings, Battery, and check again.`));
+  // an even 30 with nothing drawn is a device saving power. An uneven one is a device that is busy with something else
+  if (cap <= 40 || (blank && blank.fps < 45)) out.push(cap === 30 && (!blank || blank.p95 < 40) ? line('cap', 'Power', 'note', 'The device itself holds pictures to 30 a second. Low Power Mode does that. Switch it off in Settings, Battery, and check again.') : line('cap', 'Busy device', 'note', 'Even an empty screen is slow here right now, so the speeds above are not only the game. Close other apps and check again.'));
   return out;
 }
 // one picture after another, for so many milliseconds. A page that was put away meanwhile starts over, so the time away is not counted as a wait
@@ -126,7 +127,7 @@ export function openedLine({ icon, touch, kept, copy }) {
 // ---------- the whole result ----------
 export const NAMES = { good: 'Good', slow: 'Slow', fail: 'Failed', note: 'Note', skip: 'Not tested' };
 export function verdict(lines, dev = 'iPad') {
-  const n = s => lines.filter(l => l.state === s), bad = n('fail'), slow = n('slow'), names = l => list([...new Set(l.map(q => q.name))].slice(0, 3)) + (new Set(l.map(q => q.name)).size > 3 ? ' and more' : '');
+  const n = s => lines.filter(l => l.state === s), bad = n('fail'), slow = n('slow'), names = l => { const u = [...new Set(l.map(q => q.name))]; return u.length > 3 ? u.slice(0, 2).join(', ') + ` and ${u.length - 2} more` : list(u); };
   if (bad.length) return { state: 'fail', say: `${some(bad.length, 'thing')} failed: ${names(bad)}` };
   if (slow.length) return { state: 'slow', say: `It works, but ${some(slow.length, 'thing is', 'things are')} slow or not complete: ${names(slow)}` };
   if (n('skip').length) return { state: 'note', say: `Everything that was tested is good. Not tested: ${names(n('skip'))}` };

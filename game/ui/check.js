@@ -61,13 +61,13 @@ async function touch(v, stop) {
 }
 
 async function speed(d, say) {
-  const g = A.game, p = g.player, r = A.renderer, zones = Object.keys(C.COURSE); say('Checking the screen'); A.hold = true; await C.sample(300); const b = await C.sample(1200); A.hold = false; d.blank = C.paces(b.gaps); d.whole = b.whole; d.cap = C.capOf(d.blank); d.tiers.push(A.tier); try { const c = r.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); d.gpu = String(e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : '').slice(0, 28); } catch (e) { d.gpu = ''; }
+  const g = A.game, p = g.player, r = A.renderer, zones = Object.keys(C.COURSE); say('Checking the screen'); A.hold = true; await C.sample(300); const b = await C.sample(1200); A.hold = false; d.blank = C.paces(b.gaps); d.whole = b.whole; d.cap = C.capOf(d.blank); d.tiers.push(A.tier); try { const c = r.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); d.gpu = String(e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : '').replace(/ANGLE|[()]|Metal Renderer:?/g, '').split(',').map(q => q.trim()).filter(Boolean).slice(0, 2).join(' ').slice(0, 24); } catch (e) { d.gpu = ''; }
   for (const [i, id] of zones.entries()) {
     const run = { id, name: ZONES[id].name, pace: null }, way = C.COURSE[id]; d.runs.push(run); say(`Checking speed: ${ZONES[id].name}`, `${i + 1} of ${zones.length}`);
     p.body.teleport(...way[0]); p.body.yaw = Math.atan2(way[1][0] - way[0][0], way[1][1] - way[0][1]); let k = 0; const next = () => { k++; const [x, z] = way[k % way.length]; p.auto = { x, z, r: 1.5, t: 0, done: next }; }; next(); g.rig.snap(p.body);
     const first = await C.sample(1200), main = await C.sample(5000), n = r.info.render; run.arrive = Math.max(0, ...first.gaps); run.pace = C.paces(main.gaps, d.cap); run.work = A.stats.work; run.calls = n.calls; run.tris = n.triangles; run.tier = A.tier; if (d.tiers[d.tiers.length - 1] !== A.tier) d.tiers.push(A.tier); if (g.zone !== id) run.pace = null; p.auto = null;
   }
-  return C.speedLines(d.runs, d.cap);
+  return C.speedLines(d.runs, d.cap, d.blank);
 }
 
 async function offline(d) {
@@ -80,7 +80,7 @@ async function offline(d) {
 }
 
 function sheet(v, d, stop) {
-  const lines = d.lines.filter(l => l.state !== 'quiet'), all = C.verdict(lines, DEV), row = l => `<li class="${l.state}"><span class="st">${icon(FACE[l.state])}${C.NAMES[l.state]}</span><p><b>${esc(l.name)}</b> ${esc(l.say)}</p></li>`, fast = lines.filter(l => ['speed', 'cap', 'game'].includes(l.id)), rest = lines.filter(l => !fast.includes(l));
-  v.className = 'check sheet'; v.innerHTML = `<div class="page"><header class="${all.state}">${icon(FACE[all.state])}<div><h2>${esc(all.say)}</h2><p>${DEV === 'device' ? 'Device' : DEV} check, ${esc(d.when)}. Take a picture of this whole screen and send it to Claude.</p></div>${btn('Done', 'check', '', 'data-done')}</header><div class="cols"><div><h3>Speed</h3><ul>${fast.map(row).join('')}</ul></div><div><h3>Everything else</h3><ul>${rest.map(row).join('')}</ul></div></div><div class="fine"><h3>Exact figures, for Claude</h3><pre>${C.figures(d).map(esc).join('\n')}</pre></div></div>`;
+  const lines = d.lines.filter(l => l.state !== 'quiet'), all = C.verdict(lines, DEV), row = l => `<li class="s-${l.state}"><span class="st">${icon(FACE[l.state])}${C.NAMES[l.state]}</span><p><b>${esc(l.name)}</b> ${esc(l.say)}</p></li>`, fast = lines.filter(l => ['speed', 'cap', 'game'].includes(l.id)), rest = lines.filter(l => !fast.includes(l));
+  v.className = 'check sheet'; v.innerHTML = `<div class="page"><header class="s-${all.state}">${icon(FACE[all.state])}<div><h2>${esc(all.say)}</h2><p>${DEV === 'device' ? 'Device' : DEV} check, ${esc(d.when)}. Take a picture of this whole screen and send it to Claude.</p></div>${btn('Done', 'check', '', 'data-done')}</header><div class="cols"><div><h3>Speed</h3><ul>${fast.map(row).join('')}</ul></div><div><h3>Everything else</h3><ul>${rest.map(row).join('')}</ul></div></div><div class="fine"><h3>Exact figures, for Claude</h3><pre>${C.figures(d).map(esc).join('\n')}</pre></div></div>`;
   $('[data-done]', v).onclick = stop; const page = $('.page', v), fit = () => { for (const k of [1, 0.94, 0.88, 0.82, 0.76, 0.7]) { page.style.fontSize = k + 'em'; if (page.scrollHeight <= v.clientHeight + 1) break; } }; fit(); window.addEventListener('resize', fit); // one screen, so one picture holds it all
 }
