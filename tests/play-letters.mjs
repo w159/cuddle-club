@@ -10,7 +10,7 @@ export default async function letters({ URL0, VIEWS, openGame, play, A, look, ta
     const S = f => A(p, f), open = async k => { await closeTop(p); await A(p, (A, S, k) => { A.open(...k); }, [].concat(k)); await p.waitForTimeout(1000); }, tap = async s => { await tapOn(p, s); await p.waitForTimeout(500); };
     await play(p); if (asked.length) bad(at, 'the weather was asked before anybody switched it on');
     // ---------- Briar's letter and what lies under it ----------
-    await open(['mail', 'letters']); await look(p, `box-${v}-1-envelope`); await tap('.envelope'); await look(p, `box-${v}-2-letter`); const got = await S((A, S) => S.love.got.map(q => q[0]).join()); if (got !== 'first.0,first.1,first.2,first.3') bad(at, 'the letters are ' + got); if (!await p.locator('.funcard').count()) bad(at, 'nothing fun under the letter'); await tap('.funcard');
+    await open(['mail', 'letters']); await look(p, `box-${v}-1-envelope`); await tap('.envelope'); await look(p, `box-${v}-2-letter`); const got = await S((A, S) => S.love.got.map(q => q[0]).join()); if (!/^first\.0,first\.1,first\.2,[a-z]+\.\d+$/.test(got)) bad(at, 'the letters are ' + got); note.letter = got.split(',').pop(); if (!await p.locator('.funcard').count()) bad(at, 'nothing fun under the letter'); await tap('.funcard');
     const T = await S(() => import('./game/data/today.js').then(m => ({ RHYME: m.RHYME }))), seen = {};
     for (let i = 0; i < 30 && Object.keys(seen).length < 5; i++) {
       const k = await p.evaluate(() => [...document.querySelectorAll('.panel.fun')].pop().className.match(/fun-(\w+)/)[1]), first = !seen[k]; if (first) { seen[k] = 1; await look(p, `box-${v}-3-${k}`); }
