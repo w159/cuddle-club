@@ -6,25 +6,25 @@ concurrency:
   group: speed-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
-  sim:
+  check:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { kind: pad, os: macos-26 }
-          - { kind: pad, os: macos-15 }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+          - { browser: webkit, part: 'move', views: '' }
+          - { browser: webkit, part: 'stick', views: 'ipad-land,phone-port,phone-land' }
+          - { browser: webkit, part: 'acts', views: 'ipad-land,phone-port' }
+          - { browser: webkit, part: 'home,first', views: '' }
+          - { browser: chromium, part: 'move', views: '' }
+          - { browser: chromium, part: 'stick', views: 'ipad-land,phone-port,phone-land' }
+          - { browser: chromium, part: 'acts', views: 'ipad-land,phone-port' }
+          - { browser: chromium, part: 'home,first', views: '' }
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: |
-          ls -d /Applications/Xcode*.app; xcodebuild -version
-          which ffmpeg || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg
-          mkdir -p "$RUNNER_TEMP/w" && cd "$RUNNER_TEMP/w" && npm pack appium-webdriveragent@17.6.0 && tar xzf *.tgz
-      - run: |
-          git worktree add --detach ../new HEAD; git worktree add ../fourth 15a0677
-          cp -r tests/sim "$RUNNER_TEMP/sim"; cd "$RUNNER_TEMP/sim"; G="$(dirname "$GITHUB_WORKSPACE")"
-          PLAYS=12 WDA="$RUNNER_TEMP/w/package" node sim.mjs ${{ matrix.kind }} "$G/new" "$G/fourth"
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/play.mjs ${{ matrix.browser }} ${{ matrix.part }} play-out
+        env: { VIEWS: '${{ matrix.views }}', STRICT: 1, DPR: 1 }
