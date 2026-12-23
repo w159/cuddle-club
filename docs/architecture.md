@@ -28,6 +28,10 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 | `world/props.js` | Scatters plants, puts up buildings, collects the solid shapes |
 | `world/collide.js` | Solid boxes and cylinders in a grid |
 | `world/world.js` | Joins these. `spot()` adds something you can use when near; `nearest()` finds it |
+| `world/glow.js` | The light map: one 1024 x 1024 picture of the island with lamplight, shade, ground height and magic light. Every material reads it (`CC_WORLD` in `gfx/core.js`), so a hundred lamps cost the same as one. Also the painter's tile for the ground |
+| `world/strings.js` | Strings of small lights, one mesh for all beads |
+| `world/season.js` | Snow (`U.snow`) and the Christmas tree by date. `?day=12-25` shows another day |
+| `world/water.js`, `world/life.js` | The fountain; birds, butterflies, gulls, crabs, fireflies |
 | `play/body.js` | Walking, jumping, swimming, gliding against ground and solids |
 | `play/camera.js` | The follow camera and fixed shots. `settle()` brings it behind the pet, `steer()` says which way "up" on the stick is while it swings. An activity with `calm: true` keeps a gentler camera |
 | `play/input.js` | Touch, keys, mouse and gamepad turned into one set of values |
@@ -36,6 +40,12 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 Trees and buildings between the camera and the pet are drawn as a dot pattern that melts away (`fade` in `gfx/core.js`).
 
 All models are built by `Builder` in `gfx/core.js` from simple shapes with colors in the vertices. Plants are instanced by area, so parts off the screen cost nothing.
+
+## Light and stages
+
+`U.isle` is the light map in use and `U.lamp` says how strongly the lamps shine. The island follows its own night. A stage may bring its own map: set `isle`, `isleSize` (metres) and `lamp` on it, as `home/home.js` does. Without them a stage has no lamplight.
+
+`home/room.js` builds the clubhouse. `opening.js` holds the title, the sweep down to the pet and the good night. `ambience.js` makes the sounds of a place; it plays through the music's bus, so it steps back while someone talks, and it is silent when sounds are off.
 
 ## Pets
 
