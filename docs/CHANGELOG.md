@@ -5,6 +5,7 @@
 - The letter of the day fits the day: birthdays, holidays, the season, the day of the week, and the weather when a grown-up switches it on. No letter comes twice while there is another one, and two children never open the same letter on the same day. A storm that comes up later brings one more.
 - New letters are only in the game when Daddy has read and kept those exact words (`tools/letters/README.md`). His first thirty are unchanged, and the letters a child had stay in the letter box.
 - Something fun lies under each letter: things to do, would you rather, rhymes, true or silly, and secret messages in pictures. About 280 of them, in the game's own words and never signed by Daddy. They go round before one comes twice.
+- The new letters and the small games are text for now. They are said out loud when Daddy has approved a voice (`ALOUD` in `tools/voice/lines.mjs`).
 - Briar Briar is only for Briar, and so are the letters with her words in them.
 - Jude has a game of his own: Paper planes. A letter from Daddy comes in pieces on paper planes, he catches them in the right order and hears it, and then sees how far his own plane flies. Six planes to unlock, and a badge.
 - Parent corner: Weather in the letters. Pick a state and an airport. It is off at first, and only the airport is sent, to the National Weather Service.
@@ -27,6 +28,11 @@
 - Before anything is replaced, the copy and the game on the device are shown side by side.
 - A file that is wrong, cut short, damaged or from a newer game is refused. With no room left, or when the device goes off half way, the old game stays.
 - The family code is never in the file.
+
+## v11, branch feature/christmas-letters: the holiday letters are text for now
+
+- Daddy listened to the recordings of the holiday letters and they did not sound natural, so they are out. The letters come on the same days, to read. "Read it to me" stays on the letters that had it before.
+- They are said out loud again when he has approved a voice: add the group to `ALOUD` in `tools/voice/lines.mjs` and record it.
 
 ## v10, branch feature/christmas-letters: letters for the holidays
 

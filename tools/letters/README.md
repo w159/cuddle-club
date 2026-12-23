@@ -6,4 +6,4 @@ The thirty letters in `game/data/words.js` are his own and never change. The one
 2. `node tools/letters/check.mjs <that file>` looks for promises, reasons, burdens, farewells, secrets, made-up memories, risky ideas, long sentences and letters that are too much alike. It cannot judge warmth. Read every letter as well.
 3. He reads them and keeps, changes or skips each one.
 4. `node tools/letters/keep.mjs <that file> <his choices>` puts the ones he kept in the game. Run `check.mjs` with no file on the result, and `npm test`.
-5. Record them (`tools/voice/README` part of `docs/architecture.md`). `{child}` only stands in the first sentence, so that only that sentence is recorded once for each name.
+5. They come as text. Once he has approved a voice, add their group to `ALOUD` in `tools/voice/lines.mjs` and record them (`tools/voice/README` part of `docs/architecture.md`). `{child}` only stands in the first sentence, so that only that sentence is recorded once for each name.
