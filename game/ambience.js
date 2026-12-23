@@ -2,7 +2,9 @@
 // crackle of the fire. All of it is made here from noise and small tones, very softly, under the music and the voices.
 import { ears } from './audio.js';
 
-const beds = {}, rnd = (a, b) => a + Math.random() * (b - a); let out = null, wait = 2, pop = 0;
+const beds = {}, rnd = (a, b) => a + Math.random() * (b - a); let out = null, wait = 2, pop = 0, level = 1;
+// 1 as always, 0 silent: the sound tests listen for one thing at a time
+export const placeVolume = v => { level = v; if (out) out.gain.value = v; };
 // a bed is noise through a filter that breathes: [filter type, frequency, Q, how much and how slowly it swells]
 const BED = { leaves: ['bandpass', 1100, 0.5, 0.5, 0.13], wind: ['bandpass', 420, 1.1, 0.7, 0.09], waves: ['lowpass', 700, 0.4, 0.9, 0.12], hush: ['highpass', 3800, 0.4, 0.3, 0.05], water: ['bandpass', 2300, 0.9, 0.2, 0.6], fire: ['lowpass', 260, 0.7, 0.35, 0.8] };
 function bed(e, k) {
@@ -21,7 +23,7 @@ const CALL = {
 };
 // at: { zone, night 0..1, snow 0..1, inside, sea 0..1 (how near the shore is), water 0..1 (fountain, river), high 0..1 }
 export function ambience(dt, at) {
-  const e = ears(); if (!e) return; if (!out) { out = e.ac.createGain(); out.gain.value = 1; out.connect(e.out); } const n = at.night, z = at.zone, o = !at.inside;
+  const e = ears(); if (!e) return; if (!out) { out = e.ac.createGain(); out.gain.value = level; out.connect(e.out); } const n = at.night, z = at.zone, o = !at.inside;
   const want = { leaves: o ? (z === 'woods' ? 0.045 : z === 'green' ? 0.022 : 0.006) : 0, wind: o ? (z === 'peak' ? 0.075 : z === 'canyon' ? 0.05 : 0.012) * (1 + at.high) : 0.006, waves: o ? 0.15 * at.sea : 0, hush: o && at.snow && (z === 'green' || z === 'woods') ? 0.004 : 0, water: o ? 0.05 * at.water : 0, fire: at.inside ? 0.05 : 0 };
   for (const k in want) { const v = e.on ? want[k] : 0, b = beds[k] || (v ? bed(e, k) : null); if (b && b.v !== v) { b.v = v; b.g.gain.setTargetAtTime(v, e.ac.currentTime, 0.9); } }
   if (!e.on) return; if (at.inside) { pop -= dt; if (pop < 0) { pop = Math.random() < 0.3 ? rnd(0.03, 0.12) : rnd(0.2, 1.3); const f = rnd(1300, 3600); tone(e, out, f, f * 0.4, 0, rnd(0.008, 0.022), rnd(0.012, 0.04), 'square'); } }
