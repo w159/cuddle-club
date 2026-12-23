@@ -32,7 +32,7 @@ export class Game {
   }
   safe(p) { return Array.isArray(p) && Number.isFinite(p[0] + p[1]) && this.W.T.height(p[0], p[1]) > 0.3; }
   portrait() { this.hud.portrait(petThumb(cur(), 'head')); }
-  play() { this.mode = 'play'; this.began = performance.now(); this.hud.show(true); this.syncInput(); this.rig.free(); this.song(); }
+  play() { if (!this.tried) { this.tried = true; import('./play/try.js').then(m => m.tryFeels()); } this.mode = 'play'; this.began = performance.now(); this.hud.show(true); this.syncInput(); this.rig.free(); this.song(); }
   hold(v = true) { this.mode = v ? 'cut' : 'play'; this.hud.show(!v); this.syncInput(); if (v) this.input.release(); }
   song() { if (this.act && this.act.song) return; playSong(SONG[this.zone]); }
 

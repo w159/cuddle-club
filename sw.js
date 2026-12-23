@@ -56,6 +56,7 @@ const FILES = [
   'game/play/player.js',
   'game/play/stars.js',
   'game/play/toys.js',
+  'game/play/try.js',
   'game/save.js',
   'game/ui/hud.css',
   'game/ui/hud.js',
