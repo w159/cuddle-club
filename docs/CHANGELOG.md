@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-23 (v11: letters and voice notes from Daddy's phone)
+## 2026-12-23 (v12: letters and voice notes from Daddy's phone)
 
 - Daddy has a page of his own for his phone. He writes a letter, records his voice, or both, listens to it, and sends it to one child or to all. He sees when it reached the mailbox and when it was opened, and can take it back.
 - In the game a card says that a letter has come. It waits in the mailbox in a pink envelope, opens before the letter of the day, plays his voice, and stays there to open again, with or without internet.
