@@ -4,7 +4,7 @@ const CACHE = 'cuddle-club-v11';
 // The recorded voices are bigger than the rest of the game together, so they have a cache of their own: they are fetched once the
 // child is playing, and stay when the game gets a new version. Change this name only when the recordings change.
 const VOICES = 'cuddle-club-voices-2';
-const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze'].map(p => `game/voice/${p}.bin`);
+const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze', 'holiday'].map(p => `game/voice/${p}.bin`);
 const FILES = [
   './',
   'index.html',
@@ -21,7 +21,9 @@ const FILES = [
   'game/data/backup.js',
   'game/data/catalog.js',
   'game/data/jobs.js',
+  'game/data/letters.js',
   'game/data/lists.js',
+  'game/data/mailbag.js',
   'game/data/media.js',
   'game/data/riddles.js',
   'game/data/words.js',
@@ -59,6 +61,7 @@ const FILES = [
   'game/play/toys.js',
   'game/save.js',
   'game/ui/backup.js',
+  'game/ui/daily.js',
   'game/ui/hud.css',
   'game/ui/hud.js',
   'game/ui/icons.js',
