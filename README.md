@@ -37,7 +37,8 @@ Menu, Settings, For grown-ups. A multiplication question opens it. There you can
 | Path | What |
 |---|---|
 | `game/main.js`, `game/game.js` | Start-up and the island while you play |
-| `game/world/` | Ground, plants, buildings, sky |
+| `game/opening.js`, `game/ambience.js` | Title, greeting and good night; the quiet sounds of each place |
+| `game/world/` | Ground, plants, buildings, sky, lights, seasons, animals |
 | `game/pet/` | The pets, their movements and clothes |
 | `game/play/` | Walking, camera, friends, stars, garden, toys, the activities and the friends' chats |
 | `game/ai/` | What the friends can say, the safety rules, and the link to the server |

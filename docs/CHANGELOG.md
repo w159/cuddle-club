@@ -7,6 +7,24 @@
 - Fern also tells ten whole stories. The ones a child has heard get a tick.
 - Everything is recorded in the voices Coral and Fern already had, so a child who can not read yet gets all of it, with no internet too.
 - The new recordings are in three files of their own. A device that has the game fetches only those, not all the voices again.
+
+## v11, branch feature/crafted-look: the whole game made by hand, its look, sound and feel
+
+- The island is lit after dark. Lamps, windows, the bakery oven and strings of lights throw warm pools on the ground and on whoever stands in them. Crystals, mushrooms and the fountain glow.
+- The ground is painted anew: cobbles round the clubhouse, stones set in the paths, brush strokes in the grass, ripples in the sand. Stars, hearts and rocks are round and soft. The fountain has moving water. The moon shines on the sea.
+- From December 12 to New Year's Day the green and the woods lie under snow and a Christmas tree stands by the clubhouse. The calendar of the device decides, nothing is stored.
+- The clubhouse is rebuilt inside: a ceiling of mushroom gills, a fire in the hearth with the children's names cut into the beam above it, windows that show the sky and the weather outside, lanterns, small raincoats by the door. All eight room looks have it, and furniture stays where it was.
+- The dressing room and the shop are a sewing room.
+- The game opens at the real time of day. The camera comes down out of the clouds, the children are greeted by name, and Play sweeps down behind the pet without a cut.
+- Good night: the moon button in the clubhouse puts the pets to bed by the fire. Then the island sleeps under the stars while the lighthouse turns, until somebody wakes it up.
+- The stepping stones are mossy river stones, the dance stage has a striped shell, and the kicker on the sled run is snow with a path of ice. A star's beam no longer washes the picture yellow on a phone held upright, and the sea has no hard edge behind the peak.
+- Birds peck and fly up when you run at them (robins in winter), butterflies, gulls, crabs that hurry off, fireflies.
+- Every place has a quiet sound of its own: leaves and birds, waves and gulls, wind, crickets and an owl at night, the crackle of the fire.
+- Windows are cream paper with a stitched edge, buttons are felt, titles are wooden signs, and curtains close and open between places.
+- Paint sits on a wooden easel table with paper tags for the tools. While the clubhouse is being decorated its roof comes off like a doll's house, so no picture on the wall is hidden on tall screens.
+- Portraits of the friends are drawn ahead of time and their shaders are kept. Before, the game stood still for a moment when a friend's first message came in.
+- Fixed: a game that ended could trip over its own timers and stop the picture for a moment.
+
 ## v10, branch feature/christmas-letters: letters for the holidays
 
 - On Christmas Eve, Christmas Day, New Year's Eve and New Year's Day the letter of the day is about that day. Daddy read and kept every one of them. Briar and Jude each get a different one, with their own name.
