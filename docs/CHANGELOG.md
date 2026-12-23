@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-22 (v10: running and turning that feel natural)
+## 2026-12-22 (v11: running and turning that feel natural)
 
 Played on a touch screen and with keys, the last version felt jumpy, and the turning view made it hard to steer. What was behind it:
 
