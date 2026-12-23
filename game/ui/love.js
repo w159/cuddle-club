@@ -1,18 +1,15 @@
-// Daddy's mailbox: letters, the name game, the hug and the photo album. The words are Daddy's own and stay as he wrote them.
-import { A } from '../app.js';
-import { S, save, cur, track, reward, today, pick, shuffle } from '../save.js';
-import { LOVE_NOTES } from '../data/words.js';
-import { playClip, clipURL, stopClip, photos } from '../data/media.js';
-import { LETTER_ALT } from '../data/alt.js';
-import { sfx, speak, hush, canSay } from '../audio.js';
-import { panel, closeAll, $, $$, el, icon, btn, esc, confetti } from './kit.js';
+// Daddy's corner: the name game, the hug and the photo album. The mailbox is in letters.js. The words are Daddy's own and stay as he wrote them.
+import { S, cur, track, reward, pick, shuffle } from '../save.js';
+import { playClip, stopClip, photos } from '../data/media.js';
+import { sfx, speak, hush } from '../audio.js';
+import { panel, $, $$, icon, btn, esc, confetti } from './kit.js';
+import { letters, mailWaiting } from './letters.js';
 import { petThumb } from '../gfx/thumbs.js';
 
 export const child = () => String(S.settings.childName || '').trim() || 'Briar', dad = () => String(S.settings.dadName || '').trim() || 'Daddy';
 export const fillName = t => t.replace(/\{child\}/g, () => child()).replace(/\{dad\}/g, () => dad()).replace(/\{daddy\}/g, () => dad().toLowerCase());
-export const mailWaiting = () => S.love.last !== today();
 const D = { who: 'daddy' }; // the warm voice made for these words; a clip Daddy recorded himself always comes first
-const says = (key, text, ok = () => true) => playClip(key).then(r => { if (!r && ok()) speak(text, D); });
+export const says = (key, text, ok = () => true) => playClip(key).then(r => { if (!r && ok()) speak(text, D); });
 
 export function openMail(view) {
   if (view === 'letters' || (!view && mailWaiting())) return letters(); if (view === 'game') return nameGame(); if (view === 'hug') return hug();
@@ -20,15 +17,6 @@ export function openMail(view) {
   $$('[data-v]', p.body).forEach(b => b.onclick = () => { sfx.tap(); p.close(true); openMail(b.dataset.v); }); $('.lovepet', p.body).onclick = () => { sfx.voice(cur().species); speak(`${dad()} loves you so much!`, { alt: 'You are so loved!' }); };
   photos().then(l => { if (!p.open || !l.length) return; $('.album', p.body).hidden = false; $('.strip', p.body).innerHTML = l.map((q, i) => `<button type="button" data-i="${i}" aria-label="Photo ${i + 1}"><img alt="Photo ${i + 1}" src="${esc(q.url)}"></button>`).join(''); $$('[data-i]', p.body).forEach(b => b.onclick = () => { sfx.sparkle(); speak(`${dad()} and ${child()}!`, { alt: 'What a lovely picture!' }); panel({ cls: 'photo', html: `<img class="bigphoto" alt="${d} and ${c}" src="${esc(l[b.dataset.i].url)}">`, buttons: [{ label: 'Love it!', icon: 'heart', cls: 'rose' }] }); }); });
 }
-function letters() {
-  const s = S.love, notes = LOVE_NOTES, p = panel({ title: `${esc(dad())}'s mailbox`, icon: 'letter', cls: 'love', width: '36em', html: '<div class="desk"></div><h3 class="box">My letter box</h3><div class="letters"></div>', buttons: [{ label: `More from ${esc(dad())}`, icon: 'hearts', cls: 'rose', act: () => { setTimeout(() => openMail('home'), 60); } }], onClose: stopClip }), desk = $('.desk', p.body), box = $('.letters', p.body); s.count = Math.max(0, Math.floor(Number(s.count)) || 0);
-  const show = i => { const text = fillName(notes[i]), o = { ...D, alt: LETTER_ALT[i] }; stopClip(); desk.innerHTML = `<article class="paper">${icon('heart', 'seal')}<p>${esc(text)}</p><b>Love, ${esc(dad())}</b></article><div class="row center">${btn('Read it to me', 'speaker', 'sky')}<button type="button" class="btn rose hear" hidden>${icon('mic')}<span>Hear ${esc(dad())}</span></button></div>${mailWaiting() ? '' : '<p class="mid soft">A new letter comes tomorrow.</p>'}`; const r = $('.btn', desk); r.hidden = !canSay(text, o); r.onclick = () => { stopClip(); speak(text, o); }; const h = $('.hear', desk); h.onclick = () => says('special', text, () => p.open); clipURL('special').then(u => { if (u && p.open) h.hidden = false; }); speak(text, o); };
-  const list = () => { const n = Math.min(s.count, notes.length); box.innerHTML = n ? Array.from({ length: n }, (_, i) => `<button type="button" data-n="${i}" aria-label="Letter ${i + 1}">${icon('letter')}<b>${i + 1}</b></button>`).join('') : '<p class="soft">Your letters will live here.</p>'; $$('[data-n]', box).forEach(b => b.onclick = () => { sfx.page(); show(Number(b.dataset.n)); }); }; list();
-  if (!mailWaiting()) { show((Math.max(1, s.count) - 1) % notes.length); return; }
-  desk.innerHTML = `<button type="button" class="envelope" aria-label="Open the letter">${icon('letter')}</button><p class="mid"><b>${esc(cur().name)} has a letter from ${esc(dad())}! Tap to open it.</b></p>`; speak(`${cur().name} has a letter from ${dad()}!`, { alt: dad() === 'Daddy' ? 'There is a letter from Daddy!' : 'There is a letter for you!' });
-  $('.envelope', desk).onclick = () => { if (!mailWaiting()) return; s.count++; s.last = today(); save(true); sfx.page(); sfx.sparkle(); confetti(80); show((s.count - 1) % notes.length); list(); reward(5); track('letter'); if (A.game && A.game.hud) A.game.mailDot(); };
-}
-
 // ---------- the call and answer game ----------
 const ANSWERS = { dad: '{dad}, {dad}', lovetoo: 'Love you too', loveyou: 'Love you, love you' }, SILLY = [['banana', 'Banana, banana'], ['bird', 'Quack, quack'], ['milk', 'Moo, moo'], ['boots', 'Stinky socks'], ['corn', 'Pickle, pickle']], HELLO = ['briar', '{child}, {child}', 'dad'], USUAL = [HELLO, ['loveyou', 'Love you, love you', 'lovetoo']], WHAT = [HELLO, ['what', 'What, what', 'loveyou', true]];
 function nameGame() {

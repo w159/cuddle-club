@@ -48,6 +48,7 @@ All models are built by `Builder` in `gfx/core.js` from simple shapes with color
 - The first game's keys, `cuddle-club-v2` and `kitty-cuddle-club`, are read once and never written or removed. If something goes wrong they are still whole.
 - Paintings: small pictures in the save (`art`), full size in IndexedDB `cuddle-club-paint`, store `kv`, under `src:` and a hash of the small picture. The same place and names as before. The unfinished painting is `draft3`; the old `draft` is read and kept.
 - Photos and voice clips: IndexedDB `cuddle-club-media`, unchanged.
+- Letters from Daddy's phone: IndexedDB `cuddle-club-mail`, store `letters`, one record for each (`id`, `t`, `to`, `text`, `secs`, `type`, `data`, `by`, `opened`, `told`). A store of its own, so an older version of the game still opens the photos and clips.
 - A damaged save is copied to `<key>-bad` and the game starts from the next older one.
 
 ## Voices
@@ -72,7 +73,7 @@ To add or change a spoken line:
 | `game/ai/brain.js` | Asks the server, and has an answer of its own when it cannot |
 | `game/ai/bank.js` | Every line a friend can say in a chat, and the lists of pictures |
 | `game/ai/guard.js` | The safety rules: what a child may send, what a model may say, and the fixed answers |
-| `game/ai/where.js` | The server's address, the only outside address in the game |
+| `game/ai/where.js` | The server's address, the only outside address in the game. Daddy's letters use it too |
 | `server/` | The server on Vercel that holds the Ollama key. See `server/README.md` |
 
 Two models do two different jobs:
@@ -80,9 +81,26 @@ Two models do two different jobs:
 - The **decision model** (`clef-2`) only chooses: a recorded line, whether to pass on Daddy's love, the next game, easier or harder. It also checks whatever the talk model writes, and has to solve a riddle before a child gets it.
 - The **talk model** (`deepseek-v4.1-flash:1214`) writes the new sentences, riddles and stories. They have no recording, so they are shown and not spoken. A recorded line always comes first, so a child who cannot read yet still gets an answer. New riddles and stories are only offered at the level for ages 8 to 10.
 
-What is sent: the age group, the time of day, the names and medals of games, the pictures that were tapped, and the friend's last words. Names, photos, recordings, paintings and letters are never sent. Words about Daddy come only from the recorded lines: anything a model writes about family is thrown away.
+What is sent: the age group, the time of day, the names and medals of games, the pictures that were tapped, and the friend's last words. Names, photos, recordings, paintings and letters are never sent to the AI friends. Words about Daddy come only from the recorded lines: anything a model writes about family is thrown away.
 
 What a child types (off by default, on the server and in the parent corner) goes through `sortTyped` on the device first. Only harmless words are sent. The rest get a fixed answer from `CARE`. The written list of examples is `tests/child-messages.json`, and `npm test` holds the rules to it.
+
+## Daddy's letters
+
+| File | Job |
+|---|---|
+| `server/public/send/` | Daddy's page on his phone. An unsent letter is kept there until it has gone out |
+| `server/lib/mail.js`, `mail-store.js` | The post office: two codes, the limits, the locked storage (`server/README.md`, Daddy's letters) |
+| `game/data/mail.js` | Collects letters and keeps them on the device |
+| `game/ui/letters.js` | The mailbox: what Daddy sent, then the letter of the day |
+
+The game looks for letters when it starts, when it is opened again, when the internet comes back, every five minutes, and when the mailbox is opened. Without the family code, or with the switch in the parent corner off, it never asks. A letter counts as arrived only when all of it, recording too, is stored on the device. A letter leaves the device only when the server says that Daddy took it back. One that is merely missing from the server stays.
+
+A letter can be for one child (`to`, matched with the name of who is playing) or for all. The device keeps all of them, `mine()` picks what the child who is playing may see, and `by` remembers which children have opened it.
+
+His recordings are shown as his and played as they are. A written letter has no sound unless he adds his voice, because the made voice only has the lines that were recorded for the game.
+
+An iPhone records AAC in an MP4 file, which an iPad plays. The page asks for that first and falls back to WebM on browsers that have nothing else.
 
 ## Offline
 
@@ -91,7 +109,7 @@ What a child types (off by default, on the server and in the parent corner) goes
 ## Rules
 
 - Never punish. No lives, no streaks, nothing lost by staying away.
-- Nothing leaves the device unless a parent has switched on the AI friends, and then only what is listed under The AI friends. No links out. The parent corner is behind a multiplication question.
+- Nothing leaves the device until a parent has typed the family code. Then only what is listed under The AI friends, and which of Daddy's letters arrived and were opened. No links out. The parent corner is behind a multiplication question.
 - What a child must know is spoken as well as shown.
 - Buttons are at least 44 px. Every window must fit a phone and an iPad both ways up.
 - No emoji, no assets from elsewhere. See `licenses.md`.

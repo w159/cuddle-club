@@ -11,11 +11,19 @@ concurrency:
 jobs:
   unit:
     runs-on: ubuntu-latest
+    services:
+      postgres: # the storage of Daddy's letters, for tests/mail.mjs
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: test }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - run: npm i --no-save pg
       - run: npm test
+        env: { TEST_DATABASE_URL: 'postgres://postgres:test@localhost:5432/postgres' }
   play:
     needs: unit
     if: ${{ !cancelled() }} # play it even when a unit test fails, so one run shows everything
@@ -47,6 +55,9 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: sound }
           - { os: ubuntu-latest, browser: chromium, part: voices }
           - { os: ubuntu-latest, browser: webkit, part: voices }
+          - { os: ubuntu-latest, browser: chromium, part: mail }
+          - { os: ubuntu-latest, browser: webkit, part: mail }
+          - { os: macos-latest, browser: webkit, part: mail } # records and plays with Apple's own sound code, as an iPhone and an iPad do
           - { os: ubuntu-latest, browser: chromium, part: film }
           - { os: ubuntu-latest, browser: chromium, part: move }
     runs-on: ${{ matrix.os }}
