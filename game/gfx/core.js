@@ -9,21 +9,62 @@ export const U = {
   player: { value: new THREE.Vector3(0, -100, 0) },
   skyTint: { value: new THREE.Color('#cfeaff') },
   night: { value: 0 },
+  lamp: { value: 0 }, // how strongly the lamps shine: 0 by day and inside
+  isle: { value: null }, // the light map of the island being drawn, see world/glow.js
+  tile: { value: null }, // the painter's tile
+  snow: { value: 0 }, // how much snow lies on the green and the woods: 0 none, 1 deep (world/season.js)
 };
 
 // A soft two-tone ramp instead of physically correct falloff: shapes read like painted toys.
 const CH = THREE.ShaderChunk;
-CH.lights_lambert_pars_fragment = CH.lights_lambert_pars_fragment
+// where a dot is on the island, for the light map
+CH.fog_pars_vertex += '\n#ifdef CC_WORLD\nvarying vec3 vIsle;\n#endif\n';
+CH.fog_vertex += `
+#ifdef CC_WORLD
+	{ vec4 iw = vec4( transformed, 1.0 );
+	#ifdef USE_INSTANCING
+		iw = instanceMatrix * iw;
+	#endif
+	vIsle = ( modelMatrix * iw ).xyz; }
+#endif
+`;
+CH.lights_lambert_pars_fragment = '#ifdef CC_WORLD\nvarying vec3 vIsle; uniform sampler2D tIsle; uniform float uLamp, uSnow;\n#endif\n' + CH.lights_lambert_pars_fragment
   .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
     'float ndl = dot( geometryNormal, directLight.direction );\n\tfloat dotNL = smoothstep( -0.05, 0.5, ndl ) * 0.86 + 0.14 * saturate( ndl );')
   .replace('reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', `
 	vec3 ind = irradiance * BRDF_Lambert( material.diffuseColor );
+	#ifdef CC_WORLD
+		vec4 isl = texture2D( tIsle, vIsle.xz / ISLE_SIZE + 0.5 ); float up = vIsle.y - ( isl.b * 64.0 - 8.0 );
+		ind *= 1.0 - isl.g * 0.72 * ( 1.0 - smoothstep( 0.0, 2.2, up ) );
+	#endif
 	#ifdef CC_RIM
 		float rimF = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 2.6 );
 		ind *= 1.0 + rimF * 0.9;
 		ind += irradiance * rimF * 0.05;
 	#endif
+	#ifdef CC_WORLD
+		vec3 lit = vec3( 1.0, 0.56, 0.22 ) * isl.r * 1.55 + vec3( 0.12, 0.86, 0.76 ) * isl.a * 0.9;
+		ind += material.diffuseColor * lit * uLamp * ( 1.0 - smoothstep( 1.8, 6.0, up ) ) * ( 0.72 + 0.28 * dot( geometryNormal, normalize( vec3( 0.0, 0.55, 0.85 ) ) ) );
+	#endif
 	reflectedLight.indirectDiffuse += ind;`);
+// Snow settles on whatever looks up at the sky, but never on the beach or in the canyon.
+CH.lights_lambert_fragment = `
+#ifdef CC_SNOW
+	{ vec3 sn = inverseTransformDirection( normal, viewMatrix ); float sk = uSnow * ( 1.0 - smoothstep( 30.0, 44.0, vIsle.x ) ) * ( 1.0 - smoothstep( 40.0, 56.0, vIsle.z ) );
+	#ifdef CC_TIPS
+		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.92, 0.94 ), sk * 0.66 );
+	#else
+		float on = sn.y + 0.10 * sin( vIsle.x * 5.0 + vIsle.y * 3.0 ) * sin( vIsle.z * 4.3 + 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.96, 1.0 ), sk * smoothstep( 0.50, 0.60, on ) );
+	#endif
+	}
+#endif
+` + CH.lights_lambert_fragment;
+// makes a material read the light map. Call it from onBeforeCompile
+export const ISLE = 264; // the island's side in metres, the same as SIZE in world/layout.js
+export const onIsle = s => { s.uniforms.tIsle = U.isle; s.uniforms.uLamp = U.lamp; s.uniforms.uSnow = U.snow; };
+
+// a blank light map, for rooms and pictures that are not on the island
+export const NO_ISLE = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); NO_ISLE.needsUpdate = true; U.isle.value = NO_ISLE;
 
 export const NOISE = /* glsl */`
 float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
@@ -53,11 +94,12 @@ export function rng(seed) {
 // ---------- materials ----------
 // opts: sway (metres of wind sway at the top), push (bends away from the player), rim, side, map, emissive, glow
 export function mat(opts = {}) {
-  const { sway = 0, push = 0, rim = true, glow = 0, flat = false, fade = false, ...rest } = opts;
+  const { sway = 0, push = 0, rim = true, glow = 0, flat = false, fade = false, snow = false, ...rest } = opts;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...rest });
-  if (rim) m.defines = { ...(m.defines || {}), CC_RIM: '' };
-  if (sway || push || glow || flat || fade) {
-    m.onBeforeCompile = s => {
+  m.defines = { ...(m.defines || {}), CC_WORLD: '', ISLE_SIZE: ISLE.toFixed(1) }; if (rim) m.defines.CC_RIM = ''; if (snow) m.defines.CC_SNOW = ''; if (snow === 'tips') m.defines.CC_TIPS = '';
+  if (!(sway || push || glow || flat || fade)) m.onBeforeCompile = onIsle;
+  else {
+    m.onBeforeCompile = s => { onIsle(s);
       s.uniforms.uTime = U.time; s.uniforms.uWind = U.wind; s.uniforms.uPlayer = U.player; s.uniforms.uNight = U.night; s.uniforms.uEye = U.eye;
       if (sway || push) s.vertexShader = swayVertex(s.vertexShader, sway, push);
       // thin leaves are lit as if they faced the sky from both sides
@@ -69,7 +111,7 @@ export function mat(opts = {}) {
       if (glow) s.fragmentShader = 'uniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${glow.toFixed(2)} * ( 0.35 + 0.65 * uNight );`);
     };
-    m.customProgramCacheKey = () => `cc${sway}|${push}|${glow}|${rim}|${flat}|${fade}`;
+    m.customProgramCacheKey = () => `cc${sway}|${push}|${glow}|${rim}|${flat}|${fade}|${snow}`;
   }
   return m;
 }

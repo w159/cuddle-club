@@ -7,7 +7,7 @@ const DAY = {
   morning: { top: '#5cb8f5', mid: '#a6e0fb', low: '#fff0cf', sun: '#ffe0ab', sunI: 2.5, sky: '#d5efff', ground: '#c3a5b8', hemi: 1.75, fog: '#cfecf7', sea: '#27b8d4', deep: '#1583c0', night: 0 },
   noon: { top: '#3fa7f3', mid: '#8dd6fb', low: '#dff6ff', sun: '#fff1d4', sunI: 2.7, sky: '#d9f0ff', ground: '#b9a3bd', hemi: 1.8, fog: '#c4eafa', sea: '#25bfd8', deep: '#1487c9', night: 0 },
   sunset: { top: '#6a78d6', mid: '#ffab8f', low: '#ffd98f', sun: '#ffb06a', sunI: 2.5, sky: '#ffd9d0', ground: '#b088b8', hemi: 1.6, fog: '#ffcfae', sea: '#4aa9c9', deep: '#5a6fc0', night: 0.25 },
-  night: { top: '#1d2a6b', mid: '#3a55a8', low: '#7f8fd8', sun: '#b9ccff', sunI: 1.25, sky: '#8fa6ea', ground: '#5a5590', hemi: 1.45, fog: '#5a74bd', sea: '#2b66b0', deep: '#1c3a86', night: 1 },
+  night: { top: '#121c4e', mid: '#2b4192', low: '#6f7fd0', sun: '#a9c2ff', sunI: 1.05, sky: '#7d95e6', ground: '#4a4788', hemi: 1.18, fog: '#4a62ad', sea: '#24589f', deep: '#152f74', night: 1 },
 };
 const ORDER = [['morning', 0], ['noon', 0.25], ['sunset', 0.62], ['night', 0.78], ['morning', 1]];
 
@@ -24,7 +24,7 @@ export class Sky {
       vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4( mat3( modelViewMatrix ) ) * vec4( position, 1.0 ); gl_Position = p.xyww; }',
       fragmentShader: `varying vec3 vD; uniform vec3 cTop, cMid, cLow, uSun, cSun; uniform float uNight, uTime; ${NOISE}
         void main(){ vec3 d = normalize( vD ); float h = d.y; vec3 c = mix( cLow, cMid, smoothstep( -0.02, 0.20, h ) ); c = mix( c, cTop, smoothstep( 0.16, 0.75, h ) );
-          float s = max( dot( d, uSun ), 0.0 ); float disc = smoothstep( 0.9972, 0.9980, s ); c += cSun * ( pow( s, 24.0 ) * 0.22 + pow( s, 220.0 ) * 0.4 ) ; c = mix( c, mix( vec3( 1.0, 0.97, 0.85 ), vec3( 0.98, 0.98, 1.0 ), uNight ), disc );
+          float s = max( dot( d, uSun ), 0.0 ); float disc = smoothstep( mix( 0.9972, 0.9945, uNight ), mix( 0.9980, 0.9951, uNight ), s ); c += vec3( 0.30, 0.38, 0.62 ) * uNight * ( pow( s, 60.0 ) * 0.5 + smoothstep( 0.988, 0.9952, s ) * 0.28 ); c += cSun * ( pow( s, 24.0 ) * 0.22 + pow( s, 220.0 ) * 0.4 ) ; c = mix( c, mix( vec3( 1.0, 0.97, 0.85 ), vec3( 1.0, 0.98, 0.90 ) * ( 0.90 + 0.10 * smoothstep( 0.40, 0.62, vnoise( d.xy * 34.0 + 3.0 ) ) ), uNight ), disc );
           if ( uNight > 0.05 && h > 0.0 ) { vec2 q = d.xz / ( h + 0.35 ) * 26.0; vec2 i = floor( q ); float r = h21( i ); vec2 o = vec2( h21( i + 3.1 ), h21( i + 8.7 ) ) * 0.7 + 0.15; float t = 0.6 + 0.4 * sin( uTime * 2.0 + r * 40.0 );
             c += vec3( 1.0, 0.97, 0.85 ) * smoothstep( 0.11, 0.02, length( fract( q ) - o ) ) * step( 0.72, r ) * t * uNight * smoothstep( 0.02, 0.2, h ); }
           gl_FragColor = vec4( c, 1.0 ); #include <colorspace_fragment>
@@ -51,7 +51,7 @@ export class Sky {
           float ca = cells( w * 0.42 + vec2( n, -n ) ); c += vec3( 0.16, 0.20, 0.18 ) * ( 1.0 - smoothstep( 0.02, 0.09, ca ) ) * far * ( 0.35 + 0.65 * smoothstep( 4.5, 0.3, dep ) );
           vec3 V = normalize( cameraPosition - vW ); vec3 N = normalize( vec3( ( vnoise( w * 0.9 + uTime * 0.5 ) - 0.5 ) * 0.25, 1.0, ( vnoise( w * 0.9 + 9.0 - uTime * 0.4 ) - 0.5 ) * 0.25 ) );
           float fr = pow( 1.0 - max( dot( N, V ), 0.0 ), 4.0 ); c = mix( c, cSky, fr * 0.65 );
-          float sp = pow( max( dot( reflect( - V, N ), uSun ), 0.0 ), 160.0 ); c += cSun * step( 0.35, sp ) * 0.55;
+          float sp = pow( max( dot( reflect( - V, N ), uSun ), 0.0 ), 160.0 ); c += cSun * step( 0.35, sp ) * 0.55; c += vec3( 0.75, 0.80, 0.85 ) * uNight * step( 0.30, pow( max( dot( reflect( - V, normalize( N * vec3( 2.6, 1.0, 2.6 ) ) ), uSun ), 0.0 ), 38.0 ) ) * step( 0.5, vnoise( w * vec2( 2.2, 2.2 ) + uTime * 0.7 ) ) * 0.7;
           // foam: a solid lip at the shore and two rolling lines behind it
           float sh = dep + ( n - 0.5 ) * 0.55; float lip = 1.0 - smoothstep( 0.10, 0.16, sh - 0.05 * sin( uTime * 1.3 + w.x * 0.2 ) );
           float roll = fract( uTime * 0.16 + n * 0.3 ); float ln = abs( sh - ( 1.25 - roll * 1.15 ) ); float l1 = ( 1.0 - smoothstep( 0.05, 0.085, ln ) ) * smoothstep( 0.0, 0.25, roll ) * step( 0.36, vnoise( w * 0.8 + 3.0 ) );
@@ -72,7 +72,7 @@ export class Sky {
     mc(this.sun.color, 'sun'); this.sun.intensity = mn('sunI'); mc(this.hemi.color, 'sky'); mc(this.hemi.groundColor, 'ground'); this.hemi.intensity = mn('hemi');
     mc(this.scene.fog.color, 'fog'); this.w.fogColor.value.copy(this.scene.fog.color); mc(this.w.cSea.value, 'sea'); mc(this.w.cDeep.value, 'deep'); this.w.cSky.value.copy(this.u.cMid.value); U.skyTint.value.copy(this.u.cMid.value);
     U.night.value = mn('night'); this.night = U.night.value; mc(this.cloudMat.color, 'low'); this.cloudMat.color.lerp(_c.set('#fff'), 0.72 * (1 - this.night)); this.cloudMat.emissiveIntensity = lerp(0.2, 0.03, this.night);
-    const az = lerp(-0.9, 0.9, this.clock * 1.2) + 0.55, el = this.night > 0.9 ? 0.85 : lerp(0.95, 0.5, smooth(0.3, 0.7, this.clock)); this.dir = this.dir || new THREE.Vector3(); this.dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize(); this.u.uSun.value.copy(this.dir);
+    const az = lerp(-0.9, 0.9, this.clock * 1.2) + 0.55, el = this.night > 0.9 ? 0.52 : lerp(0.95, 0.5, smooth(0.3, 0.7, this.clock)); this.dir = this.dir || new THREE.Vector3(); this.dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize(); this.u.uSun.value.copy(this.dir);
   }
   update(dt, focus, cam) {
     this.cloudSet.forEach(([o, v]) => { o.position.x += v * dt; if (o.position.x > 330) o.position.x = -330; });

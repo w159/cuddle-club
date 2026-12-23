@@ -1,5 +1,5 @@
 // The 3D pets: six species built from soft shapes, coloured by a procedural coat shader.
-import { THREE, U, G, NOISE, Builder, col, shade, lum, mesh, mat, clamp } from '../gfx/core.js';
+import { THREE, U, G, NOISE, Builder, col, shade, lum, mesh, mat, clamp, onIsle, ISLE } from '../gfx/core.js';
 
 export const SPECIES = ['cat', 'dog', 'bunny', 'bird', 'bear', 'fox'];
 const PAT = { solid: 0, stripes: 1, spots: 2, patches: 3, tuxedo: 4 };
@@ -73,7 +73,7 @@ vec3 coat( vec3 p ) {
 
 export function coatMaterial(look, kind, norm, { bend = null, fur } = {}) {
   const m = new THREE.MeshLambertMaterial();
-  m.defines = { CC_RIM: '' };
+  m.defines = { CC_RIM: '', CC_WORLD: '', ISLE_SIZE: ISLE.toFixed(1) };
   const u = {
     uFur: { value: col(fur || look.fur) }, uFur2: { value: col(look.fur2) }, uLight: { value: col(look.light) }, uTip: { value: col(look.tip) },
     uPat: { value: PAT[look.pattern] || 0 }, uKind: { value: KIND[kind] }, uSp: { value: SPECIES.indexOf(look.species) },
@@ -81,7 +81,7 @@ export function coatMaterial(look, kind, norm, { bend = null, fur } = {}) {
   };
   m.userData.u = u;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u);
+    Object.assign(s.uniforms, u); onIsle(s);
     s.vertexShader = 'uniform vec3 uNorm; varying vec3 vO;\n' + (bend ? BEND + '\n' : '') + s.vertexShader
       .replace('#include <beginnormal_vertex>', bend ? '#include <beginnormal_vertex>\n vec3 bp = position; bendIt( bp, objectNormal );' : '#include <beginnormal_vertex>')
       .replace('#include <begin_vertex>', `${bend ? 'vec3 transformed = bp;' : '#include <begin_vertex>'}\n vO = position / uNorm;`);
