@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: webkit, part: 'check,speed,move' }
+          - { browser: webkit, part: 'check,speed,move,driftspeed' }
           - { browser: chromium, part: 'check,speed' }
     runs-on: macos-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

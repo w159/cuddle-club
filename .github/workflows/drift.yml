@@ -1,5 +1,5 @@
 name: drift
-# The second island in real browsers: from the 50th star to the last page of its story. A problem makes the job fail.
+# The second island in real browsers: from the 50th star to the last page of its story. A problem makes the job fail. Its frame rate is in speed.yml.
 on:
   push:
     branches: ['feature/**']
@@ -20,7 +20,6 @@ jobs:
           - { os: ubuntu-latest, browser: webkit, part: drift, views: 'phone-land' }
           - { os: ubuntu-latest, browser: webkit, part: unlock, views: 'ipad-land,phone-port' }
           - { os: ubuntu-latest, browser: chromium, part: driftfilm }
-          - { os: macos-15, browser: webkit, part: driftspeed, views: 'ipad-land' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -29,7 +28,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
-        env: { SHEETS: 1, STRICT: 1, DPR: "${{ matrix.os == 'macos-15' && '' || '1' }}", VIEWS: '${{ matrix.views }}' }
+        env: { SHEETS: 1, STRICT: 1, DPR: 1, VIEWS: '${{ matrix.views }}' }
       - name: Turn the frames into a film
         if: matrix.part == 'driftfilm'
         run: |
