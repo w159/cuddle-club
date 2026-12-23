@@ -19,8 +19,8 @@ export class World {
     this.sky = new Sky(this.scene, this.T, { shadowSize: quality > 1 ? 2048 : 1024 }); const t = this.T.mesh(); this.scene.add(t); this.ground3 = t;
     const d = dress(this.scene, this.T, { grass: [0, 0.5, 1][quality] ?? 1 }); Object.assign(this, { solids: d.solids, nodes: d.nodes, batch: d.batch, shakes: d.shakes, grass: d.updateGrass, tiles: d.tiles });
     const [fx, fz] = PLACES.fountain, [hx, hz] = PLACES.clubhouse, st = new Strings(), top = (x, z, h) => [x, this.T.height(x, z) + h, z]; this.scene.add(fountainWater(fx, this.nodes.fountain.position.y, fz));
-    // lights over the square: from the eaves of the clubhouse to the lamps, and across to the shop
-    [[-3.3, -4.4], [3.3, 4.4]].forEach(([e, l]) => st.hang(top(hx + e, hz + 3.95, 3.72), top(l, 8.8, 2.86), { sag: 0.75 })); st.hang(top(-4.4, 8.8, 2.86), top(4.4, 8.8, 2.86), { sag: 0.45 }); st.hang(top(4.4, 8.8, 2.86), top(11, 2.8, 2.86), { sag: 0.5 });
+    // lights over the square: from the eaves of the clubhouse to the lamps, and round the sides, so that nothing hangs across the view from behind the pet
+    [[-3.3, -4.4], [3.3, 4.4]].forEach(([e, l]) => st.hang(top(hx + e, hz + 3.95, 3.72), top(l, 8.8, 2.86), { sag: 0.75 })); st.hang(top(-4.4, 8.8, 2.86), top(-10.5, 4.2, 2.86), { sag: 0.5 }); st.hang(top(4.4, 8.8, 2.86), top(11, 2.8, 2.86), { sag: 0.5 });
     const xmas = this.xmas = dressSeason(this, st, { still: matStill, glow: matGlow }), more = d.gems.map(([x, z]) => [x, z, 2.7, 0.75, 0.75, 'magic']); if (xmas) more.push(...xmas.lights); st.build(this.scene, matStill);
     this.glow = new Glow(this.T, this.solids, [...LAMPS.map(([x, z]) => [x, z, 5.6, 1, 2.62]), ...more], [...st.halos(), ...(xmas ? xmas.glows : [])]); this.isle = this.glow.tex; this.scene.add(this.glow.mesh()); this.life = new Life(this);
     this.spots = []; this.far = [0, 26, 40][quality] ?? 40; this.time = 0; this.drafts();
