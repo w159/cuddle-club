@@ -1,6 +1,6 @@
 // Start-up: load the save, build the island behind the title, then hand over to the game. Also the frame loop and the quality control.
 import { THREE, U } from './gfx/core.js';
-import { A } from './app.js';
+import { A, pace } from './app.js';
 import { load, S, save, bus, cur, track, badge, kids } from './save.js';
 import { Game } from './game.js';
 import { Actor } from './play/actor.js';
@@ -30,7 +30,7 @@ function resize() { const w = window.innerWidth, h = window.innerHeight; if (!A.
 
 let last = 0, drawn = 0;
 function frame(t) {
-  requestAnimationFrame(frame); const most = A.catchUp || 0.1, raw = Math.min(Math.max(0.25, most), (t - last) / 1000); // tests on slow machines let the game catch up
+  requestAnimationFrame(frame); const most = A.catchUp || 0.1, raw = pace(Math.min(Math.max(0.25, most), (t - last) / 1000)); // tests on slow machines let the game catch up
   last = t; if (document.hidden || raw <= 0) return; watch(raw); const g = A.game, st = A.stage, now = performance.now(); if (A.hold) return; const draw = !A.rest || t - drawn > A.rest; if (draw) drawn = t;
   try { if (st) { let left = Math.min(raw, Math.max(0.05, A.catchUp || 0)); while (left > 0.0001 && A.stage === st) { const d = Math.min(left, 0.05); A.time += d; U.time.value += d; st.update(d); left -= d; } if (st.fx) st.fx.px.value = innerHeight * A.renderer.getPixelRatio() * 1.05; if (draw) A.renderer.render(st.scene, st.cam); } else { let left = Math.min(raw, most); while (left > 0.0001) { const d = Math.min(left, 0.034); g.update(d); left -= d; } if (draw) A.renderer.render(g.scene, g.cam); } } catch (e) { if (!A.err) { A.err = e; console.error(e); } }
   stats.work += (performance.now() - now - stats.work) * 0.05; // milliseconds of work in a frame, smoothed

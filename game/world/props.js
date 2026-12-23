@@ -47,7 +47,7 @@ export function dress(scene, T, { grass = 1 } = {}) {
     scene.add(g); g.updateMatrixWorld(true); g.traverse(o => { o.matrixAutoUpdate = false; }); solids.model(d.col, x, yy, z, yaw, s); nodes[name] = g; g.userData.def = d; return g;
   };
   place('clubhouse', ...PLACES.clubhouse); place('lighthouse', ...PLACES.lighthouse, 0.35); place('shop', ...PLACES.shop, -PI * 0.62); place('mailbox', ...PLACES.mailbox, -0.25); place('board', ...PLACES.board, 0.35); place('fountain', ...PLACES.fountain); place('easel', ...PLACES.easel, -0.5); place('bakery', ...PLACES.bakery, 0.55);
-  place('bridge', 32, 4.6, 0, 2.75); place('pier', ...PLACES.pier, 0, 0); place('stage', ...PLACES.stage, -1.8); place('goal', ...PLACES.goal, PI * 0.5); place('treehouse', ...PLACES.treehouse); place('arch', PLACES.arch[0], PLACES.arch[1], 1.2, T.height(...PLACES.arch) - 0.6); place('beacon', ...PLACES.summit);
+  place('bridge', ...PLACES.bridge, 0, 2.75); place('pier', ...PLACES.pier, 0, 0); place('stage', ...PLACES.stage, -1.8); place('goal', ...PLACES.goal, PI * 0.5); place('treehouse', ...PLACES.treehouse); place('arch', PLACES.arch[0], PLACES.arch[1], 1.2, T.height(...PLACES.arch) - 0.6); place('beacon', ...PLACES.summit);
   place('slide', PLACES.playground[0] + 6, PLACES.playground[1] - 1, -0.5); place('swingFrame', PLACES.playground[0] - 6, PLACES.playground[1] + 3, 0.5);
 
   const OPEN = [[-16.5, 20, 4], [...PLACES.hideWoods, 4.6], ...BENCHES.map(q => [q[0], q[1], 2.2]), ...LAMPS.map(q => [q[0], q[1], 1.6]), ...LOGS.map(q => [q[0], q[1], 2.2]), ...STUMPS.map(q => [q[0], q[1], 1.6])]; // no trees in front of the goal, in the middle of hide and seek, or on top of a bench, a lamp, a log or a stump

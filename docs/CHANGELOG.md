@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-22 (v10: running and turning that feel natural)
+
+Played on a touch screen and with keys, the last version felt jumpy, and the turning view made it hard to steer. What was behind it:
+
+- A held push kept the meaning it had when it began while the view swung round, so the pet could run up the picture while the thumb pointed right. The next small move of the thumb then made it jump to a new course. Now up is always away from the camera and right is always right in the picture.
+- The view swung at up to 127 degrees a second whenever the pet turned. Now it drifts round at 34 at most while the pet is steered, holds still in games played on one spot, and comes all the way round once the pet stands still or walks to a tapped spot by itself.
+- The pet was at full speed in an instant, spun half round in a tenth of a second and slid backwards meanwhile. Now it eases off and stops, rounds bends, leans into them, and slows to turn about.
+- The legs leapt to another part of the step at every change of speed, and more so the longer the game was on. They now have a count of their own, and the footsteps are heard when a foot comes down.
+- Slow or uneven pictures changed how far the pet went and made it tremble in the view. Walking and the camera now run in short even steps, so 30, 60 and 120 pictures a second give the same path.
+- A step or a sudden slope no longer jerks the pet or the picture.
+- Both ends of the red bridge ended in the air, so the path to the canyon ran into a wall. The banks now come up to meet it.
+- Stepping Stones on the harder setting laid its last rows on top of each other. It now ends where the river does.
+- A thumb that points nearly straight up runs straight ahead.
+
 ## 2026-12-22 (v9: friends who talk back, and four new games)
 
 - Every friend can chat. The child answers with pictures: how I feel, be silly, tell me something, Daddy, what to play. 260 new recorded lines, in each friend's own voice.

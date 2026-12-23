@@ -59,6 +59,7 @@ export class Terrain {
       // carved shapes
       let mPath = 0, mSand = 0, mSnow = 0;
       if (inRiver(x, z)) { const [d, , t] = nearest(river, x, z), w = RIVER.w * lerp(0.8, 1.5, t); const bed = lerp(-1.9, h, smooth(w * 0.55, w + 6.5, d)); h = Math.min(h, bed); mSand = Math.max(mSand, smooth(w + 2.2, w - 1, d) * 0.8); }
+      { const [bx, bz] = PLACES.bridge, far = Math.abs(x - bx), k = smooth(3.6, 2.1, Math.abs(z - bz)) * smooth(6.4, 7.4, far) * smooth(13, 10, far); h = Math.max(h, lerp(h, 2.9, k)); mSand *= 1 - k; } // the banks come up to meet both ends of the bridge
       { const d = Math.hypot(x - POND[0], z - POND[1]) + (n2 - 0.5) * 2; h = lerp(-1.3, h, smooth(POND[2] * 0.5, POND[2] + 5, d)); mSand = Math.max(mSand, smooth(POND[2] + 2.4, POND[2], d) * 0.75); }
       if (inTrail(x, z)) { const [d, hh] = nearest(trail, x, z), f = smooth(TRAIL.w + 3.5, TRAIL.w - 0.6, d); h = lerp(h, hh, f); mPath = Math.max(mPath, smooth(TRAIL.w - 0.3, TRAIL.w - 1.3, d)); }
       if (inSled(x, z)) { const [d, hh, t] = nearest(sled, x, z), edge = 0.05 * Math.min(d, SLED.w) * Math.min(d, SLED.w), f = smooth(SLED.w + 4.5, SLED.w - 0.2, d) * smooth(1, 0.93, t); h = lerp(h, hh + edge, f); mSnow = Math.max(mSnow, smooth(SLED.w + 1.2, SLED.w - 0.4, d) * smooth(1.0, 0.9, t)); }

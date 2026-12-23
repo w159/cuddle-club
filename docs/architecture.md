@@ -19,6 +19,15 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 
 `watch()` in `main.js` measures the frame rate every 2 seconds and moves between five quality tiers (pixel density, shadow size, grass distance). A parent can fix the tier.
 
+## Movement and camera, the rules
+
+1. A push means the same thing at every moment. Nothing may keep an older meaning of a held stick or key.
+2. The view never fights a push: while the pet is steered it drifts at `DRIFT` at most, and not at all when the pet runs at the camera.
+3. Nothing in the picture is chased with `damp()` toward a moving pet, because the gap then changes with every uneven frame. The camera is worked out from the pet's own place plus small smoothed offsets.
+4. A place, a speed or a facing that other code sets (`teleport`, `body.v.set`, `body.yaw =`) is noticed by `tick()`, which starts its springs afresh from there.
+
+`tests/unit.mjs` holds these to numbers, at 30, 60, 120 and uneven frames. `node tests/play.mjs chromium compare` films an older copy of the game beside this one with the same presses (`OLD_GAME`, or the folder `old`).
+
 ## The island
 
 | Module | Job |
@@ -28,8 +37,8 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 | `world/props.js` | Scatters plants, puts up buildings, collects the solid shapes |
 | `world/collide.js` | Solid boxes and cylinders in a grid |
 | `world/world.js` | Joins these. `spot()` adds something you can use when near; `nearest()` finds it |
-| `play/body.js` | Walking, jumping, swimming, gliding against ground and solids |
-| `play/camera.js` | The follow camera and fixed shots. `settle()` brings it behind the pet, `steer()` says which way "up" on the stick is while it swings. An activity with `calm: true` keeps a gentler camera |
+| `play/body.js` | Walking, jumping, swimming, gliding against ground and solids. `tick()` always runs in steps of about 1/120 s. On the ground the pet runs the way it faces, and turning and speed are springs that do not overshoot (`spring()` in `gfx/core.js`) |
+| `play/camera.js` | The follow camera and fixed shots. `steer()` hands out the camera's way, which is always "up" for the stick and the keys. `follow()` drifts the view while the pet is steered and brings it behind the pet at rest. An activity with `calm: true` holds the view still |
 | `play/input.js` | Touch, keys, mouse and gamepad turned into one set of values |
 | `play/act.js` | Runs an activity: how to play, countdown, medals, prizes. The activities are in `acts-move.js`, `acts-think.js` and `acts-more.js` |
 

@@ -121,7 +121,7 @@ export class Game {
   update(dt) {
     const W = this.W; A.time += dt; U.time.value += dt; if (!panelOpen() || this.mode !== 'play') tickWaits(dt); for (const t of this.tweens.slice()) { t.t += dt; t.f && t.f(Math.min(1, t.t / t.secs), dt); if (t.t >= t.secs) { this.tweens.splice(this.tweens.indexOf(t), 1); t.done(); } }
     if (!this.player) { W.update(dt, this.focus || _z, this.cam); this.fx.update(dt); if (this.titleCam) this.titleCam(dt); return; }
-    const stop = panelOpen(), play = this.mode === 'play' && !stop, p = this.player, inp = this.input.read(); if (!play || this.act && this.act.locks) { inp.x = inp.y = 0; }
+    const stop = panelOpen(), play = this.mode === 'play' && !stop, p = this.player, inp = this.input.read(dt); if (!play || this.act && this.act.locks) { inp.x = inp.y = 0; }
     this.rig.mode = p.busy ? 'still' : this.act && this.act.calm ? 'calm' : 'behind'; this.hud.pad(this.input.touch && this.input.enabled);
     inp.held = this.jumpHeld || this.input.jumpHeld; if (!stop || !this.act) { if (this.act) this.act.update(dt, inp, play); else p.update(dt, inp, this.rig.steer(dt, inp), play); this.friends.update(dt, p.p, play && !this.act); this.garden.update(dt); this.toys.update(dt, play); this.updatePals(dt, p.p); }
     const hit = this.stars.update(dt, p.p, play && !this.act); if (hit) this.gotStar(hit.id);

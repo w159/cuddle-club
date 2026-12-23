@@ -12,7 +12,7 @@ export class Input {
   push(e) {
     const s = this.stick, R = s.R; let dx = e.clientX - s.x, dy = e.clientY - s.y; const d = Math.hypot(dx, dy);
     if (!s.on && d > R * 1.25) { s.x += dx * (1 - R * 1.25 / d); s.y += dy * (1 - R * 1.25 / d); dx = e.clientX - s.x; dy = e.clientY - s.y; } // away from its pad the stick follows a thumb that wanders
-    const m = Math.min(1, Math.hypot(dx, dy) / R), a = Math.atan2(dy, dx), k = m < 0.16 ? 0 : Math.min(1, (m - 0.16) / 0.64); this.x = Math.cos(a) * k; this.y = Math.sin(a) * k; if (this.ui) this.ui.stick(s, Math.cos(a) * m * R * 0.7, Math.sin(a) * m * R * 0.7); // the knob stays inside its ring
+    const m = Math.min(1, Math.hypot(dx, dy) / R), a = Math.atan2(dy, dx), b = straight(a), k = m < 0.16 ? 0 : Math.min(1, (m - 0.16) / 0.64); this.x = Math.cos(b) * k; this.y = Math.sin(b) * k; if (this.ui) this.ui.stick(s, Math.cos(a) * m * R * 0.7, Math.sin(a) * m * R * 0.7); // the knob stays inside its ring
   }
   release() { this.keys.clear(); this.jumpHeld = false; this.stick = null; this.drag = null; this.x = this.y = 0; if (this.ui) this.ui.stick(null); }
   key(e, d) {
@@ -40,11 +40,13 @@ export class Input {
     if (this.stick && e.pointerId === this.stick.id) { const s = this.stick; this.stick = null; this.x = this.y = 0; if (this.ui) this.ui.stick(null); if (!s.on && s.far < 12 && performance.now() - s.t < 350) this.fire('tap', { x: e.clientX, y: e.clientY }); }
     if (this.drag && e.pointerId === this.drag.id) { const g = this.drag; this.drag = null; if (g.far < 12 && performance.now() - g.t < 350) this.fire('tap', { x: e.clientX, y: e.clientY }); }
   }
-  read() { // direction on screen: x right, y down
+  read(dt = 1 / 60) { // direction on screen: x right, y down
     let x = this.x, y = this.y; const k = this.keys; if (k.has('a') || k.has('ArrowLeft')) x -= 1; if (k.has('d') || k.has('ArrowRight')) x += 1; if (k.has('w') || k.has('ArrowUp')) y -= 1; if (k.has('s') || k.has('ArrowDown')) y += 1;
     const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected) : null;
-    if (gp) { const dz = v => Math.abs(v) > 0.18 ? v : 0; x += dz(gp.axes[0] || 0); y += dz(gp.axes[1] || 0); this.camX += dz(gp.axes[2] || 0) * 9; this.camY += dz(gp.axes[3] || 0) * 6; const b = i => gp.buttons[i] && gp.buttons[i].pressed; [['jump', 0], ['act', 2], ['emote', 3], ['menu', 9], ['map', 8]].forEach(([n, i]) => { const p = b(i); if (p && !this.pads[n]) { if (n === 'jump') this.jumpHeld = true; this.fire(n); } if (!p && this.pads[n] && n === 'jump') this.jumpHeld = false; this.pads[n] = p; }); }
+    if (gp) { const dz = v => Math.abs(v) > 0.18 ? v : 0; x += dz(gp.axes[0] || 0); y += dz(gp.axes[1] || 0); this.camX += dz(gp.axes[2] || 0) * 540 * dt; this.camY += dz(gp.axes[3] || 0) * 360 * dt; const b = i => gp.buttons[i] && gp.buttons[i].pressed; [['jump', 0], ['act', 2], ['emote', 3], ['menu', 9], ['map', 8]].forEach(([n, i]) => { const p = b(i); if (p && !this.pads[n]) { if (n === 'jump') this.jumpHeld = true; this.fire(n); } if (!p && this.pads[n] && n === 'jump') this.jumpHeld = false; this.pads[n] = p; }); }
     const l = Math.hypot(x, y); return l > 1 ? { x: x / l, y: y / l } : { x, y };
   }
 }
+// nearly up counts as straight up: a thumb never points quite straight, and running ahead is what it is asked for most. Beyond that the push eases back to where the thumb really is
+const straight = a => { const u = a + Math.PI / 2, w = u > Math.PI ? u - 2 * Math.PI : u, m = Math.abs(w); return m < 0.12 ? -Math.PI / 2 : m < 0.5 ? -Math.PI / 2 + Math.sign(w) * (m - 0.12) * 0.5 / 0.38 : a; };
 export const matchMediaCoarse = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);

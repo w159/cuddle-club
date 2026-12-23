@@ -40,6 +40,9 @@ export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+export const wrap = a => a - Math.PI * 2 * Math.round(a / Math.PI / 2); // an angle as the short way round
+// One step of a spring that never overshoots, worked out exactly, so it ends in the same place at any frame rate. o[x] is the value, o[v] its speed, w how quick it is.
+export function spring(o, x, v, goal, w, dt) { const d = o[x] - goal, t = (o[v] + w * d) * dt, e = Math.exp(-w * dt); o[x] = goal + (d + t) * e; o[v] = (o[v] - w * t) * e; }
 export function dampAngle(a, b, k, dt) {
   let d = (b - a) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;

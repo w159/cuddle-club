@@ -122,8 +122,8 @@ Each region has its own tune, written for the game and played by small synthesis
 
 | | Move | Camera | Jump | Do |
 |---|---|---|---|---|
-| Touch | The stick in the left corner, a thumb anywhere on the left, or tap a spot | Follows by itself; drag on the right to look | Big button | Button that shows what it will do |
-| Keys | WASD or arrows | Follows by itself; mouse drag to look | Space | E or Enter |
+| Touch | The stick in the left corner, a thumb anywhere on the left, or tap a spot | Drifts round gently as the pet runs and comes behind it at rest; drag on the right to look | Big button | Button that shows what it will do |
+| Keys | WASD or arrows | The same; mouse drag to look | Space | E or Enter |
 
 There is one "do" button, and its picture changes with what is near. A tap on the ground also walks you there, which is easiest for the youngest.
 
