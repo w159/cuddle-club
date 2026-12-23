@@ -292,3 +292,9 @@ test('every shape has a real outline inside its box', () => { for (const k of E.
 test('bucket speed on a full page', () => { const img = blank(1024, 1024), t = performance.now(); E.fill(img, 500, 500, RED, 64, 2); const ms = performance.now() - t; console.log(`   fill 1024 x 1024: ${ms.toFixed(0)} ms`); assert(ms < 500); });
 const { PAGES, petPage } = await import('../game/paint/pages.js');
 test('coloring pages are clean drawings', () => { assert(PAGES.length >= 15); for (const s of [...PAGES.map(p => p.svg()), ...['cat', 'dog', 'bunny', 'bird', 'bear', 'fox'].map(petPage)]) { assert(!/NaN|undefined/.test(s)); assert(s.startsWith('<svg') && s.endsWith('</svg>')); } });
+
+test('a timer that ends a game takes the other timers of that game with it', async () => {
+  const { wait, dropWaits, tickWaits } = await import('../game/app.js'), me = {}, ran = [];
+  wait(1, () => ran.push('a'), me); wait(1, () => ran.push('b'), me); wait(1, () => ran.push('other')); wait(1, () => { ran.push('end'); dropWaits(me); }, me);
+  tickWaits(1); assert.deepEqual(ran, ['end', 'other']); tickWaits(5); assert.equal(ran.length, 2);
+});
