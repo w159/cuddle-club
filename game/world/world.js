@@ -7,6 +7,7 @@ import { Glow, paintTile } from './glow.js';
 import { Strings } from './strings.js';
 import { dressSeason } from './season.js';
 import { fountainWater } from './water.js';
+import { Life } from './life.js';
 import { PLACES, ZONES, MESAS, ISLETS } from './layout.js';
 import { Solids } from './collide.js';
 
@@ -21,7 +22,7 @@ export class World {
     // lights over the square: from the eaves of the clubhouse to the lamps, and across to the shop
     [[-3.3, -4.4], [3.3, 4.4]].forEach(([e, l]) => st.hang(top(hx + e, hz + 3.95, 3.72), top(l, 8.8, 2.86), { sag: 0.75 })); st.hang(top(-4.4, 8.8, 2.86), top(4.4, 8.8, 2.86), { sag: 0.45 }); st.hang(top(4.4, 8.8, 2.86), top(11, 2.8, 2.86), { sag: 0.5 });
     const xmas = this.xmas = dressSeason(this, st, { still: matStill, glow: matGlow }), more = d.gems.map(([x, z]) => [x, z, 2.7, 0.75, 0.75, 'magic']); if (xmas) more.push(...xmas.lights); st.build(this.scene, matStill);
-    this.glow = new Glow(this.T, this.solids, [...LAMPS.map(([x, z]) => [x, z, 5.6, 1, 2.62]), ...more], [...st.halos(), ...(xmas ? xmas.glows : [])]); this.isle = this.glow.tex; this.scene.add(this.glow.mesh());
+    this.glow = new Glow(this.T, this.solids, [...LAMPS.map(([x, z]) => [x, z, 5.6, 1, 2.62]), ...more], [...st.halos(), ...(xmas ? xmas.glows : [])]); this.isle = this.glow.tex; this.scene.add(this.glow.mesh()); this.life = new Life(this);
     this.spots = []; this.far = [0, 26, 40][quality] ?? 40; this.time = 0; this.drafts();
   }
   ground(x, z) { return this.T.height(x, z); }
@@ -36,7 +37,7 @@ export class World {
   unspot(s) { const i = this.spots.indexOf(s); if (i >= 0) this.spots.splice(i, 1); }
   nearest(p) { let best = null, bd = 1e9; for (const s of this.spots) { if (s.when && !s.when()) continue; const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < s.r && Math.abs(p.y - s.y) < (s.h || 2.4) && d - (s.first || 0) < bd) { bd = d - (s.first || 0); best = s; } } return best; }
   shakeNear(p, r = 1.5) { let b = null, bd = r; for (const c of this.shakes) { const d = Math.hypot(p.x - c.x, p.z - c.z) - c.r; if (d < bd && Math.abs(p.y - c.y0 - 1) < 2) { bd = d; b = c; } } return b; }
-  update(dt, focus, cam) { this.time += dt; this.sky.update(dt, focus, cam); this.gt = (this.gt || 0) - dt; if (this.gt < 0) { this.gt = 0.4; if (this.far) this.grass(focus.x, focus.z, this.far); } }
+  update(dt, focus, cam) { this.time += dt; this.sky.update(dt, focus, cam); this.life.update(dt, focus); this.gt = (this.gt || 0) - dt; if (this.gt < 0) { this.gt = 0.4; if (this.far) this.grass(focus.x, focus.z, this.far); } }
 }
 const _t = { nx: 0, nz: 0 };
 export { PLACES, ZONES, MESAS, ISLETS, matStill, matGlow };

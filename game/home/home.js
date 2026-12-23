@@ -13,6 +13,7 @@ import { ROOMS, DECOR } from '../data/catalog.js';
 import { S, save, cur, love, track, reward, bus, kids } from '../save.js';
 import { sfx, playSong, speak, quiet } from '../audio.js';
 import { $, $$, el, root, icon, btn, toast, panelOpen } from '../ui/kit.js';
+import { ambience } from '../ambience.js';
 import { care } from './care.js';
 import { decorate } from './decorate.js';
 
@@ -55,7 +56,7 @@ export class Home {
   bars(v) { this.ui.style.display = v ? '' : 'none'; this.g.hud.h.classList.toggle('homemode', !v); this.g.hud.setAct(null); this.n = null; }
   leave() { if (this.gone) return; this.gone = 1; sfx.door(); save(true); A.setStage(null); }
   update(dt) {
-    const g = this.g, b = this.body, m = this.mode, inp = g.input.read(); this.tw = (this.tw || []).filter(f => !f(dt)); this.fx.update(dt); this.items.forEach(e => e.o.userData.tick && e.o.userData.tick(A.time)); this.hour(dt);
+    const g = this.g, b = this.body, m = this.mode, inp = g.input.read(); this.tw = (this.tw || []).filter(f => !f(dt)); this.fx.update(dt); this.items.forEach(e => e.o.userData.tick && e.o.userData.tick(A.time)); this.hour(dt); ambience(dt, { inside: true, night: U.night.value, high: 0 });
     if (this.start !== undefined && !panelOpen()) { const s = this.start; this.start = undefined; if (s) this.care(s === true ? null : s); }
     g.hud.pad(g.input.touch && g.input.enabled);
     if (m) { m.update(dt); if (m.hides) this.pals.forEach(a => { a.g.visible = false; }); return; } this.pals.forEach(a => { a.g.visible = true; });
