@@ -5,10 +5,12 @@ import { FX } from '../play/fx.js';
 import { Actor } from '../play/actor.js';
 import { Body } from '../play/body.js';
 import { Solids } from '../world/collide.js';
-import { DECO3D, buildRoom, fixtures, artFrame, ROOM } from '../world/decor.js';
+import { DECO3D, fixtures, artFrame, ROOM } from '../world/decor.js';
+import { buildRoom } from './room.js';
+import { Glow } from '../world/glow.js';
 import { matStill } from '../world/props.js';
 import { ROOMS, DECOR } from '../data/catalog.js';
-import { S, save, cur, love, track, reward, bus } from '../save.js';
+import { S, save, cur, love, track, reward, bus, kids } from '../save.js';
 import { sfx, playSong, speak, quiet } from '../audio.js';
 import { $, $$, el, root, icon, btn, toast, panelOpen } from '../ui/kit.js';
 import { care } from './care.js';
@@ -23,17 +25,19 @@ const PLAY = { // what the furniture does when you use it
 };
 export class Home {
   constructor(g, start) {
-    this.g = g; const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(38, 1, 0.1, 80); this.fx = new FX(s, 500); this.walk = true; s.background = new THREE.Color('#ffe6bf'); this.hemi = new THREE.HemisphereLight('#eef8ff', '#dcb0bd', 1.95); const l = this.sun = new THREE.DirectionalLight('#fff0d4', 2.2); l.position.set(3.5, 9, 7.5); l.castShadow = true; l.shadow.mapSize.set(1536, 1536); Object.assign(l.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 26 }); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.05; s.add(this.hemi, l);
+    this.g = g; const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(38, 1, 0.1, 80); this.fx = new FX(s, 500); this.walk = true; s.background = new THREE.Color('#3b2418'); this.hemi = new THREE.HemisphereLight('#eef8ff', '#dcb0bd', 1.95); const l = this.sun = new THREE.DirectionalLight('#fff0d4', 2.2); l.position.set(3.5, 9, 7.5); l.castShadow = true; l.shadow.mapSize.set(1536, 1536); Object.assign(l.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 26 }); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.05; s.add(this.hemi, l);
     this.fix = fixtures(); this.fix.kitchen.position.set(-4.55, 0, -3.95); this.fix.tub.position.set(4.25, 0, -3.35); this.fix.mat.position.set(0, 0, 4.35); s.add(this.fix.kitchen, this.fix.tub, this.fix.mat); this.items = []; this.art = []; this.solids = new Solids(); this.room(); this.lay(); this.hang();
     this.body = new Body({ T: FLAT, solids: this.solids }, 0, 3.2); this.body.yaw = Math.PI; this.body.max = 5.2; this.me = new Actor(cur(), s); this.pals = S.pets.filter(p => p.id !== S.cur).slice(0, 5).map((p, i) => { const a = new Actor(p, s); a.at([-2.6, 2.4, -1, 1.2, 3.4][i], 0, [0.6, -0.4, -2.2, 1.6, 1.8][i], (i * 1.3) % 6); a.idle = 1 + i * 1.7; return a; });
     this.ui = el(`<div class="thru" style="position:absolute;inset:0"><button type="button" class="btn plain out" style="pointer-events:auto">${icon('back')}<span>Outside</span></button><div class="homebar" style="pointer-events:auto">${btn('Care', 'heart', 'rose', 'data-k="care"')}${btn('Decorate', 'shapes', 'sky', 'data-k="deco"')}</div></div>`); root().appendChild(this.ui); $('.out', this.ui).onclick = () => this.leave(); $$('[data-k]', this.ui).forEach(b => b.onclick = () => { sfx.tap(); b.dataset.k === 'care' ? this.care() : this.decorate(); }); this.view = { x: 0, y: 4.7, z: 12.2, lx: 0, ly: 1.15, lz: 0.2 }; this.start = start;
     const b = this.body; b.ev = { jump: () => { sfx.jump(); this.me.anim.boing(0.3); }, land: d => { if (Math.abs(d.v) > 3) { sfx.land(); this.me.anim.boing(-0.25); this.fx.dust(b.p.x, b.p.y, b.p.z, '#fff', 4); } if (d.on && d.on.bounce) { b.launch(d.on.bounce); sfx.boing(1.1); this.me.anim.boing(0.5); } } };
   }
-  room() { if (this.rm) { this.scene.remove(this.rm); this.rm.traverse(o => o.geometry && o.geometry.dispose()); } const r = ROOMS.find(r => r.id === S.room.theme) || ROOMS[0]; this.rm = buildRoom(r); this.scene.add(this.rm); this.scene.background.set(r.id === 'space' ? '#1d1748' : r.id === 'ocean' ? '#bdeafa' : '#ffe6bf'); }
+  room() { if (this.rm) { this.scene.remove(this.rm); this.rm.traverse(o => o.geometry && o.geometry.dispose()); } const r = ROOMS.find(r => r.id === S.room.theme) || ROOMS[0]; this.rm = buildRoom(r, this.g.W.sky.u, { names: kids(), art: S.art }); this.scene.add(this.rm); this.shine(); }
+  // the light map of the room: the fire, the lanterns, and the soft foot under the furniture
+  shine() { if (!this.rm) return; const old = this.isle; this.isleSize = 16; this.isle = new Glow(FLAT, this.solids, this.rm.userData.lights, [], { n: 128, size: 16, own: true }).tex; if (old) old.dispose(); }
   hang() { this.art.forEach(o => this.scene.remove(o)); const w = ROOM.w / 2, at = [[-w + 0.02, 2.5, 1.5, Math.PI / 2], [w - 0.02, 2.5, 1.5, -Math.PI / 2], [-w + 0.02, 2.5, 3.6, Math.PI / 2], [w - 0.02, 2.5, 3.6, -Math.PI / 2]]; this.art = S.art.slice(0, 4).map((u, i) => { const f = artFrame(u, 1.5, i); f.position.set(at[i][0], at[i][1], at[i][2]); f.rotation.y = at[i][3]; this.scene.add(f); return f; }); }
   lay() {
     this.items.forEach(i => this.scene.remove(i.o)); this.items = []; const so = this.solids; so.all.slice().forEach(q => so.remove(q)); const w = ROOM.w / 2, d = ROOM.d / 2; so.box(0, -d - 0.5, w, 0.5, -1, 9); so.box(-w - 0.5, 0, 0.5, d + 2, -1, 9); so.box(w + 0.5, 0, 0.5, d + 2, -1, 9); so.box(0, d + 1.3, w, 0.5, -1, 9); so.box(-4.55, -3.95, 0.8, 0.45, -1, 1.1); so.cyl(4.25, -3.35, 0.95, -1, 0.95);
-    S.home.items.forEach(it => { const dd = deco(it.id), f = DECO3D[it.id]; if (!dd || !f) return; const o = f(); this.scene.add(o); const e = { o, it, d: dd }; this.items.push(e); this.seat(e); if (dd.on === 'floor') this.solid(e); });
+    S.home.items.forEach(it => { const dd = deco(it.id), f = DECO3D[it.id]; if (!dd || !f) return; const o = f(); this.scene.add(o); const e = { o, it, d: dd }; this.items.push(e); this.seat(e); if (dd.on === 'floor') this.solid(e); }); this.shine();
   }
   seat(e) { const { it, d, o } = e; e.x = spotX(it.x); e.z = d.on === 'wall' ? -ROOM.d / 2 + 0.03 : spotZ(it.z); o.position.set(e.x, d.on === 'wall' ? 2.55 : d.on === 'rug' ? 0.005 : 0, e.z); o.rotation.y = d.on === 'wall' ? 0 : (it.r || 0) * Math.PI / 2; }
   solid(e) { if (e.s) this.solids.remove(e.s); const { d, it } = e, flip = (it.r || 0) % 2, w = (flip ? d.d : d.w) * 0.46, z = (flip ? d.w : d.d) * 0.46, h = { bed: 0.9, sofa: 0.8, table: 0.8, trampoline: 0.42, beanbag: 0.7, train: 0.1, basket: 0.5, ball: 0.8, drum: 0.72 }[d.id] || 1.7; e.s = this.solids.box(e.x, e.z, w, z, -1, h, 0, d.id === 'trampoline' ? { bounce: 9 } : d.id === 'bed' ? { bounce: 6 } : {}); }
@@ -51,7 +55,7 @@ export class Home {
   bars(v) { this.ui.style.display = v ? '' : 'none'; this.g.hud.h.classList.toggle('homemode', !v); this.g.hud.setAct(null); this.n = null; }
   leave() { if (this.gone) return; this.gone = 1; sfx.door(); save(true); A.setStage(null); }
   update(dt) {
-    const g = this.g, b = this.body, m = this.mode, inp = g.input.read(); this.tw = (this.tw || []).filter(f => !f(dt)); this.fx.update(dt); this.items.forEach(e => e.o.userData.tick && e.o.userData.tick(A.time)); this.hemi.intensity = damp(this.hemi.intensity, this.dimmed ? 0.7 : 1.95, 4, dt); this.sun.intensity = damp(this.sun.intensity, this.dimmed ? 0.5 : 2.2, 4, dt);
+    const g = this.g, b = this.body, m = this.mode, inp = g.input.read(); this.tw = (this.tw || []).filter(f => !f(dt)); this.fx.update(dt); this.items.forEach(e => e.o.userData.tick && e.o.userData.tick(A.time)); this.hour(dt);
     if (this.start !== undefined && !panelOpen()) { const s = this.start; this.start = undefined; if (s) this.care(s === true ? null : s); }
     g.hud.pad(g.input.touch && g.input.enabled);
     if (m) { m.update(dt); if (m.hides) this.pals.forEach(a => { a.g.visible = false; }); return; } this.pals.forEach(a => { a.g.visible = true; });
@@ -59,8 +63,10 @@ export class Home {
     const sp = b.speed || 0, a = this.me; a.anim.set(this.seatOn ? 'sit' : !b.ground && b.air > 0.06 ? (b.v.y > 0 ? 'jump' : 'fall') : sp > 0.4 ? 'walk' : 'idle'); a.speed = clamp(sp / 6); a.vy = b.ground ? 0 : b.v.y; a.g.position.copy(b.p); a.yaw = b.yaw; a.update(dt, b.turn); if (b.ground && sp > 1) { this.st = (this.st || 0) - dt; if (this.st < 0) { this.st = 0.3; sfx.step('wood'); } }
     this.pals.forEach(q => { const d = Math.hypot(q.p.x - b.p.x, q.p.z - b.p.z); q.idle -= dt; if (d < 0.8) { q.p.x += (q.p.x - b.p.x) / d * dt * 3; q.p.z += (q.p.z - b.p.z) / d * dt * 3; } if (q.go) { const dx = q.go[0] - q.p.x, dz = q.go[1] - q.p.z, l = Math.hypot(dx, dz); if (l < 0.2 || q.idle < -6) { q.go = null; q.idle = 2 + Math.random() * 5; } else { q.faceTo(q.go[0], q.go[1], dt, 6); _v.set(q.p.x + Math.sin(q.yaw) * dt * 1.7, 0, q.p.z + Math.cos(q.yaw) * dt * 1.7); this.solids.push(_v, 0.4, 1.4, 0.3); q.p.set(_v.x, 0, _v.z); q.speed = 0.25; q.anim.set('walk'); } } else { q.speed = 0; q.anim.set('idle'); if (d < 2.4) q.faceTo(b.p.x, b.p.z, dt, 4); if (q.idle < 0) { if (Math.random() < 0.35) { q.idle = 3; q.anim.play(['dance1', 'wave', 'cheer', 'tickle'][Math.floor(Math.random() * 4)], 1.5); } else { q.go = [(Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6]; q.idle = 0; } } } q.update(dt); });
     const n = on ? this.near() : null; this.n = n; g.hud.setAct(n); const asp = this.cam.aspect, wide = asp > 1.25; this.view.x = damp(this.view.x, wide ? b.p.x * 0.18 : clamp(b.p.x, -3.2, 3.2), 3, dt); const v = this.view, back = wide ? 11.6 : asp > 0.9 ? 12.6 : 13.6; this.cam.position.set(v.x, wide ? 5.0 : 5.6, back); this.cam.lookAt(v.x * (wide ? 0.8 : 1), wide ? 1.35 : 1.0, 0); }
+  // bright by day; after dark the fire and the lanterns do the work. sleep (0 to 1) is set while a pet naps
+  hour(dt) { const n = smooth(0.1, 0.8, U.night.value), q = this.sleep || 0, k = this.dim = damp(this.dim || 0, this.dimmed ? 1 : 0, 4, dt), f = Math.sin(A.time * 7.3) * 0.5 + Math.sin(A.time * 11.9 + 1) * 0.3 + Math.sin(A.time * 3.1) * 0.4; this.hemi.color.set('#eef8ff').lerp(_c.set('#a9b4ff'), n); this.hemi.groundColor.set('#dcb0bd').lerp(_c.set('#8a6a86'), n); this.sun.color.set('#fff0d4').lerp(_c.set('#ffd0a0'), n); const low = 1 - (1 - q * 0.62) * (1 - k * 0.6); this.hemi.intensity = lerp(1.55, 0.9, n) * (1 - low); this.sun.intensity = lerp(1.5, 0.6, n) * (1 - low * 1.08); this.lamp = clamp(lerp(0.42, 0.92, Math.max(n, low)) * (1 - q * 0.35) + f * 0.035, 0, 1); }
   resize(w, h) { this.cam.aspect = w / h; this.cam.fov = w / h > 1.25 ? 38 : w / h > 0.9 ? 44 : 48; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); if (this.mode && this.mode.resize) this.mode.resize(w, h); }
   close() { dropWaits(this); if (this.mode && this.mode.close) this.mode.close(); this.ui.remove(); this.me.remove(); this.pals.forEach(a => a.remove()); this.g.hud.h.classList.remove('inhome', 'homemode'); quiet(1, 0.3); }
 }
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _c = new THREE.Color();
 export function goHome(g, start) { const h = new Home(g, start); g.hud.h.classList.add('inhome'); sfx.door(); playSong('home'); return A.setStage(h).then(() => { g.hud.show(true); g.syncInput(); }); }

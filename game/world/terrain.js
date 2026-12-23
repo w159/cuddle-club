@@ -1,5 +1,5 @@
 // Height field, ground painting and height queries.
-import { THREE, U, ISLE, onIsle, col, lerp, smooth, clamp } from '../gfx/core.js';
+import { THREE, U, onIsle, col, lerp, smooth, clamp } from '../gfx/core.js';
 import { SIZE, GRID, ZONES, PATHS, TRAIL, SLED, RIVER, MESAS, ISLETS, PLACES, POND } from './layout.js';
 
 const N = GRID + 1, HALF = SIZE / 2, CELL = SIZE / GRID;
@@ -125,7 +125,7 @@ export class Terrain {
 // The ground is painted, not photographed: flat patches of colour with a clean edge, strokes of grass, stones laid by hand.
 // Everything fine comes from the painter's tile (world/glow.js), which stays calm in the distance.
 function groundMaterial(maskTex) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.defines = { CC_WORLD: '', ISLE_SIZE: ISLE.toFixed(1) };
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.defines = { CC_WORLD: '' };
   const u = { tMask: { value: maskTex }, tTile: U.tile, uTime: U.time, uNight: U.night, uSize: { value: SIZE }, uHome: { value: new THREE.Vector4(0, 3, PLACES.fountain[0], PLACES.fountain[1]) }, cPath: { value: col('#e8c994') }, cPath2: { value: col('#d6ae76') }, cStone: { value: col('#efe0c8') }, cStone2: { value: col('#c9b49c') }, cSand: { value: col('#ffe5ae') }, cSand2: { value: col('#f6d190') }, cWet: { value: col('#d3ad72') },
     cSnow: { value: col('#fbfdff') }, cSnow2: { value: col('#cfe0fa') }, cCan: { value: col('#f3aa69') }, cCan2: { value: col('#e4874c') }, cRock: { value: col('#a7a3b4') }, cRock2: { value: col('#8683a0') }, cRed: { value: col('#d66a3c') }, cRed2: { value: col('#f2a864') }, cIce: { value: col('#a9bbde') } };
   m.onBeforeCompile = s => {

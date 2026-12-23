@@ -30,6 +30,7 @@ const FILES = [
   'game/home/care.js',
   'game/home/decorate.js',
   'game/home/home.js',
+  'game/home/room.js',
   'game/main.js',
   'game/paint/brushes.js',
   'game/paint/engine.js',

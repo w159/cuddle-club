@@ -11,6 +11,7 @@ export const U = {
   night: { value: 0 },
   lamp: { value: 0 }, // how strongly the lamps shine: 0 by day and inside
   isle: { value: null }, // the light map of the island being drawn, see world/glow.js
+  isleS: { value: 264 }, // how many metres that map is wide
   tile: { value: null }, // the painter's tile
   snow: { value: 0 }, // how much snow lies on the green and the woods: 0 none, 1 deep (world/season.js)
 };
@@ -28,13 +29,13 @@ CH.fog_vertex += `
 	vIsle = ( modelMatrix * iw ).xyz; }
 #endif
 `;
-CH.lights_lambert_pars_fragment = '#ifdef CC_WORLD\nvarying vec3 vIsle; uniform sampler2D tIsle; uniform float uLamp, uSnow;\n#endif\n' + CH.lights_lambert_pars_fragment
+CH.lights_lambert_pars_fragment = '#ifdef CC_WORLD\nvarying vec3 vIsle; uniform sampler2D tIsle; uniform float uLamp, uSnow, uIsleS;\n#endif\n' + CH.lights_lambert_pars_fragment
   .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
     'float ndl = dot( geometryNormal, directLight.direction );\n\tfloat dotNL = smoothstep( -0.05, 0.5, ndl ) * 0.86 + 0.14 * saturate( ndl );')
   .replace('reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', `
 	vec3 ind = irradiance * BRDF_Lambert( material.diffuseColor );
 	#ifdef CC_WORLD
-		vec4 isl = texture2D( tIsle, vIsle.xz / ISLE_SIZE + 0.5 ); float up = vIsle.y - ( isl.b * 64.0 - 8.0 );
+		vec4 isl = texture2D( tIsle, vIsle.xz / uIsleS + 0.5 ); float up = vIsle.y - ( isl.b * 64.0 - 8.0 );
 		ind *= 1.0 - isl.g * 0.72 * ( 1.0 - smoothstep( 0.0, 2.2, up ) );
 	#endif
 	#ifdef CC_RIM
@@ -60,8 +61,7 @@ CH.lights_lambert_fragment = `
 #endif
 ` + CH.lights_lambert_fragment;
 // makes a material read the light map. Call it from onBeforeCompile
-export const ISLE = 264; // the island's side in metres, the same as SIZE in world/layout.js
-export const onIsle = s => { s.uniforms.tIsle = U.isle; s.uniforms.uLamp = U.lamp; s.uniforms.uSnow = U.snow; };
+export const onIsle = s => { s.uniforms.tIsle = U.isle; s.uniforms.uIsleS = U.isleS; s.uniforms.uLamp = U.lamp; s.uniforms.uSnow = U.snow; };
 
 // a blank light map, for rooms and pictures that are not on the island
 export const NO_ISLE = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); NO_ISLE.needsUpdate = true; U.isle.value = NO_ISLE;
@@ -96,7 +96,7 @@ export function rng(seed) {
 export function mat(opts = {}) {
   const { sway = 0, push = 0, rim = true, glow = 0, flat = false, fade = false, snow = false, ...rest } = opts;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...rest });
-  m.defines = { ...(m.defines || {}), CC_WORLD: '', ISLE_SIZE: ISLE.toFixed(1) }; if (rim) m.defines.CC_RIM = ''; if (snow) m.defines.CC_SNOW = ''; if (snow === 'tips') m.defines.CC_TIPS = '';
+  m.defines = { ...(m.defines || {}), CC_WORLD: '' }; if (rim) m.defines.CC_RIM = ''; if (snow) m.defines.CC_SNOW = ''; if (snow === 'tips') m.defines.CC_TIPS = '';
   if (!(sway || push || glow || flat || fade)) m.onBeforeCompile = onIsle;
   else {
     m.onBeforeCompile = s => { onIsle(s);

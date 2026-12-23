@@ -3,10 +3,9 @@
 // bench and the pet under it alike, and a hundred lamps cost the same as one. Nothing here is a real light.
 // To light a new place, add a line to LIGHTS. Second island or stage: make your own Glow and hand it to U.isle.
 import { THREE, U, clamp, smooth, col } from '../gfx/core.js';
-import { SIZE, PLACES } from './layout.js';
+import { SIZE as ISLAND, PLACES } from './layout.js';
 import { Solids } from './collide.js';
 
-const N = 1024, PX = N / SIZE;
 // x, z, reach in metres, strength, height of the flame over the ground (0: no halo), kind: 'lamp' is honey, 'magic' is teal
 export const LIGHTS = [
   [0, -1.6, 5.2, 0.9, 0], [-3.4, -3.2, 3.8, 0.75, 0], [3.4, -3.2, 3.8, 0.75, 0], // the clubhouse door and windows
@@ -15,10 +14,12 @@ export const LIGHTS = [
   [PLACES.mushrooms[0], PLACES.mushrooms[1], 8, 0.8, 0, 'magic'], [PLACES.easel[0], PLACES.easel[1], 2.6, 0.35, 0],
 ];
 export class Glow {
-  constructor(T, solids, lamps = [], bulbs = []) { // bulbs: small lights in the air, [x, y, z, size]
+  // bulbs: small lights in the air, [x, y, z, size]. n: dots along a side of the map, size: metres, own: leave out LIGHTS
+  constructor(T, solids, lamps = [], bulbs = [], { n: N = 1024, size: SIZE = ISLAND, own = false } = {}) {
+    const PX = N / SIZE;
     const d = this.data = new Uint8Array(N * N * 4), r = new Float32Array(N * N), g = new Float32Array(N * N), a = new Float32Array(N * N);
     const blob = (to, x, z, reach, k) => { const cx = (x / SIZE + 0.5) * N, cy = (z / SIZE + 0.5) * N, R = reach * PX, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(N - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(N - 1, Math.ceil(cy + R)); for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const q = 1 - ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2) / (R * R); if (q > 0) { const o = j * N + i; to[o] += k * q * q * (1 - to[o] * 0.45); } } };
-    this.halos = []; [...LIGHTS, ...lamps].forEach(([x, z, reach, k, h, kind]) => { blob(kind === 'magic' ? a : r, x, z, reach, k); if (h) this.halos.push([x, T.height(x, z) + h, z, kind, reach / 5.6]); }); bulbs.forEach(([x, y, z, s]) => this.halos.push([x, y, z, 'lamp', s]));
+    this.halos = []; [...(own ? [] : LIGHTS), ...lamps].forEach(([x, z, reach, k, h, kind]) => { blob(kind === 'magic' ? a : r, x, z, reach, k); if (h) this.halos.push([x, T.height(x, z) + h, z, kind, reach / 5.6]); }); bulbs.forEach(([x, y, z, s]) => this.halos.push([x, y, z, 'lamp', s]));
     // the soft dark foot under everything that stands on the ground
     const t = { nx: 0, nz: 0 }; solids.all.forEach(o => {
       if (o.tree) { blob(g, o.x, o.z, o.tree === 'palm' ? 2.1 : o.tree === 'woodTree' ? 3.6 * o.s : 2.5 * o.s, 0.62); blob(g, o.x, o.z, 0.9, 0.4); return; } if (o.y0 > T.height(o.x, o.z) + 0.9 || o.y1 < T.height(o.x, o.z)) return;

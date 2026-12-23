@@ -10,7 +10,7 @@ import { wake, suspend, resume, sfx, playSong, speak, refreshMusic, quiet } from
 import { loadIndex, loadPack } from './voice.js';
 import { screens } from './ui/screens.js';
 import { talk } from './ui/hud.js';
-import { PLACES } from './world/layout.js';
+import { PLACES, SIZE } from './world/layout.js';
 
 A.lib = { Actor, FX };
 const boot = $('#boot'), bar = $('#boot .bar i'), step = (v) => new Promise(r => { bar.style.width = v + '%'; setTimeout(r, 30); });
@@ -32,7 +32,7 @@ let last = 0, drawn = 0;
 function frame(t) {
   requestAnimationFrame(frame); const most = A.catchUp || 0.1, raw = Math.min(Math.max(0.25, most), (t - last) / 1000); // tests on slow machines let the game catch up
   last = t; if (document.hidden || raw <= 0) return; watch(raw); const g = A.game, st = A.stage, now = performance.now(); if (A.hold) return; const draw = !A.rest || t - drawn > A.rest; if (draw) drawn = t;
-  U.isle.value = st ? st.isle || NO_ISLE : g.W.isle; U.lamp.value = st ? st.lamp || 0 : smooth(0.12, 0.7, U.night.value);
+  U.isle.value = st ? st.isle || NO_ISLE : g.W.isle; U.isleS.value = st && st.isle ? st.isleSize : SIZE; U.lamp.value = st ? st.lamp || 0 : smooth(0.12, 0.7, U.night.value);
   try { if (st) { let left = Math.min(raw, Math.max(0.05, A.catchUp || 0)); while (left > 0.0001 && A.stage === st) { const d = Math.min(left, 0.05); A.time += d; U.time.value += d; st.update(d); left -= d; } if (st.fx) st.fx.px.value = innerHeight * A.renderer.getPixelRatio() * 1.05; if (draw) A.renderer.render(st.scene, st.cam); } else { let left = Math.min(raw, most); while (left > 0.0001) { const d = Math.min(left, 0.034); g.update(d); left -= d; } if (draw) A.renderer.render(g.scene, g.cam); } } catch (e) { if (!A.err) { A.err = e; console.error(e); } }
   stats.work += (performance.now() - now - stats.work) * 0.05; // milliseconds of work in a frame, smoothed
 }
