@@ -5,7 +5,7 @@ const CACHE = 'cuddle-club-v10';
 // child is playing, and stay when the game gets a new version. Change this name only when a file changes that devices already have:
 // it makes them fetch every file again. New recordings go in a file of their own, which is simply added.
 const VOICES = 'cuddle-club-voices-2';
-const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze', 'riddles', 'spinner', 'stories'].map(p => `game/voice/${p}.bin`);
+const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze', 'holiday', 'riddles', 'spinner', 'stories'].map(p => `game/voice/${p}.bin`);
 const FILES = [
   './',
   'index.html',
@@ -20,7 +20,9 @@ const FILES = [
   'game/data/alt.js',
   'game/data/catalog.js',
   'game/data/jobs.js',
+  'game/data/letters.js',
   'game/data/lists.js',
+  'game/data/mailbag.js',
   'game/data/media.js',
   'game/data/riddles.js',
   'game/data/stories.js',
@@ -58,6 +60,7 @@ const FILES = [
   'game/play/stars.js',
   'game/play/toys.js',
   'game/save.js',
+  'game/ui/daily.js',
   'game/ui/hud.css',
   'game/ui/hud.js',
   'game/ui/icons.js',

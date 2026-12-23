@@ -7,6 +7,11 @@
 - Fern also tells ten whole stories. The ones a child has heard get a tick.
 - Everything is recorded in the voices Coral and Fern already had, so a child who can not read yet gets all of it, with no internet too.
 - The new recordings are in three files of their own. A device that has the game fetches only those, not all the voices again.
+## v10, branch feature/christmas-letters: letters for the holidays
+
+- On Christmas Eve, Christmas Day, New Year's Eve and New Year's Day the letter of the day is about that day. Daddy read and kept every one of them. Briar and Jude each get a different one, with their own name.
+- His first thirty letters are unchanged and go on on every other day. The letters a child had stay in the letter box, and older ones come out a few at a time.
+- How a new letter gets into the game: `tools/letters/README.md`.
 
 ## 2026-12-22 (v9: friends who talk back, and four new games)
 
