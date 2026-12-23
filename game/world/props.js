@@ -19,16 +19,17 @@ export const grassMat = mat({ sway: 0.26, push: 1.5, rim: false, flat: true, sid
 // spots that must stay clear: [x, z, radius]
 const CLEAR = [[0, 3, 9], [...PLACES.clubhouse, 7.5], [...PLACES.lighthouse, 7], [...PLACES.mailbox, 2.6], [...PLACES.shop, 5], [...PLACES.garden, 7], [...PLACES.easel, 3], [...PLACES.board, 3], [...PLACES.fountain, 5], [15, 24, 12], [...PLACES.goal, 9], [-10, 24, 8], [28, 5, 6], [40, 5, 6], [...PLACES.mushrooms, 8], [...PLACES.treehouse, 6], [...PLACES.bakery, 5], [-10, 80, 6], [...PLACES.stage, 9], [6, -79, 5], [0, -76, 7], [...PLACES.sledEnd, 5], [...PLACES.stones, 7], [...PLACES.raceBeach, 4], [...PLACES.bubbles, 6], [-46, 5, 3], [0, 58, 4]];
 
+const SMALL = /^(flower|tulip|shell|starfish|fern|mushroomS|reed)/; // too small to make out from afar, so they are only drawn round the pet
 export class Batch { // instanced copies, split by area so off-screen parts are skipped
-  constructor(scene) { this.scene = scene; this.sets = new Map(); this.geos = new Map(); }
-  add(name, material, x, y, z, yaw = 0, s = 1, { shadow = true, depth = null, tilt = 0, sy = 1, cell = 44 } = {}) {
+  constructor(scene) { this.near = []; this.scene = scene; this.sets = new Map(); this.geos = new Map(); }
+  add(name, material, x, y, z, yaw = 0, s = 1, { shadow = true, depth = null, tilt = 0, sy = 1, cell = SMALL.test(name) ? 18 : 44 } = {}) {
     const k = `${name}|${Math.floor((x + SIZE) / cell)}|${Math.floor((z + SIZE) / cell)}`; if (!this.sets.has(k)) this.sets.set(k, { name, material, shadow, depth, m: [] });
     _q.setFromEuler(_e.set(tilt, yaw, tilt * 0.6)); this.sets.get(k).m.push(new THREE.Matrix4().compose(_p.set(x, y, z), _q, _s.set(s, s * sy, s)));
   }
   geo(name) { if (!this.geos.has(name)) this.geos.set(name, MODELS[name]()); return this.geos.get(name); }
   flush() {
     const out = []; this.sets.forEach(set => this.geo(set.name).forEach((g, gi) => {
-      const o = new THREE.InstancedMesh(g, gi ? matGlow : set.material, set.m.length); set.m.forEach((m, i) => o.setMatrixAt(i, m)); o.castShadow = set.shadow; o.receiveShadow = true; if (set.depth) o.customDepthMaterial = set.depth; o.computeBoundingSphere(); o.name = set.name; this.scene.add(o); out.push(o);
+      const o = new THREE.InstancedMesh(g, gi ? matGlow : set.material, set.m.length); set.m.forEach((m, i) => o.setMatrixAt(i, m)); o.castShadow = set.shadow; o.receiveShadow = true; if (set.depth) o.customDepthMaterial = set.depth; o.computeBoundingSphere(); o.name = set.name; this.scene.add(o); out.push(o); if (SMALL.test(set.name)) this.near.push(o);
     })); this.meshes = out; return out;
   }
 }
@@ -92,7 +93,7 @@ export function dress(scene, T, { grass = 1 } = {}) {
     const list = []; for (let k = 0; k < 520 * grass; k++) { const x = (i + R()) * TILE, z = (j + R()) * TILE, y = T.height(x, z); if (y < 1.1 || T.slope(x, z) < 0.84 || T.maskAt(x, z, 0) > 0.33 || T.maskAt(x, z, 1) > 0.36 || T.maskAt(x, z, 2) > 0.3 || T.maskAt(x, z, 3) > 0.42) continue; if (Math.hypot(x - PLACES.clubhouse[0], z - PLACES.clubhouse[1]) < 4.6) continue; const s = (0.75 + R() * 0.75) * (noise(x * 0.12, z * 0.12) > 0.5 ? 1.15 : 0.85); list.push(M.clone().compose(_p.set(x, y - 0.02, z), _q.setFromEuler(_e.set(0, R() * 6.28, 0)), _s.set(s, s * 0.9, s))); }
     if (!list.length) continue; const o = new THREE.InstancedMesh(tuft, grassMat, list.length); list.forEach((m, k) => o.setMatrixAt(k, m)); o.receiveShadow = true; o.computeBoundingSphere(); o.userData.c = [(i + 0.5) * TILE, (j + 0.5) * TILE]; o.visible = false; scene.add(o); tiles.push(o);
   }
-  const updateGrass = (x, z, far = 40) => tiles.forEach(t => { t.visible = Math.hypot(t.userData.c[0] - x, t.userData.c[1] - z) < far; });
+  const updateGrass = (x, z, far = 40) => { tiles.forEach(t => { t.visible = Math.hypot(t.userData.c[0] - x, t.userData.c[1] - z) < far; }); batch.near.forEach(o => { const s = o.boundingSphere; o.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < 46; }); };
 
   batch.flush();
   return { solids, nodes, batch, shakes, updateGrass, tiles, clear: ok, R };

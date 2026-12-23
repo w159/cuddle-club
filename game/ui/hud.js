@@ -39,13 +39,16 @@ export class Hud {
   // ---------- the live map ----------
   drawMap(px, pz, camYaw, marks) {
     if (!A.mapImg) return; const g = this.g, W = 180, R = 38, k = W / 2 / R; g.save(); g.fillStyle = '#2fb0d6'; g.fillRect(0, 0, W, W); g.translate(W / 2, W / 2); g.rotate(camYaw); const s = SIZE * k; g.imageSmoothingEnabled = true; g.drawImage(A.mapImg, (-SIZE / 2 - px) * k, (-SIZE / 2 - pz) * k, s, s); g.restore();
-    const c = Math.cos(camYaw), n = Math.sin(camYaw); for (const m of marks) { let dx = m.x - px, dz = m.z - pz; const d = Math.hypot(dx, dz); if (d > R * 0.86) { if (!m.edge) continue; dx *= R * 0.86 / d; dz *= R * 0.86 / d; } const x = W / 2 + (dx * c - dz * n) * k, y = W / 2 + (dx * n + dz * c) * k, r = m.big ? 15 : 10.5; const im = markImg(m.icon); if (im.complete && im.naturalWidth) g.drawImage(im, x - r, y - r, r * 2, r * 2); }
+    const c = Math.cos(camYaw), n = Math.sin(camYaw); for (const m of marks) { let dx = m.x - px, dz = m.z - pz; const d = Math.hypot(dx, dz); if (d > R * 0.86) { if (!m.edge) continue; dx *= R * 0.86 / d; dz *= R * 0.86 / d; } const x = W / 2 + (dx * c - dz * n) * k, y = W / 2 + (dx * n + dz * c) * k, r = m.big ? 15 : 10.5; const im = markPic(m.icon); if (im) g.drawImage(im, x - r, y - r, r * 2, r * 2); }
     g.save(); g.translate(W / 2, W / 2); g.rotate(camYaw - this.heading + Math.PI); g.fillStyle = '#fff'; g.strokeStyle = '#22345a'; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); g.moveTo(0, -13); g.lineTo(9.5, 10); g.lineTo(0, 4); g.lineTo(-9.5, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
   }
 }
 import { iconSVG } from './icons.js';
 const marks = {};
 export const markImg = n => marks[n] || (marks[n] = Object.assign(new Image(), { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSVG(n, 64)) }));
+
+// the same mark as plain pixels. Drawn from the drawing itself it would be worked out anew every time, thirty marks a go, and the picture would skip
+const pics = {}; function markPic(n) { if (pics[n]) return pics[n]; const im = markImg(n); if (!im.complete || !im.naturalWidth) return null; const c = document.createElement('canvas'); c.width = c.height = 64; c.getContext('2d').drawImage(im, 0, 0, 64, 64); return (pics[n] = c); }
 
 // ---------- talk boxes ----------
 const COLORS = { bird: '#1c7fc9', bunny: '#d93567', bear: '#8f5b3d', fox: '#dd7415', cat: '#6b47cc', dog: '#1f9560' };
