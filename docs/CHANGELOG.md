@@ -8,6 +8,7 @@
 - Its 13 spoken lines are in a file of their own. A device that has the game fetches only that.
 - With no internet it waits on the iPad, says so kindly, and goes by itself later. The words promise no answer and no visit.
 - The last tap on a switch counts: switched off again while it still checks the family code, it stays off. The switch of the AI friends does the same now.
+- The safety rules of Daddy's page (what it may load, no search engines) now reach the page at its own address too. Before, only the files beside it had them.
 - Parent corner: the switch, how many were sent, what is waiting and a button to throw that away. The privacy text says it too. A copy of the game does not hold what is waiting, and says so.
 ## v18, branch feature/letters-from-daddy: more letters out loud
 

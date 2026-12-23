@@ -8,6 +8,11 @@ await ask('the mailbox, a wrong code', '/api/mail', GAME, { do: 'sync' }, { 'x-f
 await ask('sending, a wrong code', '/api/mail', AT, { do: 'hello' }, { 'x-daddy-code': 'not-the-code' }, '401');
 await ask('sending from the game', '/api/mail', GAME, { do: 'hello' }, { 'x-daddy-code': 'not-the-code' }, '403');
 await ask('another site', '/api/mail', 'https://example.com', { do: 'sync' }, { 'x-family-code': 'not-the-code' }, '403');
-// is the page the one of this branch? It is red until the server has been deployed from here
-const page = await fetch(AT + '/send/', { signal: AbortSignal.timeout(20000) }).then(async r => ({ html: await r.text(), rules: r.headers.get('content-security-policy') || '' }), () => ({ html: '', rules: '' })), third = page.html.includes('data-tab="given"') && /img-src [^;]*blob:/.test(page.rules); if (!third) wrong++; console.log(third ? 'ok     ' : 'PROBLEM', 'what the children send has its tab, and its pictures may be shown');
+// is the page the one of this branch, and do its rules reach it at both its addresses? Red until the server has been deployed from here
+const say = (ok, what, got) => { if (!ok) wrong++; console.log(ok ? 'ok     ' : 'PROBLEM', what, '->', got.slice(0, 500)); };
+for (const at of ['/send/', '/send']) {
+  const r = await fetch(AT + at, { signal: AbortSignal.timeout(20000) }).catch(() => null), html = r ? await r.text() : '', [csp, may, robots] = ['content-security-policy', 'permissions-policy', 'x-robots-tag'].map(k => (r && r.headers.get(k)) || 'none');
+  say(html.includes('data-tab="given"'), `${at} has the tab for what the children send`, `${html.length} letters of page`);
+  say(/default-src 'none'/.test(csp) && /img-src [^;]*blob:/.test(csp) && /microphone=\(self\)/.test(may) && robots === 'noindex', `${at} has its rules`, [csp, may, robots].join(' | '));
+}
 process.exit(wrong ? 1 : 0);
