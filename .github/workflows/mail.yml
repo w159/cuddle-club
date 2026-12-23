@@ -23,7 +23,7 @@ jobs:
         include:
           - { os: ubuntu-latest, browser: chromium }
           - { os: ubuntu-latest, browser: webkit }
-          - { os: macos-15-intel, browser: webkit } # records and plays with Apple's own sound code, as an iPhone and an iPad do
+          - { os: macos-latest, browser: webkit } # records and plays with Apple's own sound code, as an iPhone and an iPad do
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
