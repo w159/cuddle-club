@@ -7,9 +7,12 @@
 - A push means the same at every moment: up is away from the camera, right is right in the picture. The pet goes there at once, whichever way it faces, and is at full speed in a fifth of a second.
 - It runs at 5.4 instead of 7.4, close to other games for its size. Star Kick kicks as hard as before, and Dash, Hide and Seek and the climb give more time to match.
 - The camera is nearer and trails behind on a long lead. It comes round gently when the pet runs to one side and never turns by itself while it stands. Drag, swipe or hold Z or X to turn it.
-- The run is drawn anew: long strides, both feet off the ground between them, body and legs together.
+- The run is drawn anew, from the feet up: a foot comes down, stays where it is put while the pet passes over it, pushes off and swings up behind with its sole showing. The head sinks and nods as the pet lands, ears and tail follow a moment later, and a stop ends in a little rock instead of a freeze. All six kinds of pet and the babies run this way.
+- The pet stands on the ground. There was a gap between its feet and its shadow, so it seemed to float. The shadow now begins at the feet, with a soft dark spot right under them, and a bent tail throws a bent shadow.
+- The stick comes to the thumb. Putting a thumb down a little off its middle no longer pushes the pet, and after a push too far the way back is short.
+- The view looks a little further ahead, with less empty ground in front of the pet.
 - Pushed straight at a tree, a stump or a friend, the pet runs round it instead of stopping dead.
-- Lamp posts and activity signs melt away between the camera and the pet, as trees do.
+- Lamps, with their bulbs, and activity signs melt away between the camera and the pet, as trees do.
 - Steps, slopes, slow or uneven pictures no longer jerk the pet or the view: 30, 60 and 120 pictures a second give the same path.
 - Of two opposite keys the newer one counts, Cmd lets go of all keys, and a trackpad zooms gently.
 - Both ends of the red bridge ended in the air, so the path to the canyon ran into a wall. The banks now come up to meet it.
