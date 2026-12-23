@@ -7,6 +7,7 @@ import { studio } from './studio.js';
 import { goHome } from '../home/home.js';
 import { openMail, dad } from './love.js';
 import { mailWaiting } from './letters.js';
+import { startOutbox } from '../data/outbox.js';
 import { gate, parents } from './parent.js';
 import { ACTS, FUN, best, showScore } from '../play/act.js';
 import { GEAR, HIDDEN } from '../play/stars.js';
@@ -22,7 +23,7 @@ function jobsToday() { const d = today(); let h = [...d].reduce((q, c) => (Math.
 function jobState() { const d = today(); if (!S.jobs || S.jobs.day !== d || !S.jobs.count || !S.jobs.paid) S.jobs = { day: d, count: {}, paid: {}, bonus: false }; return S.jobs; }
 
 export function screens(g) {
-  g.syncInput = () => { if (g.input) g.input.enabled = !panelOpen() && (A.stage ? !!A.stage.walk && !A.stage.mode : g.mode === 'play'); }; g.mailDot = () => $('#h-menu').classList.toggle('dot', mailWaiting() || S.daily.last !== today());
+  startOutbox(); g.syncInput = () => { if (g.input) g.input.enabled = !panelOpen() && (A.stage ? !!A.stage.walk && !A.stage.mode : g.mode === 'play'); }; g.mailDot = () => $('#h-menu').classList.toggle('dot', mailWaiting() || S.daily.last !== today());
   const V = {
     // ---------- my pet ----------
     pet() { const p = cur(), n = level(p), st = [['food', 'apple', '#ff6f59', 'Food'], ['clean', 'bath', '#38a9f5', 'Clean'], ['fun', 'ball', '#35c081', 'Fun'], ['sleep', 'moon', '#8f6bf2', 'Sleep']]; const q = panel({ title: esc(p.name), icon: 'paw', width: '40em', html: `<div class="petcard"><img alt="" src="${petThumb(p, 'full')}"><div><p class="lvl">${icon('heart')} Friend level ${n}</p><div class="meter" style="--v:${((p.love || 0) % 25) * 4};--c:#ff5c8a"><i></i></div>${st.map(s => `<div class="line">${icon(s[1])}<div class="meter" style="--v:${p.stats[s[0]]};--c:${s[2]}"><i></i></div></div>`).join('')}</div></div><div class="grid4"><button type="button" class="card" data-k="care">${icon('heart')}<span>Look after</span></button><button type="button" class="card" data-k="dress">${icon('shirt')}<span>Dress up</span></button><button type="button" class="card" data-k="adopt">${icon('plus', 'plus')}<span>New pet</span></button></div>${S.pets.length > 1 ? `<h3>Play as</h3><div class="shelf">${S.pets.map(o => `<button type="button" class="card ${o.id === S.cur ? 'on' : ''}" data-p="${o.id}"><img alt="" src="${petThumb(o, 'head')}"><span>${esc(o.name)}</span></button>`).join('')}</div>` : ''}` });
