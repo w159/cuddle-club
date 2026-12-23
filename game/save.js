@@ -79,7 +79,8 @@ export function save(now) { // returns false when the device refused the write
   if (now !== true) { if (!timer) timer = setTimeout(() => { timer = 0; save(true); }, 400); return true; }
   clearTimeout(timer); timer = 0; S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { console.warn('Cuddle Club could not save', e); return false; }
 }
-export function freeze(on) { block = on; if (on) { clearTimeout(timer); timer = 0; } } // while a copy is put back
+export function freeze(on) { block = on; if (on) { clearTimeout(timer); timer = 0; } } // while a copy is put back nothing else may write, neither here nor in the databases
+export const frozen = () => block;
 export const halfDone = () => { try { return !!localStorage.getItem(RESTORING); } catch (e) { return false; } };
 export function resetAll() { block = true; try { [KEY, V2, V1].forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing to clear */ } }
 

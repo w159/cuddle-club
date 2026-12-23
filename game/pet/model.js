@@ -88,6 +88,7 @@ export function coatMaterial(look, kind, norm, { bend = null, fur } = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COAT_FRAG).replace('#include <color_fragment>', 'diffuseColor.rgb = coat( vO );');
   };
   m.customProgramCacheKey = () => 'coat' + (bend ? 'b' : '');
+  if (bend) { const d = m.userData.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = s => { s.uniforms.uBend = bend; s.vertexShader = BEND + '\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position, bn = vec3( 0.0, 1.0, 0.0 ); bendIt( transformed, bn );'); }; d.customProgramCacheKey = () => 'bend'; } // a bent tail throws a bent shadow
   return m;
 }
 // Bends a part that stands along +Y into an arc: uBend.x forwards, uBend.y sideways (total radians), uBend.z length.
@@ -181,10 +182,11 @@ export function lookOf(pet) {
 const gloss = c => { const m = new THREE.MeshPhongMaterial({ color: c, shininess: 90, specular: '#777777' }); return m; };
 
 // Returns { root, j (joints), setFace(eyeL, eyeR, mouth), bends, look, anchors, dispose }
+export const HIP = 0.27, ANKLE = 0.178; // how high the legs begin, and how long they are down to the ankle
 export function buildPet(pet, { shadow = true } = {}) {
   const look = lookOf(pet), sp = look.species, baby = pet.age === 'baby', root = new THREE.Group(), j = {}, disposables = [];
   const bends = { tail: { value: new THREE.Vector3(0, 0, 1) }, earL: { value: new THREE.Vector3(0, 0, 1) }, earR: { value: new THREE.Vector3(0, 0, 1) } };
-  const add = (parent, geo, m, p = [0, 0, 0], r = [0, 0, 0]) => { const o = mesh(geo, m, shadow); o.position.set(...p); o.rotation.set(...r); parent.add(o); disposables.push(geo, m); return o; };
+  const add = (parent, geo, m, p = [0, 0, 0], r = [0, 0, 0]) => { const o = mesh(geo, m, shadow); o.position.set(...p); o.rotation.set(...r); parent.add(o); disposables.push(geo, m); if (m.userData.depth) { o.customDepthMaterial = m.userData.depth; disposables.push(m.userData.depth); } return o; };
   const joint = (name, parent, p) => { const g = new THREE.Group(); g.position.set(...p); parent.add(g); j[name] = g; return g; };
   const hR = HEAD.r.slice(), bR = BODY.r.slice();
   if (sp === 'bird') { bR[0] = 0.37; bR[1] = 0.36; bR[2] = 0.33; }
@@ -252,16 +254,16 @@ export function buildPet(pet, { shadow = true } = {}) {
 
   // arms or wings, legs
   [-1, 1].forEach(s => {
-    const a = joint(s < 0 ? 'armL' : 'armR', hips, [s * bR[0] * 0.86, 0.165, 0.02]), l = joint(s < 0 ? 'legL' : 'legR', root, [s * 0.155, 0.27, 0.0]);
+    const a = joint(s < 0 ? 'armL' : 'armR', hips, [s * bR[0] * 0.86, 0.165, 0.02]), l = joint(s < 0 ? 'legL' : 'legR', root, [s * 0.155, 0.27, 0.0]), shin = joint(s < 0 ? 'shinL' : 'shinR', l, [0, 0, 0]), foot = joint(s < 0 ? 'footL' : 'footR', l, [0, -ANKLE, 0]); // the shin can grow and shrink, the foot turns by itself
     if (sp === 'bird') {
       add(a, wingGeo(s), coatMaterial({ ...look, pattern: 'solid', species: 'cat' }, 'limb', [1, 1, 1], { fur: '#' + shade(look.fur, -0.2).getHexString() }));
-      const f = new Builder().add(G.cap(0.028, 0.14), '#f08a24', { p: [0, -0.13, 0] }); [-0.45, 0, 0.45].forEach(t => f.add(G.cap(0.032, 0.09), '#f08a24', { p: [Math.sin(t) * 0.075, -0.235, 0.05 + Math.cos(t) * 0.05], r: [Math.PI / 2, 0, -t] }));
-      add(l, f.build(), mat());
+      const f = new Builder().add(G.cap(0.028, 0.05), '#f08a24', { p: [0, -0.03, 0] }); [-0.45, 0, 0.45].forEach(t => f.add(G.cap(0.032, 0.09), '#f08a24', { p: [Math.sin(t) * 0.075, -0.057, 0.05 + Math.cos(t) * 0.05], r: [Math.PI / 2, 0, -t] }));
+      add(shin, new Builder().add(G.cap(0.028, 0.12), '#f08a24', { p: [0, -0.115, 0] }).build(), mat()); add(foot, f.build(), mat());
     } else {
       add(a, G.cap(0.098, 0.24, 8, 16).translate(0, -0.15, 0), coatMaterial(look, 'limb', [0.12, 0.42, 0.12]));
       const wide = sp === 'bunny' ? 1.18 : sp === 'bear' ? 1.12 : 1, legM = coatMaterial(look, 'limb', [0.14, 0.32, 0.14]);
-      add(l, G.cap(0.115 * wide, 0.1, 8, 16).translate(0, -0.09, 0), legM);
-      add(l, G.sph(1, 18, 12).scale(0.125 * wide, 0.095, 0.185 * wide), coatMaterial({ ...look, pattern: look.pattern === 'tuxedo' ? 'tuxedo' : 'solid' }, 'limb', [0.3, 0.09, 0.3], { fur: look.pattern === 'tuxedo' || sp === 'fox' ? look.tip : look.fur }), [0, -0.178, 0.055]);
+      add(shin, G.cap(0.115 * wide, 0.1, 8, 16).translate(0, -0.09, 0), legM);
+      add(foot, G.sph(1, 18, 12).scale(0.125 * wide, 0.095, 0.185 * wide), coatMaterial({ ...look, pattern: look.pattern === 'tuxedo' ? 'tuxedo' : 'solid' }, 'limb', [0.3, 0.09, 0.3], { fur: look.pattern === 'tuxedo' || sp === 'fox' ? look.tip : look.fur }), [0, 0, 0.055]);
     }
   });
 

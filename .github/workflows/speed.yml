@@ -3,7 +3,7 @@ name: speed
 on:
   push:
     branches: ['feature/**']
-    paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml']
+    paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml', '.github/workflows/mail.yml', 'server/public/**', 'tests/play-mail.mjs', 'tests/live.mjs']
   workflow_dispatch:
 concurrency:
   group: speed-${{ github.ref }}

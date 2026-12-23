@@ -1,16 +1,17 @@
-// One file with the whole game in it: the save, the paintings, the photos and the voice clips. It is made and read on this device
-// and sent nowhere. Putting one back is all or nothing: until the last step the old game is still there, and a restore that
-// breaks off half way, even because the device was switched off, is taken back.
+// One file with the whole game in it: the save, the paintings, the photos, the voice clips and the letters from Daddy's phone. It is
+// made and read on this device and sent nowhere. Putting one back is all or nothing: until the last step the old game is still
+// there, and a restore that breaks off half way, even because the device was switched off, is taken back.
 //
 // The file: 16 letters (MAGIC), the format number, the length of the list, the list's SHA-256, the list (JSON), then every piece
 // one after the other. The list holds the save, every record of every store, and the length and SHA-256 of each piece.
 import { S, KEY, RESTORING, save, freeze } from '../save.js';
 import { database as paint } from '../paint/store.js';
 import { database as media } from './media.js';
+import { database as mail } from './mail.js';
 
 // Every store in these databases is copied as it is, so a new store needs nothing here. A new database needs one line,
 // under the name it has after 'cuddle-club-'. `npm test` finds one that is missing.
-export const BASES = { paint, media };
+export const BASES = { paint, media, mail };
 // Belongs to the device and not to the game: never written to a file, and a restore leaves this device's own in place.
 export const OWN = [['ai', 'code'], ['ai', 'on'], ['ai', 'device']];
 const MAGIC = 'CUDDLE-CLUB-COPY', FORMAT = 1, HEAD = 56;
@@ -72,7 +73,7 @@ export async function openCopy(file, tell = () => {}) {
   for (const [b, stores] of Object.entries(bases)) { if (!BASES[b]) no('new'); const has = (await base(BASES[b])).objectStoreNames; for (const s of Object.keys(stores)) if (!has.contains(s)) no('new'); } // something only a newer game keeps
   return { made: list.made, game, bases, get, size: at - HEAD - size, about: about(game, bases) };
 }
-const about = (game, bases) => { const n = (b, s) => ((bases[b] || {})[s] || []).length; return { pets: game.pets.map(p => String(p.name)), stars: (game.stars || []).length, hearts: Math.floor(game.hearts) || 0, paintings: (game.art || []).length, photos: n('media', 'photos'), clips: n('media', 'clips') }; };
+const about = (game, bases) => { const n = (b, s) => ((bases[b] || {})[s] || []).length; return { pets: game.pets.map(p => String(p.name)), stars: (game.stars || []).length, hearts: Math.floor(game.hearts) || 0, paintings: (game.art || []).length, photos: n('media', 'photos'), clips: n('media', 'clips'), letters: n('mail', 'letters') }; };
 export const aboutHere = async () => about(S, await readAll().catch(() => ({})));
 
 // ---------- putting one back ----------
