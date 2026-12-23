@@ -26,4 +26,4 @@ jobs:
       - run: |
           git worktree add --detach ../new HEAD; git worktree add ../fourth 15a0677
           cp -r tests/sim "$RUNNER_TEMP/sim"; cd "$RUNNER_TEMP/sim"; G="$(dirname "$GITHUB_WORKSPACE")"
-          PLAYS=013 WDA="$RUNNER_TEMP/w/package" node sim.mjs ${{ matrix.kind }} "$G/new"
+          PLAYS=012 WDA="$RUNNER_TEMP/w/package" node sim.mjs ${{ matrix.kind }} "$G/new"

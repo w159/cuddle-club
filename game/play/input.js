@@ -5,6 +5,7 @@ export class Input {
     this.el = el; this.x = 0; this.y = 0; this.camX = 0; this.camY = 0; this.zoom = 0; this.jumpHeld = false; this.keys = new Set(); this.enabled = true; this.stick = null; this.drag = null; this.on = {}; this.touch = matchMediaCoarse(); this.ui = ui; this.pads = {}; this.named = {}; this.two = { x: 0, y: 0, t: 1 };
     const o = { passive: false };
     el.addEventListener('pointerdown', e => this.down(e), o); window.addEventListener('pointermove', e => this.move(e), o); window.addEventListener('pointerup', e => this.up(e)); window.addEventListener('pointercancel', e => this.up(e));
+    ['touchend', 'touchcancel'].forEach(n => window.addEventListener(n, e => { if (!e.touches.length) this.lift(); })); // with no finger left on the glass nothing is held, even if the browser never said that one was lifted
     el.addEventListener('contextmenu', e => e.preventDefault()); el.addEventListener('wheel', e => this.wheel(e), o);
     window.addEventListener('keydown', e => this.key(e, true)); window.addEventListener('keyup', e => this.key(e, false)); window.addEventListener('blur', () => this.release());
   }
@@ -19,6 +20,7 @@ export class Input {
   wheel(e) {
     e.preventDefault(); const u = e.deltaMode === 1 ? 24 : 1, x = e.deltaX * u, y = e.deltaY * u * (e.ctrlKey ? 6 : 1); if (Math.abs(x) > Math.abs(y)) this.camX -= Math.max(-60, Math.min(60, x)); else this.zoom += Math.max(-60, Math.min(60, y)) * 0.008;
   }
+  lift() { this.drag = null; if (this.stick) { this.stick = null; this.x = this.y = 0; if (this.ui) this.ui.stick(null); } }
   release() { this.keys.clear(); this.two.t = 1; this.jumpHeld = false; this.stick = null; this.drag = null; this.x = this.y = 0; if (this.ui) this.ui.stick(null); }
   key(e, d) {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; let k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -32,6 +34,7 @@ export class Input {
   fire(n, d) { if (this.on[n]) this.on[n](d); }
   down(e) {
     e.preventDefault(); this.fire('wake'); if (!this.enabled) { this.fire('sceneDown', e); return; } this.touch = e.pointerType !== 'mouse';
+    if (e.isPrimary && this.touch) this.lift(); // the first finger on the glass: whatever was held before is gone
     const left = e.clientX < window.innerWidth * 0.5;
     if (e.pointerType !== 'mouse' && left && !this.stick) { this.stick = this.grip(e); this.push(e); }
     else if (!this.drag) this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), far: 0 };

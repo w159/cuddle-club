@@ -7,9 +7,10 @@
   ['touchstart', 'pointerdown', 'mousedown', 'click'].forEach(n => addEventListener(n, down, { capture: true, passive: false }));
   const box = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; }, wait = f => new Promise(r => { const t = setInterval(() => { let v; try { v = f(); } catch (e) { v = 0; } if (v) { clearInterval(t); r(v); } }, 100); });
   const tick = t => { requestAnimationFrame(tick); if (!rows || !A.game.player) return; const g = A.game, b = g.player.body, c = g.cam.position; rows.push([t, b.p.x, b.p.y, b.p.z, b.yaw, g.input.x, g.input.y, c.x, c.y, c.z, scrollY, visualViewport.height].map(v => Math.round(v * 1000) / 1000)); };
+  let evs = []; ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'touchcancel'].forEach(n => addEventListener(n, e => { if (rows && (n !== 'pointermove' || evs.length < 4000)) evs.push([Math.round(performance.now()), n.replace('pointer', 'p').replace('touch', 't'), e.pointerId ?? e.touches.length, Math.round(e.clientX || 0), Math.round(e.clientY || 0), e.isPrimary ? 1 : 0, (e.target.id || e.target.tagName || '')]); }, { capture: true, passive: true }));
   const run = async c => {
     if (c.go) { const b = A.game.player.body; A.game.player.auto = null; b.teleport(c.go[0], c.go[1]); b.yaw = c.go[2]; b.v.set(0, 0, 0); A.game.rig.snap(b); }
-    if (c.calib) calib = true; if (c.log) rows = []; if (c.end) { const r = rows; rows = null; await send('log', r); }
+    if (c.calib) calib = true; if (c.log) { rows = []; evs = []; } if (c.end) { const r = rows; rows = null; await send('log', { rows: r, evs }); }
   };
   addEventListener('load', async () => {
     A = (await import(new URL('game/app.js', location.href).href)).A; new EventSource('/cmd').onmessage = e => run(JSON.parse(e.data));
