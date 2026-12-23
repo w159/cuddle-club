@@ -43,34 +43,48 @@ All models are built by `Builder` in `gfx/core.js` from simple shapes with color
 
 ## The save
 
-`localStorage['cuddle-club-v3']`, written by `game/save.js`.
+`game/save.js` writes one whole game for each child, all of the same shape:
+
+| Key in `localStorage` | What it is |
+|---|---|
+| `cuddle-club-v3` | The first child's game, where it always was. The version before this one can still open it |
+| `cuddle-club-kid-<id>` | Each other child's game |
+| `cuddle-club-family` | Who there is and who is playing: `{ v: 1, now, list: [{ id, name, mark, start }] }`. First written when there is a second child |
+
+`S` is the game of the child who is playing and is only ever written to the key it came from. Changing the child writes the other game first and `now` last, so a cut in between leaves everyone where they were. In the middle of play the page then starts again; at the title `load()` is enough, because nothing has been built from `S` yet.
+
+- **Whose is it?** What is put in `S` is per child by itself. Something kept outside the save uses `mine('name')` as its key. `S.settings` is the same for everyone apart from `OWN_SET` (name, age group). What belongs to the device, such as the family code, is listed in `DEVICE`.
+- **Made for one child?** Ask `isFor('briar')` or `isFor('jude')`, never the name. `kid()` is who is playing, `players()` is everyone. `S.about` holds who it is and the birthday (`MM-DD`).
+- **No list, or a damaged one**: `gather()` makes it again from the games that are there. Children who were only names so far shared one game: it stays with the name in the first game's save, else Briar.
+- **Room**: Safari and Chrome give a site about 5 MB here for all children together. `roomy()` keeps some of it free: a picture that would use it up is not hung, and a new game is not begun.
+- **A way back**: `game/data/before.js` keeps the first child's save as it was before the first start of this version, in the database `cuddle-club-before`. To use it, run this on the page and then reload: `(await import('./game/data/before.js')).wayBack()`.
 
 - The first game's keys, `cuddle-club-v2` and `kitty-cuddle-club`, are read once and never written or removed. If something goes wrong they are still whole.
-- Paintings: small pictures in the save (`art`), full size in IndexedDB `cuddle-club-paint`, store `kv`, under `src:` and a hash of the small picture. The same place and names as before. The unfinished painting is `draft3`; the old `draft` is read and kept.
-- Photos and voice clips: IndexedDB `cuddle-club-media`, unchanged.
+- Paintings: small pictures in the save (`art`), full size in IndexedDB `cuddle-club-paint`, store `kv`, under `src:` and a hash of the small picture. The same place and names as before. The unfinished painting is `draft3`, for another child `draft3-<id>`; the old `draft` is read and kept.
+- Photos and voice clips: IndexedDB `cuddle-club-media`, for all children. Only the name call (`briar`) and the special message (`special`) are per child, with `-<id>` behind the key.
 - A damaged save is copied to `<key>-bad` and the game starts from the next older one.
 
 ## A copy of the whole game
 
 `game/data/backup.js` makes and reads the file, `game/ui/backup.js` is what a parent sees. The file is made on the device and sent nowhere.
 
-The file is 16 letters (`CUDDLE-CLUB-COPY`), the format number, the length of the list, the list's SHA-256, the list as JSON, then every piece of bytes one after the other. The list holds the save, every record of every store, and the length and SHA-256 of each piece. All of it is checked before a parent is asked anything.
+The file is 16 letters (`CUDDLE-CLUB-COPY`), the format number, the length of the list, the list's SHA-256, the list as JSON, then every piece of bytes one after the other. The list holds every child's save, every record of every store, and the length and SHA-256 of each piece. All of it is checked before a parent is asked anything.
 
 A restore is all or nothing:
 
 1. Read the whole file into memory. Stop the game from saving.
 2. Write the old records to a database of their own, `cuddle-club-undo`.
-3. Set `cuddle-club-restoring` in `localStorage` to the SHA-256 of the new save.
+3. Set `cuddle-club-restoring` in `localStorage` to the SHA-256 of all the new saves together.
 4. Replace the paintings, then the photos and clips, each database in one transaction, and read them back.
-5. Write the save. This is the moment the new game counts. Remove the mark and the old records.
+5. Write the saves, the list of children last. When all of them are there the new game counts. Remove the mark and the old records.
 
-When a step fails, the old records are put back at once. When the device goes off in between, `main.js` finds the mark at the next start and `recover()` finishes the job: if the save is already the new one it only tidies up, otherwise it puts the old records back.
+When a step fails, the old records are put back at once. When the device goes off in between, `main.js` finds the mark at the next start and `recover()` finishes the job: if the saves are already the new ones it only tidies up, otherwise it puts the old records back.
 
 - **A new store** in one of the two databases is copied without any change. **A new database** needs one line in `BASES`.
-- **Something that belongs to the device** and not to the game, such as the family code, goes in `OWN`. It is never written to a file, and a restore keeps the device's own. Put every new secret there.
+- **Something that belongs to the device** and not to the game, such as the family code, goes in `DEVICE` in `game/save.js`. It is never written to a file, and a restore keeps the device's own. Put every new secret there.
 - A store that the file does not know, because the file is older, is left as it is. A file with a store that the game does not know is refused as newer.
 - Raise `FORMAT` only when an older game could no longer read the file correctly.
-- Format 1 holds one game: `{ made, game, bases, parts }`. A file with several children's games is format 2, and `openCopy()` must go on reading format 1. A game that knows only format 1 refuses format 2 as newer and changes nothing.
+- Format 1 holds one game: `{ made, game, bases, parts }`, and is still what a device with one child writes. Format 2 adds `family` (the list) and `kids` (the other games by id). A game that knows only format 1 refuses format 2 as newer and changes nothing. Restoring replaces every child's game on the device, and the parent is shown whose.
 - On a touch screen the file goes through the share window (Save to Files), because an installed iPad app has no way back from a download page. Elsewhere it is a download.
 
 ## Voices

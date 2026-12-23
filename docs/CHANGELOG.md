@@ -1,5 +1,16 @@
 # Changelog
 
+## v11, branch feature/own-games: a game for every child
+
+- Every child on the same iPad has a whole game of their own: pets, stars, hearts, clubhouse, garden, badges, wall of paintings, the unfinished painting, Daddy's letters, puzzle level. With one child nothing changes.
+- Parent corner: Children lists everyone with their pets and stars. Add a child, change a name, set the age group and the birthday, or remove a game.
+- Who is playing? shows each child's own pet and a sign, so nobody has to read. It asks at the start and is in the menu. The sign also sits beside the pet's picture during play.
+- Things made for one child stay with that child, however the name is typed: `isFor('briar')`, `isFor('jude')` in `game/save.js`.
+- Names that were already listed under More children shared one game until now. All of it stays Briar's; the others start their own, at the puzzle level they had.
+- Shared by all children: sound and other settings, the photo album, Daddy's recordings except the name call and the special message, the family code.
+- Save a copy holds every child's game. Copies made before still work.
+- A picture is only hung up while enough room stays free for everyone's stars to be saved.
+
 ## v10, branch feature/game-backup: a copy of the whole game
 
 - Parent corner: Save a copy puts the whole game in one file (pets, stars, hearts, clubhouse, paintings, photos, recordings). Restore a copy puts it back on this device or another one.

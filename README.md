@@ -4,6 +4,7 @@ A 3D island adventure for children of 6 to 10, played in a browser on an iPad, p
 
 - No accounts, no ads, no links out. Everything stays on the device, unless a parent switches on the AI friends (`docs/architecture.md`, The AI friends).
 - Works with no network after the first visit. On an iPad: open the site in Safari, Share, Add to Home Screen.
+- Every child has a game of their own on the same device. Add a child in the parent corner.
 - No build step. The files in this repository are the game.
 
 ## Run it
