@@ -1,5 +1,15 @@
 # Changelog
 
+## v16, branch feature/letters-from-daddy: letters that fit the day, and a game for each child
+
+- The letter of the day fits the day: birthdays, holidays, the season, the day of the week, and the weather when a grown-up switches it on. No letter comes twice while there is another one, and two children never open the same letter on the same day. A storm that comes up later brings one more.
+- New letters are only in the game when Daddy has read and kept those exact words (`tools/letters/README.md`). His first thirty are unchanged, and the letters a child had stay in the letter box.
+- Something fun lies under each letter: things to do, would you rather, rhymes, true or silly, and secret messages in pictures. About 280 of them, in the game's own words and never signed by Daddy. They go round before one comes twice.
+- The new letters get his voice in batches (`ALOUD` in `tools/voice/lines.mjs`). A letter without a recording is text, with no "Read it to me". The small games are text.
+- Briar Briar is only for Briar, and so are the letters with her words in them.
+- Jude has a game of his own: Paper planes. A letter from Daddy comes in pieces on paper planes, he catches them in the right order and hears it, and then sees how far his own plane flies. Six planes to unlock, and a badge.
+- Parent corner: Weather in the letters. Pick a state and an airport. It is off at first, and only the airport is sent, to the National Weather Service.
+
 ## v16, branch feature/own-games: a game for every child
 
 - Every child on the same iPad has a whole game of their own: pets, stars, hearts, clubhouse, garden, badges, wall of paintings, the unfinished painting, Daddy's letters, puzzle level. With one child nothing changes.

@@ -4,7 +4,8 @@ import { A } from '../app.js';
 import { bus, cur, track, reward } from '../save.js';
 import { playClip, clipURL, stopClip } from '../data/media.js';
 import { mine, seen, unread, opened, cant, loadMail, sync } from '../data/mail.js';
-import { waiting as daily, take, words, box as myBox, altOf } from './daily.js';
+import { waiting as daily, due, take, words, box as myBox, altOf } from './daily.js';
+import { funCard, openFun } from './fun.js';
 import { sfx, speak, hush, canSay } from '../audio.js';
 import { panel, $, $$, icon, btn, esc, confetti } from './kit.js';
 import { dad, fillName, openMail, says } from './love.js';
@@ -28,7 +29,8 @@ export function letters() {
   // ---------- the letter of the day ----------
   const show = id => {
     const text = words(id, fillName), o = { ...D, alt: altOf(id) }; at = null; stopClip();
-    desk.innerHTML = `<article class="paper">${icon('heart', 'seal')}<p>${esc(text)}</p><b>Love, ${esc(dad())}</b></article><div class="row center">${btn('Read it to me', 'speaker', 'sky')}<button type="button" class="btn rose hear" hidden>${icon('mic')}<span>Hear ${esc(dad())}</span></button></div>${daily() ? '' : '<p class="mid soft">A new letter comes tomorrow.</p>'}`;
+    desk.innerHTML = `<article class="paper">${icon('heart', 'seal')}<p>${esc(text)}</p><b>Love, ${esc(dad())}</b></article><div class="row center">${btn('Read it to me', 'speaker', 'sky')}<button type="button" class="btn rose hear" hidden>${icon('mic')}<span>Hear ${esc(dad())}</span></button></div>${mailWaiting() ? '' : `${funCard()}<p class="mid soft">A new letter comes tomorrow.</p>`}`;
+    const f = $('[data-fun]', desk); if (f) f.onclick = () => { sfx.tap(); stopClip(); openFun(); };
     const r = $('.btn', desk); r.hidden = !canSay(text, o); r.onclick = () => { stopClip(); speak(text, o); };
     const h = $('.hear', desk); h.onclick = () => says('special', text, () => p.open); clipURL('special').then(u => { if (u && p.open) h.hidden = false; }); speak(text, o);
   };
@@ -38,8 +40,9 @@ export function letters() {
     $$('[data-n]', own).forEach(b => b.onclick = () => { sfx.page(); show(b.dataset.n); }); const o = $('.older', own); if (o) o.onclick = () => { sfx.tap(); shown += 48; list(); };
   };
   const ofTheDay = () => {
-    envelope(`${esc(cur().name)} has a letter from ${esc(dad())}! Tap to open it.`, () => { const id = take(); if (!id) return; sfx.page(); sfx.sparkle(); confetti(80); show(id); list(); reward(5); track('letter'); dot(); });
-    speak(`${cur().name} has a letter from ${dad()}!`, { alt: dad() === 'Daddy' ? 'There is a letter from Daddy!' : 'There is a letter for you!' });
+    const more = !due(); // today's letter is read, and a storm came up since
+    envelope(more ? 'It is stormy outside. There is one more letter for you!' : `${esc(cur().name)} has a letter from ${esc(dad())}! Tap to open it.`, () => { const id = take(); if (!id) return; sfx.page(); sfx.sparkle(); confetti(80); show(id); list(); if (!more) reward(5); track('letter'); dot(); });
+    speak(more ? 'There is a letter for you!' : `${cur().name} has a letter from ${dad()}!`, { alt: dad() === 'Daddy' ? 'There is a letter from Daddy!' : 'There is a letter for you!' });
   };
 
   // ---------- what Daddy sent from his phone: it keeps its day, and opens as often as they like, with or without internet ----------

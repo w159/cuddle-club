@@ -53,6 +53,7 @@ const START = [['rug', 4.5, 3.6], ['bed', 8, 4.7], ['books', 2.1, 0.6], ['lampfl
 function clean(raw) {
   const f = fresh(), s = { ...f, ...raw };
   ['settings', 'skill', 'daily', 'love', 'gear', 'room', 'home', 'about'].forEach(k => { s[k] = { ...f[k], ...obj(raw[k]) }; }); ['counts', 'pantry', 'quests', 'medals', 'seen'].forEach(k => { s[k] = obj(raw[k]); }); ['owned', 'stickers', 'art', 'stars', 'dug'].forEach(k => { s[k] = arr(raw[k]); });
+  if (s.love.got !== undefined) s.love.got = Array.isArray(s.love.got) ? s.love.got.filter(q => Array.isArray(q) && /^[a-z0-9]+\.\d+$/.test(q[0]) && /^\d{4}-\d\d-\d\d$/.test(q[1])) : undefined; // which letters came, and when: ui/daily.js
   s.home.items = arr(s.home.items).filter(i => i && DECOR.some(d => d.id === i.id)); s.home.art = arr(s.home.art);
   if (!s.home.set) { s.home.set = 1; if (!s.home.items.length) START.forEach(([id, x, z]) => { s.home.items.push({ id, on: DECOR.find(d => d.id === id).on, x, z, r: 0 }); if (!s.owned.includes(id)) s.owned.push(id); }); }
   s.art = s.art.filter(u => typeof u === 'string' && /^data:image\//.test(u));
@@ -76,7 +77,7 @@ let slot = '', family = { now: '', list: [{ id: '', name: NAME }] }; // slot: wh
 export const mine = k => slot ? `${k}-${slot}` : k; // the name, for this child, of something that is kept outside the save
 // belongs to the device and not to a child: the same for everyone who plays here, and never in a file with a copy of the game. The settings
 // are the same for everyone too, apart from the ones in OWN_SET
-export const DEVICE = [['ai', 'code'], ['ai', 'on'], ['ai', 'device']];
+export const DEVICE = [['ai', 'code'], ['ai', 'on'], ['ai', 'device'], ['sky', 'station'], ['sky', 'name']];
 const MOST = 6, OWN_SET = ['childName', 'ageBand', 'kids'];
 function carry(to, from) { const s = { ...obj(from.settings) }; OWN_SET.forEach(k => { delete s[k]; if (k in obj(to.settings)) s[k] = to.settings[k]; }); to.settings = s; DEVICE.forEach(([a, b]) => { if (b in obj(from[a])) to[a] = { ...obj(to[a]), [b]: from[a][b] }; else if (to[a]) delete to[a][b]; }); return to; }
 function readFamily() { const f = obj(read(FAMILY)), seen = new Set(), list = arr(f.list).filter(q => q && (q.id === '' || /^[a-z0-9]{6,24}$/.test(q.id)) && !seen.has(q.id) && seen.add(q.id)).map(q => ({ ...q, name: trim(q.name) || NAME, mark: cl(num(q.mark), 0, MOST - 1) })); return f.v === 1 && seen.has('') ? { now: seen.has(f.now) ? f.now : '', list } : null; }

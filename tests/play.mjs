@@ -1,5 +1,5 @@
 // Plays the game in a real browser. Usage: node tests/play.mjs <chromium|webkit> <part> [outdir]
-// parts: first, screens, acts, friends, games, mail, paint, home, move, stick, old, sound, voices, speed, film, backup, kids, cuts, trip, smooth (every picture of the same run, in the game before a change, in OLD_GAME, and in the game now). Needs playwright; CI installs it.
+// parts: first, screens, acts, friends, games, mail, paint, home, move, stick, old, sound, voices, speed, film, backup, kids, cuts, letters, trip, smooth (every picture of the same run, in the game before a change, in OLD_GAME, and in the game now). Needs playwright; CI installs it.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import * as pw from 'playwright';
 const [, , engine = 'chromium', part = 'first', out = 'play-out'] = process.argv, ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OLD = process.env.OLD_GAME || path.join(ROOT, 'old');
@@ -52,6 +52,7 @@ const AI_ON = { ai: { on: true, code: CODE, device: 'testtest01', log: [], told:
 
 const WHO = '.panel.whos .who', KEYS = p => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => /^cuddle-club-(v3|kid|family)/.test(k)).map(k => [k, JSON.parse(localStorage.getItem(k))]))), HERS = s => { const c = structuredClone(s); for (const k of ['t', 'about', 'settings', 'kids', 'at', 'ai', 'skill']) delete c[k]; c.pets.forEach(q => { delete q.stats; }); return JSON.stringify(Object.fromEntries(Object.entries(c).sort())); };
 const PARTS = {
+  async letters() { await (await import('./play-letters.mjs')).default({ URL0, VIEWS, openGame, play, A, look, tapOn, shot, bad, log, notes, pick, SAVE, closeTop }); },
   async kids() { // two children on one iPad, from the parent corner to the title, by finger
     for (const v of pick(['ipad-land', 'phone-port'])) {
       const p = await openGame(v, { save: SAVE({ hearts: 321, stars: ['a-dance-1', 'a-dance-2', 'a-kick-1'], art: [], settings: { quality: 'auto', childName: 'Briar', dadName: 'Daddy' }, ...AI_ON }) }), menu = async () => { await closeTop(p); await A(p, A => A.open('menu')); await p.waitForTimeout(700); }, save = () => A(p, () => import('./game/save.js').then(m => m.save(true))), at = async () => (await KEYS(p)), title = () => p.waitForSelector('.title .play', { timeout: 120000 }), corner = async () => { await A(p, () => import('./game/ui/parent.js').then(m => m.parents())); await p.waitForTimeout(900); }, mode = f => p.waitForFunction(f, null, { polling: 200, timeout: 60000 }), playing = "import('./game/app.js').then(m => m.A.game.mode === 'play' && !!m.A.game.player && !m.A.stage)";
@@ -80,7 +81,6 @@ const PARTS = {
   async trip() { bad('trip', 'on purpose: the job has to fail when a test finds something'); },
   async backup() { await (await import('./play-backup.mjs')).default({ openGame, play, A, look, tapOn, text, bad, log, notes, pick, SAVE, AI_ON, CODE, URL0, engine, closeTop }); },
   async mail() { await (await import('./play-mail.mjs')).default({ browser, engine, ROOT, URL0, VIEWS, openGame, play, A, look, tapOn, shot, bad, log, notes, pick, SAVE }); },
-  async letters() { await (await import('./play-letters.mjs')).default({ openGame, play, A, look, tapOn, bad, log, notes, pick, SAVE, closeTop }); },
   async door() { // the real server, from the copy beside it and from an address it does not trust. Only a wrong code is ever tried
     for (const [name, at, want] of [['copy', new globalThis.URL(SERVER).origin + '/', /not the family code/], ['stranger', URL0, /address the server does not trust/]]) { const p = await openGame('ipad-land', { save: SAVE(), at }); await play(p); await A(p, () => import('./game/ui/parent.js').then(m => m.parents())); await p.waitForTimeout(1200); await p.locator('[data-code]').scrollIntoViewIfNeeded(); await p.locator('[data-code]').fill('wrong-code-0000'); await tapOn(p, '.codeok'); await p.waitForFunction(() => !/^(Checking|Off)/.test(document.querySelector('.aimsg').textContent), null, { polling: 200, timeout: 20000 }).catch(() => {}); const said = await p.locator('.aimsg').innerText(); notes['door ' + name] = { address: await p.evaluate(() => location.origin), said }; if (!want.test(said)) bad('door ' + name, said); await look(p, 'door-' + name); await p.ctx.close(); log('door', name, said); } },
   async friends() { // a chat with every kind of answer, new words from the server, the fixed answers, the parent corner, and all of it again with nothing to ask

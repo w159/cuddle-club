@@ -2,7 +2,7 @@
 
 A 3D island adventure for children of 6 to 10, played in a browser on an iPad, phone or computer. You make a pet, play as that pet, and bring back the 50 Star Lights that blew out of the lighthouse.
 
-- No accounts, no ads, no links out. Everything stays on the device, unless a parent types the family code. That switches on the AI friends and Daddy's letters from his phone (`docs/architecture.md`).
+- No accounts, no ads, no links out. Everything stays on the device, unless a parent types the family code. That switches on the AI friends and Daddy's letters from his phone. The weather has a switch of its own (`docs/architecture.md`).
 - Works with no network after the first visit. On an iPad: open the site in Safari, Share, Add to Home Screen.
 - Every child has a game of their own on the same device. Add a child in the parent corner.
 - No build step. The files in this repository are the game.
@@ -31,7 +31,7 @@ GitHub Pages serves the main branch. Before a release: add new files to the list
 
 ## For parents
 
-Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The family code from Vercel goes there too, once. It switches on the AI friends, and brings in the letters and voice notes that Daddy sends from his phone.
+Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The family code from Vercel goes there too, once. It switches on the AI friends, and brings in the letters and voice notes that Daddy sends from his phone. The weather in the letters has a switch of its own.
 
 Daddy writes and records at https://cuddle-club-friends.vercel.app/send/, with a code of his own, to one child or to all of them. Setting that up: `server/README.md`, Daddy's letters.
 
@@ -55,6 +55,7 @@ The game lives on one device only. **Save a copy** in the parent corner puts all
 | `game/data/` | Words, clothes, furniture, letters, photos and recordings, the copy of the whole game |
 | `game/voice/` | The recorded voices |
 | `tools/voice/` | How the voices are made |
+| `tools/letters/` | How a new letter gets into the game |
 | `docs/design.md` | What the game is and why |
 | `docs/architecture.md` | How the code fits together |
 | `docs/licenses.md` | Where every asset comes from |

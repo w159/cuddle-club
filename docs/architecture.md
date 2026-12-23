@@ -122,6 +122,25 @@ When a step fails, the old records are put back at once. When the device goes of
 - Format 1 holds one game: `{ made, game, bases, parts }`, and is still what a device with one child writes. Format 2 adds `family` (the list) and `kids` (the other games by id). A game that knows only format 1 refuses format 2 as newer and changes nothing. Restoring replaces every child's game on the device, and the parent is shown whose.
 - On a touch screen the file goes through the share window (Save to Files), because an installed iPad app has no way back from a download page. Elsewhere it is a download.
 
+## The mailbox
+
+| File | Job |
+|---|---|
+| `game/data/mailbag.js` | Which letter comes. No clock, storage or network of its own, so `tests/letters.mjs` can play years of days |
+| `game/data/letters.js` | The letters Daddy has kept, beside his first thirty in `words.js` |
+| `game/ui/daily.js` | Hands the chooser what it needs and writes down what came |
+| `game/data/today.js`, `game/ui/fun.js` | Something fun under the letter: the words, and the windows |
+| `game/data/planes.js`, `game/ui/planes.js` | Paper planes: the rules and how a plane flies, and the screen |
+| `game/data/weather.js`, `game/ui/skybox.js` | The weather, and its switch in the parent corner |
+
+`choose()` looks at a day in this order: a day that comes once a year (birthday, holiday), counting letters (the 10th, the 100th), the weather, the season and the day of the week, and then any letter, from the group with the most left. A letter that needs daylight, the morning or the evening waits for it. An id is the group and the number in it (`storm.4`, his own are `first.0` to `first.29`) and never changes, because `S.love.got` holds them with their days. A save from before that list counted the first thirty, and `gotten()` turns the count into the list.
+
+`ONLY` in `mailbag.js` names the letters with words that are only Briar's. They never reach another child, and neither do her game and badge (`who` in `catalog.js`).
+
+`S.love.fun` holds which small games came and `S.love.planes` the planes: both are per child and are copied with the game.
+
+**Weather.** Off until a parent picks an airport. Then `https://api.weather.gov/stations/<airport>/observations/latest` is asked at the start and about twice an hour. It is the National Weather Service of the United States: open data, no account, no key. Nothing else is sent: no town, no name, no position. The airport is in `DEVICE`, so it is shared by the children and is in no copy of the game. A report older than two and a half hours does not count. With no answer the letters go by the season.
+
 ## Voices
 
 All speech is recorded. `speak(text, { who, key, alt })` in `game/audio.js` looks a line up by speaker and words (`lineKey` in `game/voice.js`), plays it, lowers the music meanwhile and returns its length, which paces the words on screen. `alt` is said when the line itself was not recorded, for example with a typed-in name. With neither, it stays silent. The device's own voice is never used.
