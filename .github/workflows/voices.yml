@@ -17,7 +17,7 @@ jobs:
   make:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -q uv && uv pip install --system -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-      - run: uv pip install --system -q 'transformers<5' einops librosa soundfile huggingface-hub pydantic tqdm safetensors inflect regex wetext faster-whisper simplejson sortedcontainers addict && uv pip install --system -q --no-deps voxcpm==2.0.3 resemblyzer==0.1.4 webrtcvad-wheels
+      - run: uv pip install --system -q transformers==4.57.3 einops librosa soundfile huggingface-hub pydantic tqdm safetensors inflect regex wetext faster-whisper simplejson sortedcontainers addict accelerate onnxruntime sox praat-parselmouth && uv pip install --system -q --no-deps voxcpm==2.0.3 qwen-tts==0.1.1 resemblyzer==0.1.4 webrtcvad-wheels
       - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - run: python tools/voice/make.py ${{ matrix.who }}
   before: # the voice the game had until now, for comparing: the one built into Apple devices

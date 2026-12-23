@@ -7,3 +7,4 @@ play-out/
 old/
 server/public/*
 !server/public/robots.txt
+__pycache__/

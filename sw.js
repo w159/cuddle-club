@@ -1,10 +1,10 @@
 // Offline support: keeps the whole game on the device and answers from there first.
 // BUMP THE VERSION ON EVERY RELEASE, or installed copies keep playing the old files. `npm test` checks the list below.
-const CACHE = 'cuddle-club-v11';
+const CACHE = 'cuddle-club-v14';
 // The recorded voices are bigger than the rest of the game together, so they have a cache of their own: they are fetched once the
 // child is playing, and stay when the game gets a new version. Change this name only when the recordings change.
-const VOICES = 'cuddle-club-voices-2';
-const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze'].map(p => `game/voice/${p}.bin`);
+const VOICES = 'cuddle-club-voices-3';
+const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze', 'holiday'].map(p => `game/voice/${p}.bin`);
 const FILES = [
   './',
   'index.html',
@@ -14,13 +14,16 @@ const FILES = [
   'game/ai/guard.js',
   'game/ai/tales.js',
   'game/ai/where.js',
+  'game/ambience.js',
   'game/app.js',
   'game/audio.js',
   'game/data/alt.js',
   'game/data/backup.js',
   'game/data/catalog.js',
   'game/data/jobs.js',
+  'game/data/letters.js',
   'game/data/lists.js',
+  'game/data/mailbag.js',
   'game/data/media.js',
   'game/data/riddles.js',
   'game/data/words.js',
@@ -31,7 +34,9 @@ const FILES = [
   'game/home/care.js',
   'game/home/decorate.js',
   'game/home/home.js',
+  'game/home/room.js',
   'game/main.js',
+  'game/opening.js',
   'game/paint/brushes.js',
   'game/paint/engine.js',
   'game/paint/pages.js',
@@ -58,11 +63,14 @@ const FILES = [
   'game/play/toys.js',
   'game/save.js',
   'game/ui/backup.js',
+  'game/ui/daily.js',
+  'game/ui/fibre.png',
   'game/ui/hud.css',
   'game/ui/hud.js',
   'game/ui/icons.js',
   'game/ui/kit.css',
   'game/ui/kit.js',
+  'game/ui/look.css',
   'game/ui/love.js',
   'game/ui/paint.css',
   'game/ui/parent.js',
@@ -75,13 +83,18 @@ const FILES = [
   'game/world/buildings.js',
   'game/world/collide.js',
   'game/world/decor.js',
+  'game/world/glow.js',
   'game/world/layout.js',
+  'game/world/life.js',
   'game/world/mapimg.js',
   'game/world/models.js',
   'game/world/props.js',
+  'game/world/season.js',
   'game/world/sky.js',
+  'game/world/strings.js',
   'game/world/terrain.js',
   'game/world/things.js',
+  'game/world/water.js',
   'game/world/world.js',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',

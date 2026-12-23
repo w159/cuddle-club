@@ -39,7 +39,8 @@ The game lives on one device only. **Save a copy** in the parent corner puts all
 | Path | What |
 |---|---|
 | `game/main.js`, `game/game.js` | Start-up and the island while you play |
-| `game/world/` | Ground, plants, buildings, sky |
+| `game/opening.js`, `game/ambience.js` | Title, greeting and good night; the quiet sounds of each place |
+| `game/world/` | Ground, plants, buildings, sky, lights, seasons, animals |
 | `game/pet/` | The pets, their movements and clothes |
 | `game/play/` | Walking, camera, friends, stars, garden, toys, the activities and the friends' chats |
 | `game/ai/` | What the friends can say, the safety rules, and the link to the server |
@@ -54,4 +55,4 @@ The game lives on one device only. **Save a copy** in the parent corner puts all
 | `docs/architecture.md` | How the code fits together |
 | `docs/licenses.md` | Where every asset comes from |
 
-Daddy's letters are in `game/data/words.js`. Add a line, raise the number in `sw.js`, and it arrives in the mailbox. A new letter has no recording until one is made (`docs/architecture.md`, Voices); until then it has no Read it to me button.
+Daddy's first thirty letters are in `game/data/words.js` and do not change. More of them go through `tools/letters/README.md`, which starts with him reading them. A new letter has no recording until one is made (`docs/architecture.md`, Voices); until then it has no Read it to me button.
