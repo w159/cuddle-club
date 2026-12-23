@@ -27,7 +27,7 @@ import { mapPic, bigMap, menu, pearlBox, endCard } from './ui.js';
 const say = k => speak(N[k][0]), PI = Math.PI;
 export class Drift {
   constructor(home) {
-    this.home = home; this.drift = true; this.hud = home.hud; this.input = home.input; this.mode = 'cut'; this.tweens = []; this.goalT = 0; this.act = null; this.zone = ''; this.bounces = 0; this.clockT = 0;
+    this.home = home; this.drift = true; this.hud = home.hud; this.input = home.input; this.mode = 'cut'; this.tweens = []; this.goalT = 0; this.act = null; this.zone = ''; this.angles = [2.2, 1.95, -2.2, -1.95, 2.45, -2.45, 1.7, -1.7, 1.25, -1.25]; /* from behind the pet, so that the friend's face is in the picture */ this.bounces = 0; this.clockT = 0;
     this.W = new DriftWorld(A.tier ?? 2); this.scene = this.W.scene; this.fx = new FX(this.scene); this.cam = new THREE.PerspectiveCamera(48, 1, 0.1, 700); this.rig = new Rig(this.cam, this.W); const d = D(), p = d.at && this.W.T.on(d.at[0], d.at[1], -1) ? d.at : SPOTS.start;
     this.player = new Player(this.W, this.scene, this.fx, p[0], p[1]); this.body = this.player.body; this.body.yaw = PI; this.player.abilities(50); this.W.T.feet = () => this.body.p.y; this.safe = this.body.p.clone(); this.player.onLand = q => this.landed(q);
     this.beam = beam('#a8f0ff'); this.beam.visible = false; this.scene.add(this.beam); this.stars = { point: (x, y, z) => { this.beam.visible = x !== undefined; if (this.beam.visible) this.beam.position.set(x, y, z); } };
