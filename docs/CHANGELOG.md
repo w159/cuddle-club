@@ -14,6 +14,8 @@
 - Every place has a quiet sound of its own: leaves and birds, waves and gulls, wind, crickets and an owl at night, the crackle of the fire.
 - Windows are cream paper with a stitched edge, buttons are felt, titles are wooden signs, and curtains close and open between places.
 - Paint sits on a wooden easel table with paper tags for the tools. While the clubhouse is being decorated its roof comes off like a doll's house, so no picture on the wall is hidden on tall screens.
+- Portraits of the friends are drawn ahead of time and their shaders are kept. Before, the game stood still for a moment when a friend's first message came in.
+- Fixed: a game that ended could trip over its own timers and stop the picture for a moment.
 
 ## v10, branch feature/christmas-letters: letters for the holidays
 
