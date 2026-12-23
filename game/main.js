@@ -36,7 +36,7 @@ function frame(t) {
   stats.work += (performance.now() - now - stats.work) * 0.05; // milliseconds of work in a frame, smoothed
 }
 // swap the whole view for another scene (home, dressing room), with a quick fade
-export function setStage(st) { const f = el('<div class="fade thru"></div>'); root().appendChild(f); return new Promise(r => setTimeout(() => { const old = A.stage; if (old && old.close) old.close(); A.stage = st; if (A.game && A.game.hud) { A.game.hud.show(!st && A.game.mode === 'play'); A.game.syncInput(); A.game.input.release(); } resize(); if (!st) A.game.song(); r(); requestAnimationFrame(() => { f.classList.add('out'); setTimeout(() => f.remove(), 320); }); }, 200)); }
+export function setStage(st) { if (!st && A.away && A.stage !== A.away) st = A.away; const f = el('<div class="fade thru"></div>'); root().appendChild(f); return new Promise(r => setTimeout(() => { const old = A.stage; if (old && old.close) old.close(); A.stage = st; if (A.game && A.game.hud) { A.game.hud.show(!st && A.game.mode === 'play'); A.game.syncInput(); A.game.input.release(); } resize(); if (!st) A.game.song(); else if (st.shown) st.shown(); r(); requestAnimationFrame(() => { f.classList.add('out'); setTimeout(() => f.remove(), 320); }); }, 200)); }
 A.setStage = setStage;
 
 async function start() {

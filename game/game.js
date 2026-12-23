@@ -3,7 +3,7 @@ import { THREE, U, clamp, damp, lerp, col, smooth, starShape } from './gfx/core.
 import { World, PLACES, ZONES } from './world/world.js';
 import { drawIsland } from './world/mapimg.js';
 import { FX } from './play/fx.js';
-import { Player } from './play/player.js';
+import { Player, TRAIL } from './play/player.js';
 import { Rig } from './play/camera.js';
 import { Input } from './play/input.js';
 import { Stars, GEAR, HIDDEN } from './play/stars.js';
@@ -23,13 +23,16 @@ import { Solids } from './world/collide.js';
 
 const SONG = { green: 'green', woods: 'woods', beach: 'beach', canyon: 'canyon', peak: 'peak' };
 const WAY = {};
+TRAIL.aurora = { shape: 'puff', color: ['#7dffd0', '#a8f0ff', '#c39bff', '#ffa8e8'], size: 0.42, grow: 0.7, grav: -0.5 }; // a gift from the Drift
 export class Game {
   constructor(quality) { this.W = new World(quality); this.scene = this.W.scene; this.fx = new FX(this.scene); this.tweens = []; this.clock = 0.1; this.zone = 'green'; this.act = null; this.mode = 'title'; this.goalT = 0; this.cam = new THREE.PerspectiveCamera(48, 1, 0.1, 700); this.rig = new Rig(this.cam, this.W); A.mapImg = drawIsland(this.W.T); }
   start() { // once there is a pet to play as
     const at = S.at && this.safe(S.at) ? S.at : PLACES.spawn; this.player = new Player(this.W, this.scene, this.fx, at[0], at[1]); this.body = this.player.body; this.body.yaw = Math.PI; this.stars = new Stars(this.W, this.fx); this.stars.game = this; this.friends = new Friends(this.W, this.fx, this); this.garden = new Garden(this); this.toys = new Toys(this); actPosts(this); this.places(); this.player.abilities(S.stars.length); this.pals(); this.lamp();
-    this.hud = new Hud(k => this.press(k)); this.input = new Input(A.canvas, this.hud); const on = this.input.on; on.jump = () => this.press('jump'); on.jumpUp = () => this.press('jumpUp'); on.act = () => this.press('act'); on.map = () => this.press('map'); on.menu = () => this.press('menu'); on.emote = () => this.emote(); on.find = () => this.press('goal'); on.wake = () => wake(); on.tap = e => { if (!A.stage) this.tap(e); }; on.menuKey = (k, e) => this.menuKey(k, e);
-    onPanels(n => { this.syncInput(); if (n) this.input.release(); }); this.mailDot(); this.portrait(); bus.on('pet', () => { this.player.swap(); this.portrait(); this.palsRefresh(); }); bus.on('dress', () => { this.player.actor.redress(); this.portrait(); }); bus.on('gear', () => this.player.gear()); this.rig.aspect(innerWidth / innerHeight); this.rig.snap(this.body);
+    this.hud = new Hud(k => this.press(k)); this.input = new Input(A.canvas, this.hud); const on = this.input.on; on.jump = () => this.press('jump'); on.jumpUp = () => this.press('jumpUp'); on.act = () => this.press('act'); on.map = () => this.press('map'); on.menu = () => this.press('menu'); on.emote = () => this.emote(); on.find = () => this.press('goal'); on.wake = () => wake(); on.tap = e => { if (!A.stage) this.tap(e); else if (A.stage.tap) A.stage.tap(e); }; on.menuKey = (k, e) => this.menuKey(k, e);
+    onPanels(n => { this.syncInput(); if (n) this.input.release(); }); this.mailDot(); this.portrait(); bus.on('pet', () => { this.player.swap(); this.portrait(); this.palsRefresh(); }); bus.on('dress', () => { this.player.actor.redress(); this.portrait(); }); bus.on('gear', () => this.player.gear()); this.rig.aspect(innerWidth / innerHeight); this.rig.snap(this.body); this.boat();
   }
+  // all 50 stars home: a cloud boat waits at the pier (the Drift, game/drift/)
+  boat() { if (S.stars.length >= 50) import('./drift/gate.js').then(m => m.gate(this)).catch(e => console.warn('no boat', e)); }
   safe(p) { return Array.isArray(p) && Number.isFinite(p[0] + p[1]) && this.W.T.height(p[0], p[1]) > 0.3; }
   portrait() { this.hud.portrait(petThumb(cur(), 'head')); }
   play() { this.mode = 'play'; this.began = performance.now(); this.hud.show(true); this.syncInput(); this.rig.free(); this.song(); }
@@ -75,7 +78,7 @@ export class Game {
     this.player.abilities(S.stars.length); if (g.id === 'rainbow') { if (!S.owned.includes('rainbow')) S.owned.push('rainbow'); S.gear.trail = 'rainbow'; } save(true); if (g.id === 'festival') return this.festival(); sfx.fanfare(); confetti(90); this.player.actor.anim.play('dance1', 9);
     return new Promise(r => { const p = panel({ cls: 'prize', html: `<div class="ray"></div><div class="mid">${icon(g.icon, 'huge')}<p class="soft">The lighthouse is brighter!</p><h2>${g.name}</h2><p class="say">${g.text}</p></div>`, buttons: [{ label: 'Yay!', icon: 'check', cls: 'big' }], say: `You got the ${g.name.replace(/^The /, '')}! ${g.text}`, keep: true, onClose: () => { this.player.actor.anim.stop(); r(); } }); p.el.classList.add('clear'); });
   }
-  async festival() { this.clock = 0.8; this.W.sky.setClock(0.8); playSong('dance2'); this.beamM.uniforms.k.value = 0.9; const [x, z] = PLACES.lighthouse, y = this.W.T.height(x, z); let t = 0; await this.look([x + 30, y + 9, z + 40], [x, y + 9, z], 14, dt => { t -= dt; if (t < 0) { t = 0.42; this.firework(x + (Math.random() - 0.5) * 50, y + 14 + Math.random() * 16, z - 5 + (Math.random() - 0.5) * 24); } }, 1.2); await A.open('festival'); }
+  async festival() { this.clock = 0.8; this.W.sky.setClock(0.8); playSong('dance2'); this.beamM.uniforms.k.value = 0.9; const [x, z] = PLACES.lighthouse, y = this.W.T.height(x, z); let t = 0; await this.look([x + 30, y + 9, z + 40], [x, y + 9, z], 14, dt => { t -= dt; if (t < 0) { t = 0.42; this.firework(x + (Math.random() - 0.5) * 50, y + 14 + Math.random() * 16, z - 5 + (Math.random() - 0.5) * 24); } }, 1.2); await A.open('festival'); this.boat(); }
   firework(x, y, z) { sfx.firework(); const c = ['#ff6f59', '#ffc53d', '#35c081', '#6cc5ff', '#b79bff', '#ff8fb0'][Math.floor(Math.random() * 6)]; this.fx.burst(x, y, z, 44, { shape: 'star', color: [c, '#ffffff'], size: 0.95, speed: 13, grav: 4, life: 1.7, drag: 1.5, ball: true, spin: 2 }); }
 
   // ---------- small helpers ----------
@@ -109,7 +112,7 @@ export class Game {
     if (!hit) return; this.player.auto = { ...hit, t: 0 }; this.fx.add(hit.x, Math.max(0.05, this.W.T.height(hit.x, hit.z)) + 0.15, hit.z, 0, 0, 0, { shape: 'ring', color: '#fff', size: 0.9, life: 0.5, grow: 0.8 }); if (this.leave) { const f = this.leave; this.leave = null; f(); }
   }
   // ---------- what the pointer says ----------
-  goal() { const p = this.player.p; if (this.track) { const t = this.track(p); if (t) return t; this.track = null; } const q = this.friends.target(p); if (q) return q; if (!S.seen.pip) return { x: 3.4, z: -0.6, y: 3.3, text: 'Say hello to Captain Pip' }; const s = this.stars.next(p, this.zone); if (s && Math.hypot(s.x - p.x, s.z - p.z) < 95) return { x: s.x, y: s.y, z: s.z, text: `${s.name}: ${s.hint}`, star: true }; const f = this.friends.list.filter(f => this.friends.q(f.id).s === 0 && (f.need || 0) <= S.stars.length).sort((a, b) => Math.hypot(a.at[0] - p.x, a.at[1] - p.z) - Math.hypot(b.at[0] - p.x, b.at[1] - p.z))[0]; if (f) return { x: f.at[0], y: f.a.p.y, z: f.at[1], text: `${f.pet.name.replace('Captain ', '')} needs help` }; if (s) return { x: s.x, y: s.y, z: s.z, text: `${s.name}: ${s.hint}`, star: true }; const a = ACTS.find(a => !S.stars.includes(`a-${a.id}-2`)); if (a) return { x: a.at[0], y: this.W.T.height(...a.at), z: a.at[1], text: S.stars.includes(`a-${a.id}-1`) ? `Win gold in ${a.name}` : `Try ${a.name}` }; return null; }
+  goal() { const p = this.player.p; if (this.track) { const t = this.track(p); if (t) return t; this.track = null; } const q = this.friends.target(p); if (q) return q; if (!S.seen.pip) return { x: 3.4, z: -0.6, y: 3.3, text: 'Say hello to Captain Pip' }; const s = this.stars.next(p, this.zone); if (s && Math.hypot(s.x - p.x, s.z - p.z) < 95) return { x: s.x, y: s.y, z: s.z, text: `${s.name}: ${s.hint}`, star: true }; const f = this.friends.list.filter(f => this.friends.q(f.id).s === 0 && (f.need || 0) <= S.stars.length).sort((a, b) => Math.hypot(a.at[0] - p.x, a.at[1] - p.z) - Math.hypot(b.at[0] - p.x, b.at[1] - p.z))[0]; if (f) return { x: f.at[0], y: f.a.p.y, z: f.at[1], text: `${f.pet.name.replace('Captain ', '')} needs help` }; if (s) return { x: s.x, y: s.y, z: s.z, text: `${s.name}: ${s.hint}`, star: true }; const a = ACTS.find(a => !S.stars.includes(`a-${a.id}-2`)); if (a) return { x: a.at[0], y: this.W.T.height(...a.at), z: a.at[1], text: S.stars.includes(`a-${a.id}-1`) ? `Win gold in ${a.name}` : `Try ${a.name}` }; return this.boatGoal ? this.boatGoal() : null; }
   pointer(dt) {
     this.goalT -= dt; const p = this.player.p, h = this.hud; if (this.goalT < 0) { this.goalT = 0.2; this.g = this.act ? null : this.goal(); if (this.g && !this.g.soft) { const d = Math.hypot(this.g.x - p.x, this.g.z - p.z); if (d > 7) this.stars.point(this.g.x, Math.min(this.g.y, this.W.T.height(this.g.x, this.g.z) + 1), this.g.z); else this.stars.point(); } else this.stars.point(); this.mapNow(); }
     const g = this.g; if (!g) { h.setGoal(); return; } const dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz), y = this.rig.yaw, c = Math.cos(y), n = Math.sin(y); h.setGoal(g.text, Math.atan2(dx * c - dz * n, -(dx * n + dz * c)), d);
