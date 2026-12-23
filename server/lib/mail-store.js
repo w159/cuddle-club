@@ -32,8 +32,8 @@ export function sqlStore(query) {
 
     // ---------- from the children to Daddy ----------
     async given(id) { return (await q('select 1 from cuddle_back where id = $1', [id])).length > 0; },
-    async give({ id, place, body, pic, size, most }) { // in one step, so two that arrive together cannot both take the last room
-      const r = await q(`with used as (select coalesce(sum(size), 0)::float8 as n from cuddle_back) insert into cuddle_back (id, place, body, pic, size) select $1, $2, decode($3, 'base64'), decode($4, 'base64'), $5 from used where n + $5 <= $6 on conflict (id) do nothing returning id`, [id, place, b64(body), b64(pic), size, most]); return r.length > 0 || (await q('select 1 from cuddle_back where id = $1', [id])).length > 0;
+    async give({ id, place, body, pic, size, most }) { // two that arrive together may go a little over
+      const r = await q(`with used as (select coalesce(sum(size), 0)::float8 as n from cuddle_back) insert into cuddle_back (id, place, body, pic, size) select $1, $2, decode($3, 'base64'), decode($4, 'base64'), $5::int from used where n + $5::int <= $6::float8 on conflict (id) do nothing returning id`, [id, place, b64(body), b64(pic), size, most]); return r.length > 0 || (await q('select 1 from cuddle_back where id = $1', [id])).length > 0;
     },
     async gifts(n) { return (await q(`select id, ${ms('sent')} as t, place, encode(body, 'base64') as body, pic is not null as has, size from cuddle_back where gone is null order by sent desc, id limit $1`, [n])).map(r => ({ ...r, body: buf(r.body) })); },
     async pic(id) { const r = await q(`select encode(pic, 'base64') as pic from cuddle_back where id = $1 and gone is null`, [id]); return r.length ? buf(r[0].pic) : null; },

@@ -27,12 +27,12 @@
     <input id="code" type="password" name="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" maxlength="100" aria-label="Your code" placeholder="Your code">
     <button class="btn rose" type="submit">Open</button>
     <p class="msg" role="status"></p>
-    <p class="soft">Do not type this code on their iPad. Without it, nobody there can write to them as you.</p>
+    <p class="soft">Do not type this code on their iPad. Without it, nobody there can write to them as you, or see what they sent you.</p>
   </form>
 </main>
 
 <main id="app" hidden>
-  <nav role="tablist"><button type="button" role="tab" data-tab="new" aria-selected="true">New letter</button><button type="button" role="tab" data-tab="sent" aria-selected="false">Sent</button></nav>
+  <nav role="tablist"><button type="button" role="tab" data-tab="new" aria-selected="true">New letter</button><button type="button" role="tab" data-tab="sent" aria-selected="false">Sent</button><button type="button" role="tab" data-tab="given" aria-selected="false">From them<b class="new" hidden></b></button></nav>
 
   <section id="new" role="tabpanel">
     <div class="done card" hidden><span data-i="heart"></span><h2>Sent!</h2><p>It goes into the mailbox the next time the game is open with internet.</p><button type="button" class="btn rose again">Write another</button></div>
@@ -61,6 +61,12 @@
     <p class="msg lmsg" role="status"></p>
     <div class="list"></div>
     <button type="button" class="link forget">Forget the code on this phone</button>
+  </section>
+
+  <section id="given" role="tabpanel" hidden>
+    <p class="msg gmsg" role="status"></p>
+    <div class="gifts"></div>
+    <button type="button" class="btn plain more" hidden>Show older ones</button>
   </section>
 </main>
 <noscript><p>This page needs JavaScript turned on.</p></noscript>
