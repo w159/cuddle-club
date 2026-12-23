@@ -16,6 +16,7 @@ import { $, $$, el, root, icon, btn, toast, panelOpen } from '../ui/kit.js';
 import { ambience } from '../ambience.js';
 import { care } from './care.js';
 import { decorate } from './decorate.js';
+import { goodnight } from '../opening.js';
 
 const FLAT = { height: () => 0, slope: () => 1, normal: (x, z, n) => n.set(0, 1, 0), maskAt: () => 0 }, deco = id => DECOR.find(d => d.id === id);
 export const spotX = x => x - 4.5, spotZ = z => z - 3.5;
@@ -29,7 +30,7 @@ export class Home {
     this.g = g; const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(38, 1, 0.1, 80); this.fx = new FX(s, 500); this.walk = true; s.background = new THREE.Color('#3b2418'); this.hemi = new THREE.HemisphereLight('#eef8ff', '#dcb0bd', 1.95); const l = this.sun = new THREE.DirectionalLight('#fff0d4', 2.2); l.position.set(3.5, 9, 7.5); l.castShadow = true; l.shadow.mapSize.set(1536, 1536); Object.assign(l.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 26 }); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.05; s.add(this.hemi, l);
     this.fix = fixtures(); this.fix.kitchen.position.set(-4.55, 0, -3.95); this.fix.tub.position.set(4.25, 0, -3.35); this.fix.mat.position.set(0, 0, 4.35); s.add(this.fix.kitchen, this.fix.tub, this.fix.mat); this.items = []; this.art = []; this.solids = new Solids(); this.room(); this.lay(); this.hang();
     this.body = new Body({ T: FLAT, solids: this.solids }, 0, 3.2); this.body.yaw = Math.PI; this.body.max = 5.2; this.me = new Actor(cur(), s); this.pals = S.pets.filter(p => p.id !== S.cur).slice(0, 5).map((p, i) => { const a = new Actor(p, s); a.at([-2.6, 2.4, -1, 1.2, 3.4][i], 0, [0.6, -0.4, -2.2, 1.6, 1.8][i], (i * 1.3) % 6); a.idle = 1 + i * 1.7; return a; });
-    this.ui = el(`<div class="thru" style="position:absolute;inset:0"><button type="button" class="btn plain out" style="pointer-events:auto">${icon('back')}<span>Outside</span></button><div class="homebar" style="pointer-events:auto">${btn('Care', 'heart', 'rose', 'data-k="care"')}${btn('Decorate', 'shapes', 'sky', 'data-k="deco"')}</div></div>`); root().appendChild(this.ui); $('.out', this.ui).onclick = () => this.leave(); $$('[data-k]', this.ui).forEach(b => b.onclick = () => { sfx.tap(); b.dataset.k === 'care' ? this.care() : this.decorate(); }); this.view = { x: 0, y: 4.7, z: 12.2, lx: 0, ly: 1.15, lz: 0.2 }; this.start = start;
+    this.ui = el(`<div class="thru" style="position:absolute;inset:0"><button type="button" class="btn plain out" style="pointer-events:auto">${icon('back')}<span>Outside</span></button><div class="homebar" style="pointer-events:auto">${btn('Care', 'heart', 'rose', 'data-k="care"')}${btn('Decorate', 'shapes', 'sky', 'data-k="deco"')}<button type="button" class="btn round grape" data-k="night" aria-label="Good night">${icon('moon')}</button></div></div>`); root().appendChild(this.ui); $('.out', this.ui).onclick = () => this.leave(); $$('[data-k]', this.ui).forEach(b => b.onclick = () => { sfx.tap(); ({ care: () => this.care(), deco: () => this.decorate(), night: () => this.goodnight() })[b.dataset.k](); }); this.view = { x: 0, y: 4.7, z: 12.2, lx: 0, ly: 1.15, lz: 0.2 }; this.start = start;
     const b = this.body; b.ev = { jump: () => { sfx.jump(); this.me.anim.boing(0.3); }, land: d => { if (Math.abs(d.v) > 3) { sfx.land(); this.me.anim.boing(-0.25); this.fx.dust(b.p.x, b.p.y, b.p.z, '#fff', 4); } if (d.on && d.on.bounce) { b.launch(d.on.bounce); sfx.boing(1.1); this.me.anim.boing(0.5); } } };
   }
   room() { if (this.rm) { this.scene.remove(this.rm); this.rm.traverse(o => o.geometry && o.geometry.dispose()); } const r = ROOMS.find(r => r.id === S.room.theme) || ROOMS[0]; this.rm = buildRoom(r, this.g.W.sky.u, { names: kids(), art: S.art }); this.scene.add(this.rm); this.shine(); }
@@ -52,6 +53,7 @@ export class Home {
   press(k) { if (this.mode) { return; } if (k === 'jump') { if (this.seatOn) { const s = this.seatOn; this.seatOn = null; this.body.teleport(s.x + Math.sin(s.yaw) * 0.9, s.z + Math.cos(s.yaw) * 0.9, 0.4); } this.held = true; this.body.jump(); } else if (k === 'jumpUp') this.held = false; else if (k === 'act' && this.n) { sfx.tap(); this.n.act(); } else if (k === 'emote') this.me.anim.play(['wave', 'dance1', 'spin', 'dance2'][Math.floor(Math.random() * 4)], 1.3); else if (k === 'menu') A.open('menu'); }
   care(t) { this.seatOn = null; this.mode = care(this, t); this.bars(false); }
   decorate() { this.seatOn = null; this.mode = decorate(this); this.bars(false); }
+  goodnight() { this.seatOn = null; this.mode = goodnight(this); this.bars(false); }
   back() { this.mode = null; this.walk = true; this.bars(true); this.g.syncInput(); }
   bars(v) { this.ui.style.display = v ? '' : 'none'; this.g.hud.h.classList.toggle('homemode', !v); this.g.hud.setAct(null); this.n = null; }
   leave() { if (this.gone) return; this.gone = 1; sfx.door(); save(true); A.setStage(null); }

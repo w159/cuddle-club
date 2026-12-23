@@ -55,7 +55,7 @@ CH.lights_lambert_fragment = `
 	#ifdef CC_TIPS
 		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.92, 0.94 ), sk * 0.66 );
 	#else
-		float on = sn.y + 0.10 * sin( vIsle.x * 5.0 + vIsle.y * 3.0 ) * sin( vIsle.z * 4.3 + 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.93, 0.96, 1.0 ), sk * smoothstep( 0.50, 0.60, on ) );
+		float on = sn.y + 0.10 * sin( vIsle.x * 5.0 + vIsle.y * 3.0 ) * sin( vIsle.z * 4.3 + 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.85, 0.93 ), sk * smoothstep( 0.50, 0.60, on ) );
 	#endif
 	}
 #endif
