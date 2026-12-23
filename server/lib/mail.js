@@ -8,6 +8,7 @@ import { ORIGINS } from './app.js';
 import { HEARTS } from './hearts.js';
 
 export const SEND_FROM = 'https://cuddle-club-friends.vercel.app'; // Daddy's page is beside this server and nowhere else
+const nameOf = n => String(n || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 14); // as long as a name in the game can be
 export const MOST = { clip: 4e6, text: 2000, room: 700e6, sends: 60, syncs: 3000, clips: 600, wrong: 10, pic: 750000, shelf: 200e6, gives: 60 }; // room for his letters, shelf for what the children give: the free storage is 1 GB
 const HOUR = 3600000, hash = s => createHash('sha256').update(String(s)).digest(), same = (a, b) => timingSafeEqual(hash(a), hash(b));
 class Bad extends Error { constructor(why, status = 400) { super(why); this.status = status; } }
@@ -42,15 +43,15 @@ export function makeMail({ env, store, now = Date.now, wrongWait = 400 }) {
     },
     async clip(b) { await limit('clip', MOST.clips); return sound(idOf(b.id)); },
     async may() { return { ok: true }; }, // the parent corner asks this before it switches sending on
-    async give(b, place) { // a heart from the list, or one picture. Whatever else is sent along is not kept
+    async give(b, place) { // a heart from the list, or one picture, and whose it is. Whatever else is sent along is not kept
       const id = idOf(b.id), heart = HEARTS.some(h => h[0] === b.heart) ? b.heart : null; let pic = null; if (!heart) { if (typeof b.data !== 'string' || !b.data) throw new Bad('empty'); pic = Buffer.from(b.data, 'base64'); if (pic.length > MOST.pic) throw new Bad('too big', 413); if (!pictureType(pic)) throw new Bad('not a picture', 415); }
-      if (await store.given(id)) return { ok: true }; await limit('give', MOST.gives); const body = keys().seal(id + ' back', Buffer.from(JSON.stringify({ heart }))), sealed = pic && keys().seal(id + ' pic', pic);
+      if (await store.given(id)) return { ok: true }; await limit('give', MOST.gives); const body = keys().seal(id + ' back', Buffer.from(JSON.stringify({ heart, from: nameOf(b.from) }))), sealed = pic && keys().seal(id + ' pic', pic);
       if (!await store.give({ id, place, body, pic: sealed, size: body.length + (sealed ? sealed.length : 0), most: MOST.shelf })) throw new Bad('no room', 507); return { ok: true };
     },
   }, DADDY = { // with Daddy's code: write, look back, take back, and see what the children gave
     async hello() { return { ok: true }; },
     async send(b, place, clip) {
-      const id = idOf(b.id), text = String(b.text || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f\u2028\u2029]/g, ' ').trim(); const to = String(b.to || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 14); if (text.length > MOST.text) throw new Bad('too many words', 413); if (!text && !clip) throw new Bad('empty');
+      const id = idOf(b.id), text = String(b.text || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f\u2028\u2029]/g, ' ').trim(); const to = nameOf(b.to); if (text.length > MOST.text) throw new Bad('too many words', 413); if (!text && !clip) throw new Bad('empty');
       let type = null; if (clip) { if (clip.length > MOST.clip) throw new Bad('too long', 413); type = soundType(clip); if (!type) throw new Bad('not a recording', 415); }
       await limit('send', MOST.sends); const secs = clip ? Math.max(0, Math.min(3600, Math.round(Number(b.secs)) || 0)) : 0, body = keys().seal(id, Buffer.from(JSON.stringify({ text, to, secs, type }))), sealed = clip && keys().seal(id + ' clip', clip), size = body.length + (sealed ? sealed.length : 0);
       if (!await store.add({ id, body, clip: sealed, size, most: MOST.room })) throw new Bad('no room', 507); return { ok: true, id }; // the same letter sent twice (a lost answer) is kept once
@@ -58,7 +59,7 @@ export function makeMail({ env, store, now = Date.now, wrongWait = 400 }) {
     async sent() { return { letters: (await store.sent(300)).map(r => ({ ...read(r), seen: r.seen })) }; },
     async play(b) { return sound(idOf(b.id)); },
     async back(b) { return { ok: await store.back(idOf(b.id)) }; },
-    async given() { const l = await store.gifts(500); return { gifts: l.map(g => { const o = keys().open(g.id + ' back', g.body); return { id: g.id, t: g.t, place: g.place, has: g.has, ...(o ? { heart: JSON.parse(o).heart } : { shut: true }) }; }), full: l.reduce((n, g) => n + g.size, 0) / MOST.shelf }; },
+    async given() { const l = await store.gifts(500); return { gifts: l.map(g => { const o = keys().open(g.id + ' back', g.body); return { id: g.id, t: g.t, place: g.place, has: g.has, ...(o ? { from: '', ...JSON.parse(o) } : { shut: true }) }; }), full: l.reduce((n, g) => n + g.size, 0) / MOST.shelf }; },
     async look(b) { const id = idOf(b.id), p = await store.pic(id), o = p && keys().open(id + ' pic', p); if (!o) throw new Bad('no picture', 404); return o; },
     async drop(b) { return { ok: await store.drop(idOf(b.id)) }; },
   };

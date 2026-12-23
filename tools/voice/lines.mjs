@@ -78,6 +78,21 @@ for (const r of RIDDLES) r.slice(1).forEach(t => add('coral', t, 'curious')); CO
 add('rusty', RUSTY.you, 'bright'); RUSTY.won.forEach(t => add('rusty', t, 'cheer')); RUSTY.lost.forEach(t => add('rusty', t, 'giggle')); add('rusty', RUSTY.draw, 'kind');
 for (const k of ['hero', 'place', 'thing']) Object.values(TALES[k]).forEach(t => add('fern', t, k === 'thing' ? 'secret' : 'wonder')); TALES.end.forEach(t => add('fern', t, 'bright'));
 
+// What is said out loud in the voice Daddy chose on Dec 23, 2026: a group of letters ('winter'), one letter ('winter.4') or 'fun', the small games.
+// Anything else is text, and the game shows no "Read it to me" for a line with no recording. Letters are added here a batch at a time, once they are recorded.
+export const ALOUD = ['christmaseve', 'christmas', 'newyear', 'newyearseve',
+  'winter.4', 'winter.10', 'winter.8', 'winter.3', 'winter.7', 'winter.6', 'winter.9', 'winter.0', 'winter.11', 'winter.2', 'winter.1', 'winter.5', 'love.18', 'storm.13', 'cold.1', 'cold.9', 'night.2', 'love.8', 'storm.4', 'cold.8', 'cold.2', 'cold.7', 'storm.9', 'milestone.0', 'animals.2', 'grow.7', 'cold.5', 'trying.9', 'weekend.0', 'weekend.2', 'cold.3', 'home.3', 'cold.6', 'you.0', 'friends.5', 'kind.3', 'oops.6', 'curious.5', 'school.4', 'friday.1', 'curious.0', 'friday.2', 'smalldays.3', 'home.0', 'sunny.5', 'rain.5', 'night.13', 'body.0', 'friends.4', 'oops.2', 'storm.1'], aloud = (g, i) => ALOUD.includes(g) || ALOUD.includes(`${g}.${i}`);
+
+// ---------- the small games in the mailbox and the paper planes, in a file of their own ----------
+const F = await import('../../game/data/today.js'), fun = (t, mood) => { if (ALOUD.includes('fun')) n(t, mood, { pack: 'fun' }); }, GROUP = { any: 'bright', calm: 'soft', wet: 'bright', hot: 'bright', cold: 'bright', two: 'excited' };
+for (const [g, l] of Object.entries(F.DO)) l.forEach(t => (t.includes('{sib}') ? ['Briar', 'Jude'] : ['']).forEach(who => fun(t.replace(/\{sib\}/g, who), GROUP[g])));
+F.RATHER.forEach(q => fun(`Would you rather ${q[0]}, or ${q[1]}?`, 'curious')); F.RHYME.forEach(q => { fun(q[0], 'giggle'); fun(`${q[0]} ${q[1]}.`, 'giggle'); }); F.TRUE.forEach(q => { fun(q[0], 'wonder'); fun(q[2], q[1] ? 'teach' : 'giggle'); }); F.CHEER.forEach(t => fun(t, 'excited')); F.CODE.forEach(t => fun(`${t[0].toUpperCase()}${t.slice(1)}!`, 'cheer'));
+fun('Every picture is a letter. Find the letter for the one that shines.', 'teach'); fun('Pull the plane back, then let go!', 'excited');
+
+// ---------- more letters from Daddy, the ones he has read and kept, for each of his children by name. The holidays share a file, and every other group has its own, so that a letter fetches a small one ----------
+const { LETTERS } = await import('../../game/data/letters.js'), HOLIDAY = ['christmaseve', 'christmas', 'newyearseve', 'newyear'], TONE = { silly: 'giggle', aprilfools: 'giggle', night: 'soft', hardday: 'soft', storm: 'soft', wonder: 'wonder', curious: 'curious', july4: 'excited', birthday: 'excited', 'christmaseve.1': 'secret', 'christmaseve.2': 'giggle', 'christmas.1': 'giggle', 'christmas.3': 'soft', 'christmas.4': 'bright', 'newyearseve.0': 'kind', 'newyearseve.1': 'bright', 'newyear.0': 'giggle', 'newyear.1': 'bright', 'newyear.3': 'bright' };
+for (const id of ALOUD.flatMap(q => LETTERS[q] ? Object.keys(LETTERS[q]).map(i => `${q}.${i}`) : /\./.test(q) ? [q] : [])) { const [g, i] = id.split('.'), t = LETTERS[g][i]; (/\{(child|sib)\}/.test(t) ? [['Briar', 'Jude'], ['Jude', 'Briar']] : [['', '']]).forEach(([me, other]) => add('daddy', fill(t.replace(/\{child\}/g, me).replace(/\{sib\}/g, other)), TONE[`${g}.${i}`] || TONE[g] || 'love', { pack: HOLIDAY.includes(g) ? 'holiday' : 'letters-' + g })); } // in the order of the list, so that the numbers of the lines before stay the same
+
 // ---------- sending something to Daddy ----------
 const SEND = { pick: 'love', sure: 'curious', sent: 'cheer', net: 'kind', later: 'kind', help: 'kind', many: 'excited', full: 'kind', off: 'kind', fail: 'oops' };
 for (const [k, l] of Object.entries(SENDING)) l.forEach(t => n(fill(t), SEND[k]));

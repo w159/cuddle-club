@@ -83,14 +83,14 @@ Off until a parent switches on Send to Daddy in the parent corner. The same page
 | `do` | Header | Sends | Gets |
 |---|---|---|---|
 | `may` | `x-family-code` | | `ok`: the server is ready and the code is right |
-| `give` | `x-family-code` | `device`, `id`, and either `heart` (a name from `lib/hearts.js`) or `data` (a JPEG in base64, 750 KB at most) | `ok`. The same id twice is kept once |
-| `given` | `x-daddy-code` | | `gifts`: `id`, `t`, `place` (`live` or `copy`), `heart` or `has` (a picture). `full`: how full the shelf is, 0 to 1 |
+| `give` | `x-family-code` | `device`, `id`, `from` (the child's name), and either `heart` (a name from `lib/hearts.js`) or `data` (a JPEG in base64, 750 KB at most) | `ok`. The same id twice is kept once |
+| `given` | `x-daddy-code` | | `gifts`: `id`, `t`, `place` (`live` or `copy`), `from`, `heart` or `has` (a picture). `full`: how full the shelf is, 0 to 1 |
 | `look` | `x-daddy-code` | `id` | the picture |
 | `drop` | `x-daddy-code` | `id` | `ok` |
 
 - `cuddle_back` holds one row for each, locked like the letters. Which kind it is and the picture cannot be read in the database.
-- `device` is checked by nobody and not kept. No name is sent, so the page cannot say which child it was.
-- Limits: 60 a day here and 20 a day on each device, and 200 MB in all. When the shelf is full, new ones wait on the iPad. Nothing is let go by itself: Daddy deletes what he does not want to keep.
+- `from` is the name of the child it is from, at most 14 letters, locked away with the heart. `device` is checked by nobody and not kept.
+- Limits: 60 a day here and 20 a day for each child on a device, and 200 MB in all. When the shelf is full, new ones wait on the iPad. Nothing is let go by itself: Daddy deletes what he does not want to keep.
 - Deleting wipes the picture at once. Only its id stays, so that an iPad that missed the answer cannot bring it back.
 
 `lib/hearts.js` is an exact copy of `game/data/hearts.js`; `npm test` checks that.

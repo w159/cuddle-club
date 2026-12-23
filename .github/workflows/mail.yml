@@ -3,7 +3,7 @@ name: mail
 on:
   push:
     branches: ['feature/**']
-    paths: ['server/**', 'game/data/mail.js', 'game/data/outbox.js', 'game/data/hearts.js', 'game/ui/letters.js', 'game/ui/send.js', 'game/paint/paint.js', 'game/play/chat.js', 'tests/play-mail.mjs', 'tests/play-send.mjs', 'tests/live.mjs', '.github/workflows/mail.yml']
+    paths: ['server/**', 'game/data/mail.js', 'game/data/outbox.js', 'game/data/hearts.js', 'game/ui/letters.js', 'game/ui/look.css', 'game/ui/hud.css', 'game/ui/send.js', 'game/paint/paint.js', 'game/play/chat.js', 'tests/play-mail.mjs', 'tests/play-send.mjs', 'tests/live.mjs', '.github/workflows/mail.yml']
   workflow_dispatch:
 concurrency:
   group: mail-${{ github.ref }}

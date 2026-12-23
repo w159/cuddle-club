@@ -1,10 +1,10 @@
 // Offline support: keeps the whole game on the device and answers from there first.
 // BUMP THE VERSION ON EVERY RELEASE, or installed copies keep playing the old files. `npm test` checks the list below.
-const CACHE = 'cuddle-club-v10';
+const CACHE = 'cuddle-club-v16';
 // The recorded voices are bigger than the rest of the game together, so they have a cache of their own: they are fetched once the
 // child is playing, and stay when the game gets a new version. Change this name only when the recordings change.
-const VOICES = 'cuddle-club-voices-3';
-const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze'].map(p => `game/voice/${p}.bin`);
+const VOICES = 'cuddle-club-voices-4';
+const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze', 'holiday'].map(p => `game/voice/${p}.bin`);
 const FILES = [
   './',
   'index.html',
@@ -14,17 +14,25 @@ const FILES = [
   'game/ai/guard.js',
   'game/ai/tales.js',
   'game/ai/where.js',
+  'game/ambience.js',
   'game/app.js',
   'game/audio.js',
   'game/data/alt.js',
+  'game/data/before.js',
+  'game/data/backup.js',
   'game/data/catalog.js',
   'game/data/hearts.js',
   'game/data/jobs.js',
+  'game/data/letters.js',
   'game/data/lists.js',
   'game/data/mail.js',
+  'game/data/mailbag.js',
   'game/data/media.js',
   'game/data/outbox.js',
+  'game/data/planes.js',
   'game/data/riddles.js',
+  'game/data/today.js',
+  'game/data/weather.js',
   'game/data/words.js',
   'game/fonts/fredoka.woff2',
   'game/game.js',
@@ -33,7 +41,9 @@ const FILES = [
   'game/home/care.js',
   'game/home/decorate.js',
   'game/home/home.js',
+  'game/home/room.js',
   'game/main.js',
+  'game/opening.js',
   'game/paint/brushes.js',
   'game/paint/engine.js',
   'game/paint/pages.js',
@@ -59,18 +69,26 @@ const FILES = [
   'game/play/stars.js',
   'game/play/toys.js',
   'game/save.js',
+  'game/ui/backup.js',
+  'game/ui/daily.js',
+  'game/ui/fibre.png',
+  'game/ui/fun.js',
   'game/ui/hud.css',
   'game/ui/hud.js',
   'game/ui/icons.js',
   'game/ui/kit.css',
   'game/ui/kit.js',
   'game/ui/letters.js',
+  'game/ui/look.css',
   'game/ui/love.js',
+  'game/ui/mailbox.css',
   'game/ui/paint.css',
   'game/ui/parent.js',
+  'game/ui/planes.js',
   'game/ui/screens.js',
   'game/ui/send-words.js',
   'game/ui/send.js',
+  'game/ui/skybox.js',
   'game/ui/studio.css',
   'game/ui/studio.js',
   'game/vendor/three.js',
@@ -79,13 +97,18 @@ const FILES = [
   'game/world/buildings.js',
   'game/world/collide.js',
   'game/world/decor.js',
+  'game/world/glow.js',
   'game/world/layout.js',
+  'game/world/life.js',
   'game/world/mapimg.js',
   'game/world/models.js',
   'game/world/props.js',
+  'game/world/season.js',
   'game/world/sky.js',
+  'game/world/strings.js',
   'game/world/terrain.js',
   'game/world/things.js',
+  'game/world/water.js',
   'game/world/world.js',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',
@@ -111,6 +134,7 @@ self.addEventListener('message', event => {
 });
 self.addEventListener('fetch', event => {
   const { request } = event; if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  if (request.url.endsWith('.bin')) { event.respondWith(caches.open(VOICES).then(cache => cache.match(request)).then(hit => hit || fetch(request))); return; }
+  // a voice that is heard before the rest are fetched is kept on its way through, so it is there without a network from the first minute
+  if (request.url.endsWith('.bin')) { event.respondWith(caches.open(VOICES).then(cache => cache.match(request).then(hit => hit || fetch(request.url, { cache: 'no-cache' }).then(r => { if (r.status === 200) event.waitUntil(cache.put(request, r.clone()).catch(() => {})); return r; })))); return; }
   event.respondWith(caches.open(CACHE).then(cache => cache.match(request, { ignoreSearch: true }).then(hit => hit || (request.mode === 'navigate' ? cache.match('index.html') : null))).then(hit => hit || fetch(request)));
 });

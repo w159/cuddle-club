@@ -46,6 +46,7 @@ const MED = { 1: 'medal_bronze', 2: 'medal_silver', 3: 'medal_gold' };
 export const WORD = { 1: 'Well done!', 2: 'Great job!', 3: 'Gold! Amazing!' };
 
 function begin(g, d, opts) {
+  if (g.act) g.act.stopNow(); // never two games at once
   const bar = el(`<div class="acts thru"><div class="score"></div></div>`), quit = el(`<button type="button" class="hb quit" aria-label="Pause">${icon('pause')}</button>`); root().append(bar, quit); const score = $('.score', bar), pills = {}; let over = false, paused = false, prompt = null;
   const X = { // what an activity can ask for
     g, d, opts, hard: hard(),

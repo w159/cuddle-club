@@ -1,8 +1,9 @@
 // Daddy's corner: the name game, the hug and the photo album. The mailbox is in letters.js. The words are Daddy's own and stay as he wrote them.
-import { S, cur, track, reward, pick, shuffle } from '../save.js';
+import { S, cur, track, reward, pick, shuffle, isFor } from '../save.js';
 import { playClip, stopClip, photos } from '../data/media.js';
 import { sfx, speak, hush } from '../audio.js';
 import { panel, $, $$, icon, btn, esc, confetti } from './kit.js';
+import { openPlanes } from './planes.js';
 import { letters, mailWaiting } from './letters.js';
 import { petThumb } from '../gfx/thumbs.js';
 import { sendOn, sendBox } from './send.js';
@@ -13,8 +14,8 @@ const D = { who: 'daddy' }; // the warm voice made for these words; a clip Daddy
 export const says = (key, text, ok = () => true) => playClip(key).then(r => { if (!r && ok()) speak(text, D); });
 
 export function openMail(view) {
-  if (view === 'letters' || (!view && mailWaiting())) return letters(); if (view === 'game') return nameGame(); if (view === 'hug') return hug();
-  const d = esc(dad()), c = esc(child()), p = panel({ title: `${d} loves you, ${c}!`, icon: 'hearts', cls: 'love', width: '38em', html: `<div class="lovepet"><img alt="" src="${petThumb(cur(), 'full')}">${icon('heart', 'bigheart')}</div><div class="grid3"><button type="button" class="card" data-v="letters">${icon('letter')}<span>Letters</span></button><button type="button" class="card" data-v="game">${icon('hearts')}<span>${c} ${c} game</span></button><button type="button" class="card" data-v="hug">${icon('hug')}<span>${d}'s hug</span></button></div>${sendOn() ? `<div class="row center tosend">${btn(`Send something to ${d}`, 'heart', 'rose')}</div>` : ''}<section class="album" hidden><h3>${d} and ${c}</h3><div class="strip"></div></section>`, say: `${dad()} loves you, ${child()}!`, voice: { alt: 'You are so loved!' }, onClose: stopClip });
+  if (view === 'letters' || (!view && mailWaiting())) return letters(); if (view === 'game' && isFor('briar')) return nameGame(); if (view === 'planes' && isFor('jude')) return openPlanes(); if (view === 'hug') return hug();
+  const d = esc(dad()), c = esc(child()), own = isFor('briar') ? ['game', 'hearts', `${c} ${c} game`] : isFor('jude') ? ['planes', 'plane', 'Paper planes'] : null, p = panel({ title: `${d} loves you, ${c}!`, icon: 'hearts', cls: 'love', width: '38em', html: `<div class="lovepet"><img alt="" src="${petThumb(cur(), 'full')}">${icon('heart', 'bigheart')}</div><div class="grid3"><button type="button" class="card" data-v="letters">${icon('letter')}<span>Letters</span></button>${own ? `<button type="button" class="card" data-v="${own[0]}">${icon(own[1])}<span>${own[2]}</span></button>` : ''}<button type="button" class="card" data-v="hug">${icon('hug')}<span>${d}'s hug</span></button></div>${sendOn() ? `<div class="row center tosend">${btn(`Send something to ${d}`, 'heart', 'rose')}</div>` : ''}<section class="album" hidden><h3>${d} and ${c}</h3><div class="strip"></div></section>`, say: `${dad()} loves you, ${child()}!`, voice: { alt: 'You are so loved!' }, onClose: stopClip });
   $$('[data-v]', p.body).forEach(b => b.onclick = () => { sfx.tap(); p.close(true); openMail(b.dataset.v); }); $('.lovepet', p.body).onclick = () => { sfx.voice(cur().species); speak(`${dad()} loves you so much!`, { alt: 'You are so loved!' }); };
   const ts = $('.tosend .btn', p.body); if (ts) ts.onclick = () => { sfx.tap(); p.close(true); sendBox(); };
   photos().then(l => { if (!p.open || !l.length) return; $('.album', p.body).hidden = false; $('.strip', p.body).innerHTML = l.map((q, i) => `<button type="button" data-i="${i}" aria-label="Photo ${i + 1}"><img alt="Photo ${i + 1}" src="${esc(q.url)}"></button>`).join(''); $$('[data-i]', p.body).forEach(b => b.onclick = () => { sfx.sparkle(); speak(`${dad()} and ${child()}!`, { alt: 'What a lovely picture!' }); panel({ cls: 'photo', html: `<img class="bigphoto" alt="${d} and ${c}" src="${esc(l[b.dataset.i].url)}">`, buttons: [{ label: 'Love it!', icon: 'heart', cls: 'rose' }] }); }); });

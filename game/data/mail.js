@@ -1,26 +1,28 @@
 // Letters and voice notes that Daddy sends from his phone (server/README.md, Daddy's letters). They are fetched with the family code, then
 // kept on this device in a store of their own (IndexedDB 'cuddle-club-mail'), so a letter that has arrived always opens, with or
 // without internet. A letter only counts as arrived when all of it, recording too, is safely stored.
-import { S, bus } from '../save.js';
+import { S, bus, frozen, isFor, kid, kids } from '../save.js';
 import { ai } from '../ai/brain.js';
 import { MAIL } from '../ai/where.js';
 import { lendClip } from './media.js';
 const warn = (w, e) => console.warn('Cuddle Club mail: ' + w, e && (e.message || e.name || e));
-let dbOpen = null; const list = []; // newest last: { id, t, to, text, secs, type, data, by, opened, told: { got, opened, cant } }. `to` is one child's name, or empty for all; `by` says which children opened it
+let dbOpen = null; const list = []; // newest last: { id, t, to, text, secs, type, data, by, opened, told: { got, opened, cant } }. `to` is one child's name, or empty for all; `by` says which children opened it, by the id of their game (by name before every child had a game)
 export const post = { list, state: '', at: 0 }; // state: '' not asked yet, 'ok', or why not: 'offline', 'code', 'setup', 'origin', 'busy', 'server', 'device'
-const child = () => String(S.settings.childName || '').trim() || 'Briar', key = n => String(n || '').trim().toLowerCase();
-export const mine = () => list.filter(l => !l.to || key(l.to) === key(child())); // what the child who is playing may see
-export const seen = l => !!(l.by || {})[key(child())];
+const child = () => String(S.settings.childName || '').trim() || 'Briar', key = n => String(n || '').trim().toLowerCase(), id = () => '#' + kid().id;
+// a letter goes by the name on it. When no child here has that name any more, because a grown-up typed it another way, one to Briar or Jude still reaches the game made for that child
+const forMe = l => { const to = key(l.to); return !to || to === key(child()) || (/^(briar|jude)$/.test(to) && isFor(to) && !kids().some(n => key(n) === to)); };
+export const mine = () => list.filter(forMe); // what the child who is playing may see
+export const seen = l => { const by = l.by || {}; return !!(by[id()] || by[key(child())]); };
 export const unread = () => mine().filter(l => !seen(l));
 export const mailOn = () => !!ai().code && S.settings.phoneMail !== false;
 
-function database() {
+export function database() {
   if (!dbOpen) dbOpen = new Promise(resolve => {
     if (!window.indexedDB) return resolve(null); const timer = setTimeout(() => resolve(null), 4000); // iPad Safari can hang on open
     try { const req = window.indexedDB.open('cuddle-club-mail', 1); req.onupgradeneeded = () => { req.result.createObjectStore('letters', { keyPath: 'id' }); }; req.onsuccess = () => { clearTimeout(timer); req.result.onclose = () => { dbOpen = null; }; resolve(req.result); }; req.onerror = () => { clearTimeout(timer); warn('open failed', req.error); resolve(null); }; } catch (e) { clearTimeout(timer); warn('open failed', e); resolve(null); }
   }).then(db => { if (!db) dbOpen = null; return db; }); return dbOpen;
 }
-const store = (mode, op) => database().then(db => !db ? { ok: false } : new Promise(resolve => { const fail = e => { warn(mode, e); resolve({ ok: false }); }; try { const tx = db.transaction('letters', mode), req = op(tx.objectStore('letters')); tx.oncomplete = () => resolve({ ok: true, value: req.result }); tx.onerror = tx.onabort = () => fail(tx.error); } catch (e) { dbOpen = null; fail(e); } }));
+const store = (mode, op) => mode !== 'readonly' && frozen() ? Promise.resolve({ ok: false }) : database().then(db => !db ? { ok: false } : new Promise(resolve => { const fail = e => { warn(mode, e); resolve({ ok: false }); }; try { const tx = db.transaction('letters', mode), req = op(tx.objectStore('letters')); tx.oncomplete = () => resolve({ ok: true, value: req.result }); tx.onerror = tx.onabort = () => fail(tx.error); } catch (e) { dbOpen = null; fail(e); } }));
 const keep = l => store('readwrite', s => s.put(l)).then(r => r.ok), clip = l => { if (l.data) lendClip('mail ' + l.id, new Blob([l.data], { type: l.type || 'audio/mp4' })); };
 
 let loaded = null; // what is already on this device
@@ -52,7 +54,7 @@ async function collect() {
   }
   post.state = full ? 'device' : 'ok'; post.at = Date.now(); return fresh;
 }
-export function opened(l) { if (seen(l)) return; l.by = { ...l.by, [key(child())]: Date.now() }; l.opened = l.opened || Date.now(); keep(l); bus.emit('mail', { fresh: 0 }); setTimeout(() => sync(true), 1500); }
+export function opened(l) { if (seen(l)) return; l.by = { ...l.by, [id()]: Date.now() }; l.opened = l.opened || Date.now(); keep(l); bus.emit('mail', { fresh: 0 }); setTimeout(() => sync(true), 1500); }
 export function cant(l) { if (l.cant) return; l.cant = 1; keep(l); }
 // looks when the game starts, when it is opened again, when the internet comes back, and every five minutes while it is played
 let watching = false;

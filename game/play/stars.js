@@ -1,8 +1,7 @@
 // The 20 hidden Star Lights, the hearts to pick up, and the finder that always knows a good next step.
-import { THREE, clamp, mesh } from '../gfx/core.js';
+import { THREE, clamp, mesh, mat } from '../gfx/core.js';
 import { THING, beam } from '../world/things.js';
 import { heart3d } from '../world/models.js';
-import { matStill } from '../world/props.js';
 import { PATHS, PLACES, ISLETS, POND } from '../world/layout.js';
 import { S, reward } from '../save.js';
 import { sfx } from '../audio.js';
@@ -46,13 +45,14 @@ export class Stars {
     const T = this.W.T, pts = [], put = (x, z, y) => pts.push([x, y, z]); PATHS.forEach((p, i) => { const c = T.curves.paths[i]; for (let k = 6; k < c.length - 4; k += 14) for (let q = 0; q < 4 && k + q * 2 < c.length; q++) { const a = c[k + q * 2]; put(a[0], a[1], T.height(a[0], a[1]) + 0.75 + Math.sin(q / 3 * Math.PI) * 0.5); } });
     const t = T.curves.trail; for (let k = 8; k < t.length - 4; k += 13) for (let q = 0; q < 3; q++) { const a = t[Math.min(t.length - 1, k + q * 2)]; put(a[0], a[1], T.height(a[0], a[1]) + 0.8); }
     CLUSTERS.forEach(([x, z, n, r, up]) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; put(X, Z, Math.max(0.1, T.height(X, Z)) + 0.8 + up); } });
-    this.hp = pts.filter(p => p[1] > 0.3).map(p => ({ x: p[0], y: p[1], z: p[2], off: 0, ph: Math.random() * 6 })); const o = this.hm = new THREE.InstancedMesh(heart3d(0.33), matStill, this.hp.length); o.castShadow = true; o.frustumCulled = false; this.W.scene.add(o);
+    this.hp = pts.filter(p => p[1] > 0.3).map(p => ({ x: p[0], y: p[1], z: p[2], off: 0, ph: Math.random() * 6 })); const o = this.hm = new THREE.InstancedMesh(heart3d(0.33, undefined, { seg: 26, rings: 3 }), mat({ glow: 0.34 }), this.hp.length); o.castShadow = true; o.frustumCulled = false; this.W.scene.add(o);
   }
   update(dt, p, on) {
     this.t += dt; const t = this.t; let hit = null;
     for (const it of this.list) { if (it.got || !it.o || it.hidden) continue; const dx = p.x - it.x, dz = p.z - it.z, d2 = dx * dx + dz * dz; it.o.visible = d2 < 120 * 120; it.o.rotation.y = t * 1.8; it.o.position.y = it.y + Math.sin(t * 2.4 + it.x) * 0.13; const s = 1 + Math.sin(t * 5) * 0.03; it.o.scale.setScalar(s); if (d2 < 900 && Math.random() < dt * 5) this.fx.sparkle(it.x + (Math.random() - 0.5) * 1.3, it.o.position.y + (Math.random() - 0.5) * 1.3, it.z + (Math.random() - 0.5) * 1.3, 1); if (on && d2 < 1.75 * 1.75 && Math.abs(p.y + 0.8 - it.y) < 1.75) hit = it; }
     // hearts
-    this.clear = this.game && this.game.pair ? this.game.pair[2] ** 2 : 0; let ch = 0; const n = this.hp.length; for (let i = 0; i < n; i++) { const h = this.hp[i]; if (h.off > 0) { h.off -= dt; } const dx = p.x - h.x, dz = p.z - h.z, near = dx * dx + dz * dz; if (h.off <= 0 && on && near < 1.5 && Math.abs(p.y + 0.7 - h.y) < 1.5) { h.off = 200; ch++; sfx.heart(); this.fx.hearts(h.x, h.y, h.z, 3); reward(1); } const s = h.off > 0 ? 0 : Math.min(1, 1 - h.off * 2 * (h.off < 0 ? 0 : 1)); _q.setFromAxisAngle(_up, t * 2 + h.ph); _m.compose(_p.set(h.x, h.y + Math.sin(t * 2.6 + h.ph) * 0.09, h.z), _q, _s.setScalar(near > 8100 || near < this.clear ? 0 : s)); this.hm.setMatrixAt(i, _m); } this.hm.instanceMatrix.needsUpdate = true;
+    this.clear = this.game && this.game.pair ? this.game.pair[2] ** 2 : 0; let ch = 0, k = 0; const n = this.hp.length; for (let i = 0; i < n; i++) { const h = this.hp[i]; if (h.off > 0) { h.off -= dt; } const dx = p.x - h.x, dz = p.z - h.z, near = dx * dx + dz * dz; if (h.off <= 0 && on && near < 1.5 && Math.abs(p.y + 0.7 - h.y) < 1.5) { h.off = 200; ch++; sfx.heart(); this.fx.hearts(h.x, h.y, h.z, 3); reward(1); } if (h.off > 0 || near > 4900 || near < this.clear) continue; const s = Math.min(1, (4900 - near) / 900); _q.setFromAxisAngle(_up, t * 2 + h.ph); _m.compose(_p.set(h.x, h.y + Math.sin(t * 2.6 + h.ph) * 0.09, h.z), _q, _s.setScalar(s)); this.hm.setMatrixAt(k++, _m); } this.hm.count = k; // only the ones round the pet are drawn
+    this.hm.instanceMatrix.needsUpdate = true;
     return hit;
   }
   take(it) { it.got = true; if (it.o) { this.W.scene.remove(it.o); it.o.geometry.dispose(); it.o = null; } }

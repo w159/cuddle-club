@@ -1,7 +1,7 @@
 // Small things you find, carry, chase and dig up, plus the signs that mark an activity.
 import { THREE, G, Builder, mat, mesh, col, shade, starShape, heartShape, U } from '../gfx/core.js';
 import { star3d, heart3d, mush } from './models.js';
-import { matStill, matGlow } from './props.js';
+import { matStill, matGlow, matBig } from './props.js';
 import { iconSVG } from '../ui/icons.js';
 
 const PI = Math.PI, m = (b, glow) => mesh(b.build(), glow ? matGlow : matStill);
@@ -33,12 +33,12 @@ export const THING = {
 };
 // a round sign on a post with the activity's picture
 export function signPost(icon, color = '#38a9f5') {
-  const g = new THREE.Group(), b = new Builder(); b.add(G.cyl(0.09, 0.12, 1.5, 10), ['#8f5b3d', '#d9a066'], { p: [0, 0.75, 0] }); b.add(G.cyl(0.42, 0.5, 0.16, 16), ['#b9a7a0', '#e6ddd6'], { p: [0, 0.05, 0] }); b.add(G.cyl(0.86, 0.86, 0.16, 32), [color, '#' + shade(color, 0.25).getHexString()], { r: [PI / 2, 0, 0], p: [0, 2.1, 0] }); b.add(G.tor(0.86, 0.09, 10, 36), '#fff', { p: [0, 2.1, 0] }); g.add(m(b));
-  const t = iconTexture(icon), f = new THREE.MeshBasicMaterial({ map: t, transparent: true }), d = new THREE.CircleGeometry(0.7, 28); [0.1, -0.1].forEach(z => { const o = new THREE.Mesh(d, f); o.position.set(0, 2.1, z); if (z < 0) o.rotation.y = PI; g.add(o); }); return g;
+  const g = new THREE.Group(), b = new Builder(); b.add(G.cyl(0.09, 0.12, 1.5, 10), ['#8f5b3d', '#d9a066'], { p: [0, 0.75, 0] }); b.add(G.cyl(0.42, 0.5, 0.16, 16), ['#b9a7a0', '#e6ddd6'], { p: [0, 0.05, 0] }); b.add(G.cyl(0.86, 0.86, 0.16, 32), [color, '#' + shade(color, 0.25).getHexString()], { r: [PI / 2, 0, 0], p: [0, 2.1, 0] }); b.add(G.tor(0.86, 0.09, 10, 36), '#fff', { p: [0, 2.1, 0] }); g.add(mesh(b.build(), matBig)); // melts away when it stands in front of the pet
+  const t = iconTexture(icon), f = mat({ fade: true, rim: false, vertexColors: false, color: '#000000', map: t, emissive: '#ffffff', emissiveMap: t, transparent: true }), d = new THREE.CircleGeometry(0.7, 28); [0.1, -0.1].forEach(z => { const o = new THREE.Mesh(d, f); o.position.set(0, 2.1, z); if (z < 0) o.rotation.y = PI; g.add(o); }); return g;
 }
 const tx = {};
 export function iconTexture(name, size = 128) { if (tx[name]) return tx[name]; const c = document.createElement('canvas'); c.width = c.height = size; const t = tx[name] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const i = new Image(); i.onload = () => { c.getContext('2d').drawImage(i, 0, 0, size, size); t.needsUpdate = true; }; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSVG(name, size)); return t; }
 export function iconSprite(name, s = 0.9) { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture(name), depthTest: true, transparent: true })); o.scale.setScalar(s); o.renderOrder = 9; return o; }
 // a soft pillar of light over whatever you are being sent to
 let beamMat = null;
-export function beam(color = '#ffe27a', r = 0.7, h = 60) { beamMat = beamMat || {}; const mm = beamMat[color] || (beamMat[color] = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: col(color) }, uTime: U.time }, vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vN = normalMatrix * normal; vec4 p = modelViewMatrix * vec4( position, 1.0 ); vV = -p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: 'uniform vec3 c; uniform float uTime; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float f = abs( dot( normalize( vN ), normalize( vV ) ) ); float a = pow( 1.0 - vUv.y, 1.6 ) * f * f * ( 0.62 + 0.1 * sin( uTime * 3.0 + vUv.y * 30.0 ) ); gl_FragColor = vec4( c, a );\n#include <colorspace_fragment>\n}' })); const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20, 1, true).translate(0, h / 2, 0), mm); o.renderOrder = 7; return o; }
+export function beam(color = '#ffe27a', r = 0.7, h = 60) { beamMat = beamMat || {}; const mm = beamMat[color] || (beamMat[color] = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c: { value: col(color) }, uTime: U.time }, vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vN = normalMatrix * normal; vec4 p = modelViewMatrix * vec4( position, 1.0 ); vV = -p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: 'uniform vec3 c; uniform float uTime; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float f = abs( dot( normalize( vN ), normalize( vV ) ) ); float a = pow( 1.0 - vUv.y, 1.6 ) * f * f * ( 0.62 + 0.1 * sin( uTime * 3.0 + vUv.y * 30.0 ) ) * smoothstep( 1.5, 7.0, length( vV ) ) /* never a yellow wash over the picture when the camera stands in it */; gl_FragColor = vec4( c, a );\n#include <colorspace_fragment>\n}' })); const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20, 1, true).translate(0, h / 2, 0), mm); o.renderOrder = 7; return o; }
