@@ -22,7 +22,7 @@ const CLEAR = [[0, 3, 9], [...PLACES.clubhouse, 7.5], [...PLACES.lighthouse, 7],
 const SMALL = /^(flower|tulip|shell|starfish|fern|mushroomS|reed)/; // too small to make out from afar, so they are only drawn round the pet
 export class Batch { // instanced copies, split by area so off-screen parts are skipped
   constructor(scene) { this.near = []; this.scene = scene; this.sets = new Map(); this.geos = new Map(); }
-  add(name, material, x, y, z, yaw = 0, s = 1, { shadow = true, depth = null, tilt = 0, sy = 1, cell = SMALL.test(name) ? 18 : 44 } = {}) {
+  add(name, material, x, y, z, yaw = 0, s = 1, { shadow = true, depth = null, tilt = 0, sy = 1, cell = SMALL.test(name) ? 18 : 24 } = {}) {
     const k = `${name}|${Math.floor((x + SIZE) / cell)}|${Math.floor((z + SIZE) / cell)}`; if (!this.sets.has(k)) this.sets.set(k, { name, material, shadow, depth, m: [] });
     _q.setFromEuler(_e.set(tilt, yaw, tilt * 0.6)); this.sets.get(k).m.push(new THREE.Matrix4().compose(_p.set(x, y, z), _q, _s.set(s, s * sy, s)));
   }

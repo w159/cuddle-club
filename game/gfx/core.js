@@ -73,6 +73,7 @@ export function mat(opts = {}) {
         `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${glow.toFixed(2)} * ( 0.35 + 0.65 * uNight );`);
     };
     m.customProgramCacheKey = () => `cc${sway}|${push}|${glow}|${rim}|${flat}|${fade}`;
+    if (fade) m.userData.solid = mat({ ...opts, fade: false }); // the same look for things that cannot stand in the way. Phones and tablets draw a melting material far slower, even where nothing melts
   }
   return m;
 }

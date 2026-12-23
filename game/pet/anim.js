@@ -37,24 +37,26 @@ const POSES = {
   swing(t, o) { sit(o); o.armLx = o.armRx = -0.5; o.armLz = -0.85; o.armRz = 0.85; },
 };
 function sit(o) { o.lift = -0.17; o.legLx = o.legRx = -1.45; o.legSpread = 0.12; o.armLz = -0.3; o.armRz = 0.3; }
+// Running on short legs: each foot goes round in a loop, back along the ground and forward through the air, and between two steps the whole pet leaves the ground. a = 0 is the left foot far in front, a quarter turn later it stands right under the pet.
 function gait(a, o, k) {
-  const s = S(a), go = Math.min(1, k * 4), amp = go * lerp(0.45, 0.95, k); // small steps when it hardly moves
-  o.legLx = s * amp; o.legRx = -s * amp; o.armLx = -s * amp * 0.9; o.armRx = s * amp * 0.9; o.armLz = -0.3 - 0.35 * k; o.armRz = 0.3 + 0.35 * k;
-  o.hipsY = Math.abs(C(a)) * go * lerp(0.035, 0.10, k); o.hipsX = lerp(0.03, 0.17, k); o.hipsZ = s * 0.05; o.headX = -o.hipsX * 0.7 + S(a * 2) * 0.03; o.headZ = -s * 0.05; o.tailY = s * 0.4; o.tailX = 0.25 * k; o.squash = S(a * 2) * 0.03;
+  const go = Math.min(1, k * 4), run = clamp((k - 0.25) / 0.6), reach = go * lerp(0.62, 1.2, run), up = go * lerp(0.06, 0.2, run), c = C(a), s = S(a);
+  o.legLx = -c * reach; o.legRx = c * reach; o.legLy = Math.max(0, -s) * up; o.legRy = Math.max(0, s) * up; o.hop = c * c * go * lerp(0.035, 0.2, run) + 0.095 * run * go; o.leg = go * run * (0.2 + 0.22 * c * c); // the legs grow a little longer as they reach out
+  o.hipsX = lerp(0.04, 0.30, run) * go; o.headX = -o.hipsX * 0.62 - c * c * 0.05 * run; o.hipsZ = s * 0.06 * go; o.headZ = -s * 0.05 * go; o.twist = -c * 0.16 * go; o.squash = (c * c - 0.55) * 0.13 * run;
+  o.armLx = c * lerp(0.5, 1.15, run) * go - 0.35 * run; o.armRx = -c * lerp(0.5, 1.15, run) * go - 0.35 * run; o.armLz = -0.3 - 0.25 * run; o.armRz = 0.3 + 0.25 * run; o.tailY = s * 0.4; o.tailX = 0.25 * k;
 }
 
-const KEYS = ['hipsY', 'hipsX', 'hipsZ', 'headX', 'headY', 'headZ', 'armLx', 'armLz', 'armRx', 'armRz', 'legLx', 'legRx', 'legSpread', 'tailX', 'tailY', 'squash', 'lift', 'pitch', 'yaw'];
+const KEYS = ['hipsY', 'hipsX', 'hipsZ', 'headX', 'headY', 'headZ', 'armLx', 'armLz', 'armRx', 'armRz', 'legLx', 'legRx', 'legSpread', 'tailX', 'tailY', 'squash', 'lift', 'hop', 'legLy', 'legRy', 'twist', 'leg', 'pitch', 'yaw'];
 
 export class Animator {
   constructor(pet) {
     this.p = pet; this.pose = 'idle'; this.t = Math.random() * 10; this.poseT = 0; this.cur = Object.fromEntries(KEYS.map(k => [k, 0])); this.o = {};
     this.blinkAt = 1 + Math.random() * 3; this.mood = 'happy'; this.speed = 0; this.shot = null; this.lookYaw = 0; this.lookPitch = 0; this.kickSquash = 0; this.sqV = 0; this.talking = 0; this.lag = 0; this.stride = 0; this.bank = 0; this.tip = 0;
-    this.tailRest = pet.j.tail.rotation.clone(); this.hipY = pet.j.hips.position.y; this.bend0 = pet.bends.tail.value.clone(); this.ear0 = { L: pet.bends.earL.value.clone(), R: pet.bends.earR.value.clone() };
+    this.tailRest = pet.j.tail.rotation.clone(); this.hipY = pet.j.hips.position.y; this.legY = pet.j.legL.position.y; this.bend0 = pet.bends.tail.value.clone(); this.ear0 = { L: pet.bends.earL.value.clone(), R: pet.bends.earR.value.clone() };
     this.faceKey = '';
   }
   set(pose) { if (this.pose !== pose) { if (!STEPS[this.pose]) this.stride = 0; this.pose = pose; this.poseT = 0; } }
   // The legs keep a count of their own that only ever moves on, faster or slower with the pet. (Worked out as time times speed, every change of speed made them leap to another part of the step.)
-  steps(dt) { const v = this.speed * 7.4; this.stride += (this.back ? -dt : dt) * (this.pose === 'swim' ? lerp(3.4, 8, this.speed) : Math.PI * v / (0.34 + 0.155 * v)); }
+  steps(dt) { const v = this.speed * 7.4; this.stride += dt * (this.pose === 'swim' ? lerp(3.4, 8, this.speed) : Math.PI * v / (0.34 + 0.155 * v)); }
   // plays a pose for a while, then returns to whatever the controller asks for
   play(pose, secs = 1.2, done) { this.shot = { pose, left: secs, done }; this.poseT = 0; this.shotT = 0; }
   stop() { this.shot = null; }
@@ -67,12 +69,12 @@ export class Animator {
     if (this.shot) { this.shot.left -= dt; this.shotT += dt; pose = this.shot.pose; t = this.shotT; if (this.shot.left <= 0) { const d = this.shot.done; this.shot = null; if (d) d(); } }
     const o = this.o; KEYS.forEach(k => { o[k] = 0; });
     (POSES[pose] || POSES.idle)(t, o, this.speed, this.stride);
-    const c = this.cur, rate = pose === 'spin' || pose === 'dance3' || pose === 'roll' ? 60 : 15;
+    const c = this.cur, rate = pose === 'spin' || pose === 'dance3' || pose === 'roll' ? 60 : !this.shot && (pose === 'walk' || pose === 'carry') ? 24 + 900 * Math.min(1, this.poseT * 4) ** 2 : 15; // once it is under way a run is not smoothed: the feet would come down late and the legs would hardly move
     KEYS.forEach(k => { c[k] = (k === 'yaw' || k === 'pitch') ? (o[k] ? o[k] : 0) : damp(c[k], o[k], rate, dt); });
     // squash spring
     this.sqV += (-this.kickSquash * 190 - this.sqV * 13) * dt; this.kickSquash = clamp(this.kickSquash + this.sqV * dt, -0.34, 0.34);
     const { j, bends } = this.p, sq = c.squash - this.kickSquash;
-    j.hips.position.y = this.hipY + c.hipsY + c.lift; j.hips.rotation.set(c.hipsX, 0, c.hipsZ); j.hips.scale.set(1 - sq * 0.5, 1 + sq, 1 - sq * 0.5);
+    j.hips.position.y = this.hipY + c.hipsY + c.lift + c.hop; j.legL.position.y = this.legY + c.hop + c.legLy; j.legR.position.y = this.legY + c.hop + c.legRy; j.legL.scale.y = j.legR.scale.y = 1 + c.leg; j.hips.rotation.set(c.hipsX, c.twist, c.hipsZ); j.hips.scale.set(1 - sq * 0.5, 1 + sq, 1 - sq * 0.5);
     this.lookYaw = damp(this.lookYaw, clamp(this.wantYaw || 0, -1.1, 1.1), 7, dt); this.lookPitch = damp(this.lookPitch, clamp(this.wantPitch || 0, -0.5, 0.6), 7, dt);
     const lk = this.shot ? 0.4 : 1;
     j.head.rotation.set(c.headX + this.lookPitch * lk, c.headY + this.lookYaw * lk, c.headZ - turn * 0.08);
