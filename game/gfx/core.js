@@ -44,7 +44,12 @@ CH.lights_lambert_pars_fragment = '#ifdef CC_WORLD\nvarying vec3 vIsle; uniform 
 		ind += irradiance * rimF * 0.05;
 	#endif
 	#ifdef CC_WORLD
-		vec3 lit = vec3( 1.0, 0.56, 0.22 ) * isl.r * 1.55 + vec3( 0.12, 0.86, 0.76 ) * isl.a * 0.9;
+		#ifdef CC_RIM
+			vec3 teal = vec3( 0.66, 0.72, 0.80 ); // on pets and things the magic light is pale: teal turns an orange cat green
+		#else
+			vec3 teal = vec3( 0.12, 0.86, 0.76 );
+		#endif
+		vec3 lit = vec3( 1.0, 0.56, 0.22 ) * isl.r * 1.55 + teal * isl.a * 0.9;
 		ind += material.diffuseColor * lit * uLamp * ( 1.0 - smoothstep( 1.8, 6.0, up ) ) * ( 0.72 + 0.28 * dot( geometryNormal, normalize( vec3( 0.0, 0.55, 0.85 ) ) ) );
 	#endif
 	reflectedLight.indirectDiffuse += ind;`);
