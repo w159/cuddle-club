@@ -154,13 +154,25 @@ To add or change a spoken line:
 2. Put the ids of the new lines in `only` in `tools/voice/job.json` and push to a feature branch. The `voices` workflow says them with VoxCPM2 in the voices of `tools/voice/refs/` (`<who>.flac`, or `<who>-<mood>.flac` where a feeling has a reference of its own), writes each take down again with a speech recognizer, checks that it still sounds like the same character, keeps the best one and prints the clips. Daddy is said with Qwen3-TTS (`"program": "qwen"` in `cast.json`): every take is also measured for its rhythm and melody (`tools/voice/rhythm.py`) and the one closest to people reading to children is kept, so give it 6 `tries`. `job.json`: `{ "mode": "record", "tries": 4, "cfg": 2, "only": [ids], "who": [0, 1] }`, with one number in `who` for each machine.
 3. Run `python3 tools/voice/pack.py <run id>`. It reads the clips from the workflow's log and writes `game/voice/`.
 4. Put `job.json` back to `{ "mode": "check", "who": [0, 1, 2, 3] }` and push: the workflow then listens to the finished files and prints what it hears next to each line.
-5. Change the name of `VOICES` and raise `CACHE` in `sw.js`.
+5. Raise `CACHE` in `sw.js`. Change the name of `VOICES` too, but only if a file changed that devices already have: it makes every device fetch all the files again.
+
+New lines go in a file of their own (`pack` in `lines.mjs`, and `PACKS` in `sw.js`), added at the end of the list. Then the older files stay the same to the byte, and a device that has them fetches only the new one. `riddles.bin`, `spinner.bin` and `stories.bin` were added this way. For the same reason `RETIRED` in `game/ai/tales.js` keeps three endings that are no longer told.
+
+## Riddles and stories
+
+| File | What it holds |
+|---|---|
+| `game/data/riddles.js` | 120 riddles, two for each of the 60 pictures, three clues each. The save remembers which were heard (`riddles`), so all of them come by before one comes back |
+| `game/ai/tales.js` | Story Spinner: six heroes, six places, six things. Seven pages: who, where, what they find, something silly there (by place), the way out (written for each hero with each thing), what comes of it (by thing), an ending |
+| `game/data/stories.js` | Ten whole stories of seven pages, told by Fern. The save remembers which were heard (`tales`) |
+
+`npm test` holds all of them to the same rules as the words of a model (`checkReply` in `game/ai/guard.js`). The first four heroes, places and things are the ones the server can write a new story about.
 
 ## The AI friends
 
 | File | Job |
 |---|---|
-| `game/play/chat.js` | The chats, the friend who pops up, what comes after a game, Story Spinner |
+| `game/play/chat.js` | The chats, the friend who pops up, what comes after a game, Story Spinner and Fern's own stories |
 | `game/ai/brain.js` | Asks the server, and has an answer of its own when it cannot |
 | `game/ai/bank.js` | Every line a friend can say in a chat, and the lists of pictures |
 | `game/ai/guard.js` | The safety rules: what a child may send, what a model may say, and the fixed answers |
@@ -210,6 +222,19 @@ What is sent: the color of the heart or the picture itself, drawn afresh as a JP
 The switch (`S.ai.send`) holds the id of the device it was thrown on. It is in `DEVICE`, like the family code: one switch for all children, and never in a copy of the game. So is `S.ai.sent`, how many went today by child and in all. The family code alone does not switch sending on. Switching it off stops at once, also what is on its way. What was waiting stays until it is switched on again or a parent throws it away.
 
 The words never promise that Daddy answers or comes (`npm test` checks that).
+
+## The iPad check
+
+`game/check.js` measures and judges, `game/ui/check.js` shows it. It is started from the parent corner.
+
+- The check saves once, and then `freeze(true)` in `save.js` blocks every write until the page is loaded again. It looks at the game of the child who is playing. The check always ends in a reload, so whatever happened on the island meanwhile is thrown away.
+- `borrow()` puts an empty activity in `g.act`. While an activity owns the island, no star, friend, present or stretch break can come up.
+- Speed is judged on the worst pictures as well as the average (`paces`, `judgePace`), against what the screen does with nothing drawn. A device held to 30 by Low Power Mode is told so. Only pictures the game really made are counted (`A.time` moves), because with `A.half` it draws every other one.
+- The other children's games are only checked for being readable, and the game's own stores are only read. Tests write to `cuddle-club-check`, a key and a database of their own, and take it away again. A store that does not exist is not opened, because an empty one would stop the game from making its own.
+- The offline part reads the file list out of `sw.js` (`readList`), so keep `CACHE`, `VOICES`, `PACKS` and one file to a line there.
+- `tests/check.mjs` and the part `check` in `tests/play.mjs` break each thing on purpose. A new line in the result needs a test that makes it fail.
+
+The figures for each region: pictures a second, then milliseconds between pictures (middle, 95%, 99%, longest), the share that came late, the longest wait on arrival, milliseconds of game work, draw calls, triangles, picture quality.
 
 ## Offline
 

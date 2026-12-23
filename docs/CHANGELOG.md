@@ -7,6 +7,22 @@
 - Each child sends from their own wall and has their own daily number. What waits keeps the name of the child who made it, also when another child is playing by the time it goes.
 - With no internet it waits on the iPad, says so kindly, and goes by itself later. The words promise no answer and no visit.
 - Parent corner: the switch, how many were sent, what is waiting and a button to throw that away. The privacy text says it too. A copy of the game does not hold what is waiting, and says so.
+## v17, branch feature/more-riddles: many more riddles and stories, all of them spoken
+
+- Riddle Reef has 120 riddles instead of 24, two for every picture. A child hears all of them before one comes back.
+- Story Spinner has six heroes, six places and six things, so 216 picks instead of 64. The stories are seven pages instead of four, and how the trouble is solved depends on the hero and the thing.
+- Fern also tells ten whole stories. The ones a child has heard get a tick.
+- Everything is recorded in the voices Coral and Fern already had, so a child who can not read yet gets all of it, with no internet too.
+- The new recordings are in three files of their own. A device that has the game fetches only those, not all the voices again.
+
+## v17, branch feature/ipad-check: one tap to try the game on the iPad
+
+- Parent corner: iPad check tries the game on the device it runs on. The pet runs through all five regions while the pictures are timed, then sound, touch, saving, paintings and the copy for playing without internet are tried. It ends in one screen to photograph, with a plain line for each thing and the exact figures under it.
+- Nothing is saved while it runs, and the game opens again from the save as it was. Closing it half way changes nothing. Nothing is sent, and no name, letter or code is on the screen.
+
+## v17, branch feature/letters-from-daddy: more letters out loud
+
+- 37 more of the letters Daddy read and kept can be heard in his voice. Their recordings are in files of their own, fetched when the letter is opened.
 
 ## v16, branch feature/letters-from-daddy: letters that fit the day, and a game for each child
 
