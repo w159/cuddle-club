@@ -189,7 +189,7 @@ def record(part, job):
             if near_who not in (None, who) and n > 25: bad += .5
             moves = {}
             if talk: # every take is judged: first the words, then the rhythm, then whether it is the same man in his usual pitch
-                stray, moves = human(x, st.sr); bad = 5 * bad + stray + 5 * max(0, .86 - like) * (n > 8) + max(0, abs(moves["hz"] / own - 1) - .18) * 5
+                stray, moves = human(x, st.sr); bad = 5 * bad + stray + 5 * max(0, .86 - like) * (n > 8) + max(0, abs(moves["hz"] / own - 1) - .1) * 8
             if best is None or bad < best[0]: best = (bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead, moves)
             if bad == 0 and k >= 2 or not talk and (bad == 0 or bad <= .2 and k >= 2): break  # a name or a pun may never be written down as we spell it
         bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead, moves = best; hz, move = tune(x, st.sr)
