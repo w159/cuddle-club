@@ -9,6 +9,7 @@ import { FX } from './play/fx.js';
 import { $, el, root, btn, icon, toast, panel, closeAll, panelOpen, esc } from './ui/kit.js';
 import { wake, suspend, resume, sfx, playSong, speak, refreshMusic, quiet } from './audio.js';
 import { loadIndex, loadPack } from './voice.js';
+import { watchSky } from './data/weather.js';
 import { screens } from './ui/screens.js';
 import { talk } from './ui/hud.js';
 import { PLACES } from './world/layout.js';
@@ -51,7 +52,7 @@ async function start() {
   r.compile(g.scene, g.cam); await step(96); A.ready = true; last = performance.now(); requestAnimationFrame(frame); await step(100); boot.classList.add('gone'); setTimeout(() => boot.remove(), 600);
   let chosen = false; try { chosen = !!sessionStorage.getItem('cuddle-club-chosen'); sessionStorage.removeItem('cuddle-club-chosen'); } catch (e) { /* asks */ } const many = kids().length > 1, again = old || many, child = esc(S.settings.childName);
   const title = el(`<div class="title"><div class="logo"><i class="a">Cuddle</i><br><i class="b">Club</i></div><div></div><div class="mid">${btn(again ? 'Play' : 'Start', 'play', 'play')}<div class="tagline">${many ? (!chosen ? 'Who is playing today?' : old ? `Hi, ${child}! ${esc(cur().name)} is ready.` : `Hi, ${child}! Let's make your first pet.`) : old ? `Welcome back! ${esc(cur().name)} is ready.` : 'Star Island adventure'}</div>${again ? '' : btn('I have a saved copy', 'open', 'plain bringback')}</div></div>`); root().appendChild(title); if (!again) $('.bringback', title).onclick = () => { sfx.tap(); Promise.all([import('./ui/parent.js'), import('./ui/backup.js')]).then(([a, b]) => a.gate(b.bring)); }; const go = $('.play', title); if (matchMedia('(pointer: fine)').matches) go.focus({ preventScroll: true });
-  loadIndex(); loadPack('narrator'); go.onclick = async () => { go.onclick = null; wake(); setTimeout(saveVoices, 6000); sfx.go ? sfx.go() : sfx.yay(); title.remove(); playSong('green'); const enter = () => { crew.forEach(c => c.remove()); crew = []; g.titleCam = null; g.start(); resize(); g.hud.show(false); };
+  loadIndex(); loadPack('narrator'); go.onclick = async () => { go.onclick = null; wake(); setTimeout(saveVoices, 6000); watchSky(); sfx.go ? sfx.go() : sfx.yay(); title.remove(); playSong('green'); const enter = () => { crew.forEach(c => c.remove()); crew = []; g.titleCam = null; g.start(); resize(); g.hud.show(false); };
     if (many && !chosen) await A.open('who');
     if (!S.pets.length) { const made = await A.make(); enter(); await A.setStage(null); await intro(g, made); } else if (!S.seen.island) { enter(); await intro(g); } else { enter(); g.play(); arrive(g); } };
 }

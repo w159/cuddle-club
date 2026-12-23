@@ -1,6 +1,6 @@
 // Offline support: keeps the whole game on the device and answers from there first.
 // BUMP THE VERSION ON EVERY RELEASE, or installed copies keep playing the old files. `npm test` checks the list below.
-const CACHE = 'cuddle-club-v11';
+const CACHE = 'cuddle-club-v12';
 // The recorded voices are bigger than the rest of the game together, so they have a cache of their own: they are fetched once the
 // child is playing, and stay when the game gets a new version. Change this name only when the recordings change.
 const VOICES = 'cuddle-club-voices-2';
@@ -21,9 +21,14 @@ const FILES = [
   'game/data/backup.js',
   'game/data/catalog.js',
   'game/data/jobs.js',
+  'game/data/letters.js',
   'game/data/lists.js',
+  'game/data/mailbag.js',
   'game/data/media.js',
+  'game/data/planes.js',
   'game/data/riddles.js',
+  'game/data/today.js',
+  'game/data/weather.js',
   'game/data/words.js',
   'game/fonts/fredoka.woff2',
   'game/game.js',
@@ -59,15 +64,20 @@ const FILES = [
   'game/play/toys.js',
   'game/save.js',
   'game/ui/backup.js',
+  'game/ui/daily.js',
+  'game/ui/fun.js',
   'game/ui/hud.css',
   'game/ui/hud.js',
   'game/ui/icons.js',
   'game/ui/kit.css',
   'game/ui/kit.js',
   'game/ui/love.js',
+  'game/ui/mailbox.css',
   'game/ui/paint.css',
   'game/ui/parent.js',
+  'game/ui/planes.js',
   'game/ui/screens.js',
+  'game/ui/skybox.js',
   'game/ui/studio.css',
   'game/ui/studio.js',
   'game/vendor/three.js',

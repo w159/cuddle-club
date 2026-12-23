@@ -1,5 +1,5 @@
 // Plays the game in a real browser. Usage: node tests/play.mjs <chromium|webkit> <part> [outdir]
-// parts: first, screens, acts, friends, games, paint, home, move, stick, old, sound, voices, speed, film, backup, kids, cuts. Needs playwright; CI installs it.
+// parts: first, screens, acts, friends, games, paint, home, move, stick, old, sound, voices, speed, film, backup, kids, cuts, letters. Needs playwright; CI installs it.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import * as pw from 'playwright';
 const [, , engine = 'chromium', part = 'first', out = 'play-out'] = process.argv, ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OLD = process.env.OLD_GAME || path.join(ROOT, 'old');
@@ -48,6 +48,7 @@ const AI_ON = { ai: { on: true, code: CODE, device: 'testtest01', log: [], told:
 
 const WHO = '.panel.whos .who', KEYS = p => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => /^cuddle-club-(v3|kid|family)/.test(k)).map(k => [k, JSON.parse(localStorage.getItem(k))]))), HERS = s => { const c = structuredClone(s); for (const k of ['t', 'about', 'settings', 'kids', 'at', 'ai', 'skill']) delete c[k]; c.pets.forEach(q => { delete q.stats; }); return JSON.stringify(Object.fromEntries(Object.entries(c).sort())); };
 const PARTS = {
+  async letters() { await (await import('./play-letters.mjs')).default({ URL0, VIEWS, openGame, play, A, look, tapOn, shot, bad, log, notes, pick, SAVE, closeTop }); },
   async kids() { // two children on one iPad, from the parent corner to the title, by finger
     for (const v of pick(['ipad-land', 'phone-port'])) {
       const p = await openGame(v, { save: SAVE({ hearts: 321, stars: ['a-dance-1', 'a-dance-2', 'a-kick-1'], art: [], settings: { quality: 'auto', childName: 'Briar', dadName: 'Daddy' }, ...AI_ON }) }), menu = async () => { await closeTop(p); await A(p, A => A.open('menu')); await p.waitForTimeout(700); }, save = () => A(p, () => import('./game/save.js').then(m => m.save(true))), at = async () => (await KEYS(p)), title = () => p.waitForSelector('.title .play', { timeout: 120000 }), corner = async () => { await A(p, () => import('./game/ui/parent.js').then(m => m.parents())); await p.waitForTimeout(900); }, mode = f => p.waitForFunction(f, null, { polling: 200, timeout: 60000 }), playing = "import('./game/app.js').then(m => m.A.game.mode === 'play' && !!m.A.game.player && !m.A.stage)";

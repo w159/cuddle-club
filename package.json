@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/unit.mjs tests/friends.mjs tests/backup.mjs tests/kids.mjs",
+    "test": "node --test tests/unit.mjs tests/friends.mjs tests/backup.mjs tests/kids.mjs tests/letters.mjs",
     "play": "node tests/play.mjs"
   }
 }
