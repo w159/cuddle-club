@@ -27,3 +27,8 @@ test('the holidays bring their own letters, to each child a different one, and t
   for (const [m, d, g] of [[12, 24, 'christmaseve'], [12, 25, 'christmas'], [12, 31, 'newyearseve']]) for (const h of [8, 20]) { const a = M.choose({ now: at(2026, m, d, h), kid: BRIAR, got: D.had() }), b = M.choose({ now: at(2026, m, d, h), kid: JUDE, got: D.had() }); assert.strictEqual(a.split('.')[0], g); assert.strictEqual(b.split('.')[0], g); assert.notStrictEqual(a, b, `${g} at ${h}`); assert(/\w{3}/.test(D.words(a, t => t.replace('{child}', 'Briar')))); }
   const id = D.take(); assert(M.textOf(id)); assert.strictEqual(S.love.got.length, 13); assert.strictEqual(S.love.count, 13); assert.strictEqual(D.due(), false); assert.strictEqual(D.take(), null, 'one letter a day'); S.love.last = ''; assert(D.due());
 });
+
+test('a letter without an approved voice is only text: no recording of it is in the game', async () => {
+  const { ALOUD } = await import('../tools/voice/lines.mjs'), { lineKey } = await import('../game/voice.js'), fs = await import('node:fs'), said = new Set(Object.values(JSON.parse(fs.readFileSync(new URL('../game/voice/index.json', import.meta.url)))).flatMap(Object.keys));
+  for (const [g, l] of Object.entries(LETTERS)) for (const t of Object.values(l)) for (const [me, other] of [['Briar', 'Jude'], ['Jude', 'Briar']]) assert.strictEqual(said.has(lineKey('daddy', t.replace(/\{child\}/g, me).replace(/\{sib\}/g, other).replace(/\{dad\}/g, 'Daddy').replace(/\{daddy\}/g, 'daddy'))), ALOUD.includes(g), g);
+});

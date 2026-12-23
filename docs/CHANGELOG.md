@@ -1,5 +1,10 @@
 # Changelog
 
+## v11, branch feature/christmas-letters: the holiday letters are text for now
+
+- Daddy listened to the recordings of the holiday letters and they did not sound natural, so they are out. The letters come on the same days, to read. "Read it to me" stays on the letters that had it before.
+- They are said out loud again when he has approved a voice: add the group to `ALOUD` in `tools/voice/lines.mjs` and record it.
+
 ## v10, branch feature/christmas-letters: letters for the holidays
 
 - On Christmas Eve, Christmas Day, New Year's Eve and New Year's Day the letter of the day is about that day. Daddy read and kept every one of them. Briar and Jude each get a different one, with their own name.

@@ -79,8 +79,11 @@ add('rusty', RUSTY.you, 'bright'); RUSTY.won.forEach(t => add('rusty', t, 'cheer
 for (const k of ['hero', 'place', 'thing']) Object.values(TALES[k]).forEach(t => add('fern', t, k === 'thing' ? 'secret' : 'wonder')); TALES.end.forEach(t => add('fern', t, 'bright'));
 
 // ---------- more letters from Daddy, the ones he has read and kept, for each of his children by name. The holidays have a file of their own ----------
+// A group is only said out loud when it is listed here. Daddy listened to the first recordings on Dec 22, 2026 and they did not sound natural to him,
+// so none is listed until he has approved a voice. The others are text, and the game shows no "Read it to me" for a line with no recording.
+export const ALOUD = [];
 const { LETTERS } = await import('../../game/data/letters.js'), HOLIDAY = ['christmaseve', 'christmas', 'newyearseve', 'newyear'], TONE = { silly: 'giggle', aprilfools: 'giggle', night: 'soft', hardday: 'soft', storm: 'soft', wonder: 'wonder', curious: 'curious', july4: 'excited', birthday: 'excited', 'christmaseve.1': 'secret', 'christmaseve.2': 'giggle', 'christmas.1': 'giggle', 'christmas.3': 'soft', 'christmas.4': 'bright', 'newyearseve.0': 'kind', 'newyearseve.1': 'bright', 'newyear.0': 'giggle', 'newyear.1': 'bright', 'newyear.3': 'bright' };
-for (const [g, l] of Object.entries(LETTERS)) for (const [i, t] of Object.entries(l)) (/\{(child|sib)\}/.test(t) ? [['Briar', 'Jude'], ['Jude', 'Briar']] : [['', '']]).forEach(([me, other]) => add('daddy', fill(t.replace(/\{child\}/g, me).replace(/\{sib\}/g, other)), TONE[`${g}.${i}`] || TONE[g] || 'love', { pack: HOLIDAY.includes(g) ? 'holiday' : 'letters' }));
+for (const [g, l] of Object.entries(LETTERS)) if (ALOUD.includes(g)) for (const [i, t] of Object.entries(l)) (/\{(child|sib)\}/.test(t) ? [['Briar', 'Jude'], ['Jude', 'Briar']] : [['', '']]).forEach(([me, other]) => add('daddy', fill(t.replace(/\{child\}/g, me).replace(/\{sib\}/g, other)), TONE[`${g}.${i}`] || TONE[g] || 'love', { pack: HOLIDAY.includes(g) ? 'holiday' : 'letters' }));
 
 export { L as LINES };
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) { fs.writeFileSync(new URL('lines.json', import.meta.url), JSON.stringify(L.map((l, i) => ({ id: i, ...l })), null, 0).replace(/\},\{/g, '},\n{') + '\n'); const by = {}; L.forEach(l => { const k = l.pack || l.who; by[k] = (by[k] || 0) + 1; }); console.log(L.length, 'lines', JSON.stringify(by), L.reduce((a, l) => a + (l.say || l.text).length, 0), 'letters'); process.exit(0); }
