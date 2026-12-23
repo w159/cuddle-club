@@ -78,5 +78,11 @@ for (const r of RIDDLES) r.slice(1).forEach(t => add('coral', t, 'curious')); CO
 add('rusty', RUSTY.you, 'bright'); RUSTY.won.forEach(t => add('rusty', t, 'cheer')); RUSTY.lost.forEach(t => add('rusty', t, 'giggle')); add('rusty', RUSTY.draw, 'kind');
 for (const k of ['hero', 'place', 'thing']) Object.values(TALES[k]).forEach(t => add('fern', t, k === 'thing' ? 'secret' : 'wonder')); TALES.end.forEach(t => add('fern', t, 'bright'));
 
+// ---------- the small games in the mailbox and the paper planes, in a file of their own ----------
+const F = await import('../../game/data/today.js'), fun = (t, mood) => n(t, mood, { pack: 'fun' }), GROUP = { any: 'bright', calm: 'soft', wet: 'bright', hot: 'bright', cold: 'bright', two: 'excited' };
+for (const [g, l] of Object.entries(F.DO)) l.forEach(t => (t.includes('{sib}') ? ['Briar', 'Jude'] : ['']).forEach(who => fun(t.replace(/\{sib\}/g, who), GROUP[g])));
+F.RATHER.forEach(q => fun(`Would you rather ${q[0]}, or ${q[1]}?`, 'curious')); F.RHYME.forEach(q => { fun(q[0], 'giggle'); fun(`${q[0]} ${q[1]}.`, 'giggle'); }); F.TRUE.forEach(q => { fun(q[0], 'wonder'); fun(q[2], q[1] ? 'teach' : 'giggle'); }); F.CHEER.forEach(t => fun(t, 'excited')); F.CODE.forEach(t => fun(`${t[0].toUpperCase()}${t.slice(1)}!`, 'cheer'));
+fun('Every picture is a letter. Find the letter for the one that shines.', 'teach'); fun('Pull the plane back, then let go!', 'excited');
+
 export { L as LINES };
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) { fs.writeFileSync(new URL('lines.json', import.meta.url), JSON.stringify(L.map((l, i) => ({ id: i, ...l })), null, 0).replace(/\},\{/g, '},\n{') + '\n'); const by = {}; L.forEach(l => { const k = l.pack || l.who; by[k] = (by[k] || 0) + 1; }); console.log(L.length, 'lines', JSON.stringify(by), L.reduce((a, l) => a + (l.say || l.text).length, 0), 'letters'); process.exit(0); }

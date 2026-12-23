@@ -24,5 +24,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm test
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
-      - run: node tests/play.mjs ${{ matrix.browser }} letters play-out
+        if: ${{ !cancelled() }} # play it even when a unit test fails, so one run shows everything
+      - if: ${{ !cancelled() }}
+        run: node tests/play.mjs ${{ matrix.browser }} letters play-out
         env: { SHEETS: 1, DPR: 1, STRICT: 1, VIEWS: '${{ matrix.views }}' } # goes red when it finds a problem
