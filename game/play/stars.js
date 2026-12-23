@@ -45,7 +45,7 @@ export class Stars {
     const T = this.W.T, pts = [], put = (x, z, y) => pts.push([x, y, z]); PATHS.forEach((p, i) => { const c = T.curves.paths[i]; for (let k = 6; k < c.length - 4; k += 14) for (let q = 0; q < 4 && k + q * 2 < c.length; q++) { const a = c[k + q * 2]; put(a[0], a[1], T.height(a[0], a[1]) + 0.75 + Math.sin(q / 3 * Math.PI) * 0.5); } });
     const t = T.curves.trail; for (let k = 8; k < t.length - 4; k += 13) for (let q = 0; q < 3; q++) { const a = t[Math.min(t.length - 1, k + q * 2)]; put(a[0], a[1], T.height(a[0], a[1]) + 0.8); }
     CLUSTERS.forEach(([x, z, n, r, up]) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; put(X, Z, Math.max(0.1, T.height(X, Z)) + 0.8 + up); } });
-    this.hp = pts.filter(p => p[1] > 0.3).map(p => ({ x: p[0], y: p[1], z: p[2], off: 0, ph: Math.random() * 6 })); const o = this.hm = new THREE.InstancedMesh(heart3d(0.33), mat({ glow: 0.34 }), this.hp.length); o.castShadow = true; o.frustumCulled = false; this.W.scene.add(o);
+    this.hp = pts.filter(p => p[1] > 0.3).map(p => ({ x: p[0], y: p[1], z: p[2], off: 0, ph: Math.random() * 6 })); const o = this.hm = new THREE.InstancedMesh(heart3d(0.33, undefined, { seg: 26, rings: 3 }), mat({ glow: 0.34 }), this.hp.length); o.castShadow = true; o.frustumCulled = false; this.W.scene.add(o);
   }
   update(dt, p, on) {
     this.t += dt; const t = this.t; let hit = null;

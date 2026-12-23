@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-23 (made by hand: the look, the sound and the feel of the whole game)
+
+- The island is lit after dark. Lamps, windows, the bakery oven and strings of lights throw warm pools on the ground and on whoever stands in them. Crystals, mushrooms and the fountain glow.
+- The ground is painted anew: cobbles round the clubhouse, stones set in the paths, brush strokes in the grass, ripples in the sand. Stars, hearts and rocks are round and soft. The fountain has moving water. The moon shines on the sea.
+- From December 12 to New Year's Day the green and the woods lie under snow and a Christmas tree stands by the clubhouse. The calendar of the device decides, nothing is stored.
+- The clubhouse is rebuilt inside: a ceiling of mushroom gills, a fire in the hearth with the children's names cut into the beam above it, windows that show the sky and the weather outside, lanterns, small raincoats by the door. All eight room looks have it, and furniture stays where it was.
+- The dressing room and the shop are a sewing room.
+- The game opens at the real time of day. The camera comes down out of the clouds, the children are greeted by name, and Play sweeps down behind the pet without a cut.
+- Good night: the moon button in the clubhouse puts the pets to bed by the fire. Then the island sleeps under the stars while the lighthouse turns, until somebody wakes it up.
+- Birds peck and fly up when you run at them (robins in winter), butterflies, gulls, crabs that hurry off, fireflies.
+- Every place has a quiet sound of its own: leaves and birds, waves and gulls, wind, crickets and an owl at night, the crackle of the fire.
+- Windows are cream paper with a stitched edge, buttons are felt, titles are wooden signs, and curtains close and open between places.
+
 ## 2026-12-22 (v9: friends who talk back, and four new games)
 
 - Every friend can chat. The child answers with pictures: how I feel, be silly, tell me something, Daddy, what to play. 260 new recorded lines, in each friend's own voice.
