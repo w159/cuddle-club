@@ -18,6 +18,9 @@ export const onPanels = f => { watchers.add(f); return () => watchers.delete(f);
 const tell = () => watchers.forEach(f => f(stack.length));
 export function closeAll() { while (stack.length) stack[stack.length - 1].close(); }
 // opts: title, icon, html, cls, buttons [{label, icon, cls, act}], x (false hides the close button), onClose, wide, say (words read aloud), voice (options for speak)
+// the way from one place to another: felt curtains close, change() happens behind them, and they part again
+const calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+export function curtain(to, change) { const f = el(`<div class="curtain thru" data-to="${to}"><i></i><i></i>${icon('star')}</div>`); root().appendChild(f); f.offsetWidth; f.classList.add('shut'); return new Promise(r => setTimeout(() => { change(); r(); requestAnimationFrame(() => requestAnimationFrame(() => { f.classList.remove('shut'); f.classList.add('open'); setTimeout(() => f.remove(), 620); })); }, calm.matches ? 210 : 400)); }
 export function panel(o) {
   const v = el(`<div class="veil" role="dialog" aria-modal="true" aria-label="${esc(o.title || 'Panel')}"><section class="panel ${o.cls || ''}" ${o.width ? `style="width:${o.width}"` : ''}>
     ${o.title ? `<header>${o.icon ? icon(o.icon) : ''}<h2>${o.title}</h2>${o.x === false ? '' : `<button type="button" class="x" aria-label="Close">${icon('close')}</button>`}</header>` : ''}
