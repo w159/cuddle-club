@@ -17,7 +17,7 @@ Open the address it prints. A plain `file://` page will not work, because browse
 ## Test it
 
 ```
-npm test             # save migration, paint bucket, offline list, house rules, the friends' server (needs Node 22, nothing to install)
+npm test             # save migration, paint bucket, offline list, house rules, the friends' server, the iPad check (needs Node 22, nothing to install)
 npm i --no-save playwright && npx playwright install chromium webkit
 npm run play -- webkit screens out     # plays the game in a real browser and saves pictures
 ```
@@ -30,7 +30,7 @@ GitHub Pages serves the main branch. Before a release: add new files to the list
 
 ## For parents
 
-Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The AI friends are switched on there too, with the family code from Vercel.
+Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The AI friends are switched on there too, with the family code from Vercel. The iPad check there tries the game on that device and ends in one screen to photograph.
 
 ## Where things are
 

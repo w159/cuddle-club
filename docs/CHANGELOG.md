@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (v10: the iPad check)
+
+- Parent corner: one tap checks the game on the device it runs on. The pet runs through all five regions while the pictures are timed, then sound, touch, saving, paintings and the offline copy are tried. It ends in one screen to photograph, with a plain line for each thing and the exact figures under it.
+- Nothing is saved while it runs, and the game opens again from the save as it was. Closing it half way changes nothing. Nothing is sent, and no name, letter or code is on the screen.
+
 ## 2026-12-22 (v9: friends who talk back, and four new games)
 
 - Every friend can chat. The child answers with pictures: how I feel, be silly, tell me something, Daddy, what to play. 260 new recorded lines, in each friend's own voice.

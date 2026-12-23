@@ -21,6 +21,7 @@ export const suspend = () => { if (ac && ac.state === 'running') ac.suspend(); }
 export const resume = () => { if (ac && ac.state !== 'running') ac.resume(); };
 export const now = () => ac ? ac.currentTime : 0;
 export const ready = () => !!ac && ac.state === 'running';
+export const inside = () => ac && { ac, voices }; // for the iPad check, which listens to the speaking voices
 
 // ---------- voices ----------
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);

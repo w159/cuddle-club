@@ -84,6 +84,19 @@ What is sent: the age group, the time of day, the names and medals of games, the
 
 What a child types (off by default, on the server and in the parent corner) goes through `sortTyped` on the device first. Only harmless words are sent. The rest get a fixed answer from `CARE`. The written list of examples is `tests/child-messages.json`, and `npm test` holds the rules to it.
 
+## The iPad check
+
+`game/check.js` measures and judges, `game/ui/check.js` shows it. It is started from the parent corner.
+
+- `freeze()` in `save.js` saves once and then blocks every write until the page is loaded again. The check always ends in a reload, so whatever happened on the island meanwhile is thrown away.
+- `borrow()` puts an empty activity in `g.act`. While an activity owns the island, no star, friend, present or stretch break can come up.
+- Speed is judged on the worst pictures as well as the average (`paces`, `judgePace`), against what the screen does with nothing drawn. A device held to 30 by Low Power Mode is told so.
+- Her stores are only read. Tests write to `cuddle-club-check`, a key and a database of their own, and take it away again. A store that does not exist is not opened, because an empty one would stop the game from making its own.
+- The offline part reads the file list out of `sw.js` (`readList`), so keep `CACHE`, `VOICES`, `PACKS` and one file to a line there.
+- `tests/check.mjs` and the part `check` in `tests/play.mjs` break each thing on purpose. A new line in the result needs a test that makes it fail.
+
+The figures for each region: pictures a second, then milliseconds between pictures (middle, 95%, 99%, longest), the share that came late, the longest wait on arrival, milliseconds of game work, draw calls, triangles, picture quality.
+
 ## Offline
 
 `sw.js` keeps every file and answers from there first. When it replaces one of the first game's versions it moves open windows on to the new one. Raise `CACHE` on every release.

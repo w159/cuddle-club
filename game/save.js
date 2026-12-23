@@ -79,6 +79,8 @@ export function save(now) { // returns false when the device refused the write
   if (now !== true) { if (!timer) timer = setTimeout(() => { timer = 0; save(true); }, 400); return true; }
   clearTimeout(timer); timer = 0; S.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { console.warn('Cuddle Club could not save', e); return false; }
 }
+// for the iPad check: saves once more, then nothing is written until the game is opened again
+export function freeze() { save(true); block = true; }
 export function resetAll() { block = true; try { [KEY, V2, V1].forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing to clear */ } }
 
 export const cur = () => S.pets.find(p => p.id === S.cur) || S.pets[0];

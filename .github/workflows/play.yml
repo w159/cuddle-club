@@ -44,6 +44,8 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: stick, views: 'ipad-small,phone-port,phone-land' }
           - { os: ubuntu-latest, browser: webkit, part: stick, views: 'ipad-land,ipad-port' }
           - { os: ubuntu-latest, browser: webkit, part: stick, views: 'ipad-small,phone-port,phone-land' }
+          - { os: ubuntu-latest, browser: chromium, part: check }
+          - { os: ubuntu-latest, browser: webkit, part: check }
           - { os: ubuntu-latest, browser: chromium, part: sound }
           - { os: ubuntu-latest, browser: chromium, part: voices }
           - { os: ubuntu-latest, browser: webkit, part: voices }
