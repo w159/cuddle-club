@@ -1,19 +1,21 @@
 // The friends' talk: chatting with picture answers, passing on Daddy's love, a word after a game, and Fern's story table.
 // Everything here also works with no internet and with the AI switched off; then the lines are picked on the device.
 import { A } from '../app.js';
-import { S, save, track, reward, skill } from '../save.js';
+import { S, save, pick, track, reward, skill } from '../save.js';
 import { sfx, speak, hush } from '../audio.js';
 import { $, $$, el, root, icon, btn, esc, panel, panelOpen, confetti } from '../ui/kit.js';
 import { talk } from '../ui/hud.js';
 import { dad } from '../ui/love.js';
 import { petThumb } from '../gfx/thumbs.js';
 import { ACTS, EXTRA } from './act.js';
-import { lineOf, TOPICS, FEELINGS, STORY } from '../ai/bank.js';
+import { lineOf, TOPICS, FEELINGS } from '../ai/bank.js';
 import { sortTyped, checkReply, CARE, SERIOUS } from '../ai/guard.js';
-import { TALES } from '../ai/tales.js';
+import { TALES, PICTURES, serverKnows } from '../ai/tales.js';
+import { STORIES } from '../data/stories.js';
+import { loadPack } from '../voice.js';
 import { ai, aiReady, call, facts, decide, fresh, rules, note, playedGame, sinceLove } from '../ai/brain.js';
 
-export const TALK = { hero: 'Who is our story about?', place: 'Where do they go?', thing: 'And what do they find?' };
+export const TALK = { menu: 'Shall we make up a story, or shall I tell you one of mine?', shelf: 'Which one would you like to hear?', hero: 'Who is our story about?', place: 'Where do they go?', thing: 'And what do they find?' };
 // a friend's recorded line as the talk box wants it. With another name than Daddy the words without a name are the ones said
 export const line = (who, id) => { const t = lineOf(who, id); return t && { t: t.replace(/\{dad\}/g, dad()), alt: /\{dad\}/.test(t) && dad() !== 'Daddy' ? lineOf(who, 'loved0') : undefined }; };
 const TELLER = { id: 'narrator', name: 'Storyteller', icon: 'lighthouse' }, care = k => ({ t: CARE[k], who: 'narrator' }), fill = o => ({ ...o, label: o.label.replace('{dad}', esc(dad())) });
@@ -77,16 +79,24 @@ export async function afterwards(g, f) {
   A.decided = c; if (panelOpen() || g.act || A.stage || A.talking || g.mode !== 'play') return; if (c.love) told(); const a = game(c.next), l = line(f.id, c.love || c.line); caller(g, f.id, l, a ? { label: a.name, icon: a.icon, act: () => g.runAct(a.id) } : null);
 }
 
-// ---------- Story Spinner ----------
+// ---------- Story Spinner: make one from three pictures, or hear one of Fern's own ----------
+const lastOf = {}; // no page is told the same way twice in a row
+const turn = (k, list) => { const l = list.filter(t => t !== lastOf[k]); return lastOf[k] = pick(l.length ? l : list); };
+// the seven pages for three pictures
+export const tell = (hero, place, thing) => [turn('hero ' + hero, TALES.hero[hero]), turn('place ' + place, TALES.place[place]), TALES.thing[thing], TALES.oops[place], TALES.solve[thing][hero], TALES.after[thing], turn('end', TALES.end)];
 export function story(g) {
-  const got = {}, keys = ['hero', 'place', 'thing'], p = panel({ title: 'Story Spinner', icon: 'book', width: '40em', cls: 'spinner', html: '<div class="slots"></div><div class="stage"></div>', onClose: () => { hush(); over = true; } }), slots = $('.slots', p.body), stage = $('.stage', p.body); let over = false, fetched = null; track('story'); playedGame('story');
+  let got = {}, fetched = null, over = false; const keys = ['hero', 'place', 'thing'], p = panel({ title: 'Story Spinner', icon: 'book', width: '40em', cls: 'spinner', html: '<div class="slots"></div><div class="stage"></div>', onClose: () => { hush(); over = true; } }), slots = $('.slots', p.body), stage = $('.stage', p.body), ask = k => speak(TALK[k], { who: 'fern' }); track('story'); playedGame('story'); ['fern', 'spinner'].forEach(loadPack);
   const draw = () => { slots.innerHTML = keys.map(k => `<span class="${got[k] ? 'on' : ''}">${got[k] ? icon(got[k].icon) : '?'}</span>`).join(''); };
-  const step = () => { draw(); const k = keys.find(q => !got[q]); if (!k) { choose(); return; } stage.innerHTML = `<h3 class="mid">${TALK[k]}</h3><div class="grid4">${STORY[k].map((o, i) => `<button type="button" class="card" data-i="${i}">${icon(o.icon)}<span>${o.label}</span></button>`).join('')}</div>`; speak(TALK[k], { who: 'fern' }); $$('[data-i]', stage).forEach(b => b.onclick = () => { sfx.sparkle(); got[k] = STORY[k][b.dataset.i]; step(); }); };
-  const parts = () => Object.fromEntries(keys.map(k => [k, got[k].id])), choose = () => { fetched = S.settings.ageBand === '7-9' && aiReady() ? call({ do: 'story', parts: parts(), facts: facts() }, 20000).catch(() => null) : null; told1(); };
-  // the one that is told out loud, then, for those who can read, a brand new one
-  const told1 = () => { const t = keys.map(k => TALES[k][got[k].id]), end = TALES.end[Math.floor(Math.random() * TALES.end.length)]; pages([...t, end], null, 'fern', () => fetched ? again() : finish()); };
-  const pages = (l, title, voice, done) => { let i = -1; p.el.classList.add('telling'); const next = () => { if (over) return; i++; if (i >= l.length) { p.el.classList.remove('telling'); done(); return; } stage.innerHTML = `${title ? `<h3 class="mid">${esc(title)}</h3>` : ''}<div class="page"><div class="pic">${keys.map((k, j) => `<b class="${j <= i || title ? 'in' : ''}${j === i ? ' now' : ''}">${icon(got[k].icon)}</b>`).join('')}</div><p>${esc(l[i])}</p></div><div class="row center"><small class="soft">${i + 1} / ${l.length}</small>${btn(i === l.length - 1 ? 'The end' : 'Next', i === l.length - 1 ? 'check' : 'next')}</div>`; sfx.page(); if (voice) speak(l[i], { who: voice }); $('.btn', stage).onclick = () => { hush(); sfx.tap(); next(); }; }; next(); };
-  const again = () => { stage.innerHTML = `<div class="mid"><p style="font-size:1.2em">Want a brand new one with the same pictures? You read this one!</p><div class="row center">${btn('New story', 'book', 'grape')}${btn('All done', 'check')}</div></div>`; const b = $$('.btn', stage); b[1].onclick = () => finish(); b[0].onclick = async () => { b[0].disabled = true; const w = thinking(), r = await fetched; w(); if (over) return; const ok = r && Array.isArray(r.pages) && [r.title, ...r.pages].every(t => !checkReply(t, { max: 260, words: 44 })); if (!ok) { finish(); return; } note('Fern', r.title + ': ' + r.pages.join(' '), 'ai'); pages(r.pages, r.title, null, finish); }; };
-  const finish = () => { if (over) return; confetti(60); sfx.yay(); reward(4); stage.innerHTML = `<div class="mid"><h2>The end!</h2><div class="row center">${btn('Another story', 'redo', 'sky')}${btn('All done', 'check')}</div></div>`; const b = $$('.btn', stage); b[0].onclick = () => { keys.forEach(k => { delete got[k]; }); step(); }; b[1].onclick = () => p.close(); };
-  step();
+  const cards = (l, act) => { $('.grid4', stage).innerHTML = l.map((o, i) => `<button type="button" class="card" data-i="${i}">${icon(o.icon)}<span>${esc(o.label)}</span>${o.done ? `<b class="own" role="img" aria-label="Heard">${icon('check')}</b>` : ''}</button>`).join(''); $$('[data-i]', stage).forEach(b => b.onclick = () => { sfx.sparkle(); act(l[b.dataset.i], +b.dataset.i); }); };
+  const menu = () => { got = {}; slots.innerHTML = ''; stage.innerHTML = `<h3 class="mid">${TALK.menu}</h3><div class="grid4 two"></div>`; cards([{ icon: 'wand', label: 'Make a story' }, { icon: 'book', label: "Fern's stories" }], (o, i) => i ? shelf() : step()); ask('menu'); };
+  // ---- Fern's own stories ----
+  const shelf = () => { loadPack('stories'); slots.innerHTML = ''; const heard = S.tales = Array.isArray(S.tales) ? S.tales : []; stage.innerHTML = `<h3 class="mid">${TALK.shelf}</h3><div class="grid4 shelf"></div><div class="row center">${btn('Back', 'back', 'plain')}</div>`; cards(STORIES.map(s => ({ icon: s.icon, label: s.title, done: heard.includes(s.id) })), (o, i) => { const s = STORIES[i]; pages([{ icons: [s.icon], text: s.title, title: true }, ...s.pages.map(([, icons, text]) => ({ icons, text }))], null, 'fern', () => { if (!heard.includes(s.id)) heard.push(s.id); finish(shelf); }); }); $('.row .btn', stage).onclick = () => { sfx.tap(); menu(); }; ask('shelf'); };
+  // ---- one from three pictures ----
+  const step = () => { draw(); const k = keys.find(q => !got[q]); if (!k) { choose(); return; } stage.innerHTML = `<h3 class="mid">${TALK[k]}</h3><div class="grid4"></div>`; cards(PICTURES[k], o => { got[k] = o; step(); }); ask(k); };
+  const three = (l, all) => l.map((text, i) => ({ icons: keys.map(k => got[k].icon), text, upto: all ? 2 : i, now: all ? -1 : [0, 1, 2, 1, 0, 2][i] }));
+  const choose = () => { const ids = keys.map(k => got[k].id), known = keys.every(k => serverKnows(k, got[k].id)); fetched = known && S.settings.ageBand === '7-9' && aiReady() ? call({ do: 'story', parts: Object.fromEntries(keys.map((k, i) => [k, ids[i]])), facts: facts() }, 20000).catch(() => null) : null; pages(three(tell(...ids)), null, 'fern', () => fetched ? again() : finish(step)); }; // told out loud first, then, for those who can read, a brand new one
+  const pages = (l, title, voice, done) => { let i = -1; const many = l.filter(q => !q.title).length, skip = l.length - many; p.el.classList.add('telling'); const next = () => { if (over) return; i++; if (i >= l.length) { p.el.classList.remove('telling'); done(); return; } const q = l[i], upto = q.upto ?? q.icons.length; stage.innerHTML = `${title ? `<h3 class="mid">${esc(title)}</h3>` : ''}<div class="page"><div class="pic">${q.icons.map((n, j) => `<b class="${j <= upto ? 'in' : ''}${j === (q.now ?? (q.title ? 0 : -1)) ? ' now' : ''}">${icon(n)}</b>`).join('')}</div>${q.title ? `<h2 class="mid">${esc(q.text)}</h2>` : `<p>${esc(q.text)}</p>`}</div><div class="row center"><small class="soft">${q.title ? '' : `${i + 1 - skip} / ${many}`}</small>${btn(i === l.length - 1 ? 'The end' : 'Next', i === l.length - 1 ? 'check' : 'next')}</div>`; sfx.page(); if (voice) speak(q.text, { who: voice }); $('.btn', stage).onclick = () => { hush(); sfx.tap(); next(); }; }; next(); };
+  const again = () => { stage.innerHTML = `<div class="mid"><p style="font-size:1.2em">Want a brand new one with the same pictures? You read this one!</p><div class="row center">${btn('New story', 'book', 'grape')}${btn('All done', 'check')}</div></div>`; const b = $$('.btn', stage); b[1].onclick = () => finish(step); b[0].onclick = async () => { b[0].disabled = true; const w = thinking(), r = await fetched; w(); if (over) return; const ok = r && Array.isArray(r.pages) && [r.title, ...r.pages].every(t => !checkReply(t, { max: 260, words: 44 })); if (!ok) { finish(step); return; } note('Fern', r.title + ': ' + r.pages.join(' '), 'ai'); pages(three(r.pages, true), r.title, null, () => finish(step)); }; };
+  const finish = more => { if (over) return; got = {}; slots.innerHTML = ''; confetti(60); sfx.yay(); reward(4); stage.innerHTML = `<div class="mid"><h2>The end!</h2><div class="row center">${btn('Another story', 'redo', 'sky')}${btn('All done', 'check')}</div></div>`; const b = $$('.btn', stage); b[0].onclick = () => { sfx.tap(); more(); }; b[1].onclick = () => p.close(); };
+  menu();
 }

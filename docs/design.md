@@ -74,9 +74,9 @@ Four more are for fun, played face to face with a friend. They give medals and h
 | Activity | With | What your head does |
 |---|---|---|
 | Pip Says | Captain Pip | Listen, and hold still when he does not say it |
-| Riddle Reef | Coral | Guess from as few clues as you can |
+| Riddle Reef | Coral | Guess from as few clues as you can. 120 riddles |
 | Four Stars | Rusty | Plan ahead: four in a row |
-| Story Spinner | Fern | Pick three pictures and hear the story |
+| Story Spinner | Fern | Pick three pictures and hear the story they make, or hear one of Fern's own ten |
 
 ## The friends talk
 
