@@ -90,7 +90,7 @@ The second island, for a child who has brought home all 50 Star Lights. It is me
 | What is lost | 50 lights to collect | A song in five parts, and a friend to wake |
 | How it answers | The lighthouse gets brighter | The music itself grows: each part of the song adds an instrument to the tune of the place |
 
-The story takes about as long as a long afternoon, in pieces of five minutes. The wind blew away the song of Oona, the sky whale, and she sleeps. The first part comes back in Lantern Harbor. That wakes the trails, and the other four can be done in any order. Then Oona wakes, and the child flies on her back over the whole Drift and sees Star Island through a gap in the clouds.
+The wind blew away the song of Oona, the sky whale, and she sleeps. The first part comes back in Lantern Harbor. That wakes the trails, and the other four can be done in any order. Then Oona wakes, and the child flies on her back over the whole Drift and sees Star Island through a gap in the clouds.
 
 | Isle | Friend | Game | What you do |
 |---|---|---|---|
@@ -102,7 +102,7 @@ The story takes about as long as a long afternoon, in pieces of five minutes. Th
 | Lantern Harbor | Zip, a snail | Sky Post | Fly parcels to the house with the right number. For ages 8 to 10 the number is a sum |
 | Whale's Cradle | Oona | Fly with Oona | Fly through the notes of her song |
 
-Two moon pearls out of three can be seen from a path. The rest ask for a climb or a glide. Medals give hearts, never Star Lights, so the first island stays at 50.
+Some of the twenty moon pearls lie beside a path. The others ask for a climb, a bounce or a glide. Medals give hearts, never Star Lights, so the first island stays at 50.
 
 ## The friends talk
 
