@@ -5,7 +5,8 @@ import { panel, panelOpen, closeAll, ask, toast, confetti, $, $$, el, root, icon
 import { petThumb } from '../gfx/thumbs.js';
 import { studio } from './studio.js';
 import { goHome } from '../home/home.js';
-import { openMail, mailWaiting, dad } from './love.js';
+import { openMail, dad } from './love.js';
+import { mailWaiting } from './letters.js';
 import { gate, parents } from './parent.js';
 import { ACTS, FUN, best, showScore } from '../play/act.js';
 import { GEAR, HIDDEN } from '../play/stars.js';
@@ -57,7 +58,7 @@ export function screens(g) {
     joke() { let bag = shuffle(JOKES), p; const next = () => { if (!bag.length) bag = shuffle(JOKES); const [q, a] = bag.pop(); p.body.innerHTML = `<div class="joke"><img alt="" src="${petThumb(cur(), 'head')}"><p>${esc(q)}</p><p class="punch" hidden>${esc(a)}</p></div><div class="row center">${btn('Tell me!', 'laugh', 'sun')}</div>`; const b = $('.btn', p.body); speak(q, { who: 'pet' }); b.onclick = () => { $('.punch', p.body).hidden = false; $('img', p.body).classList.add('wob'); sfx.giggle(); speak(a + ' Hee hee hee!', { who: 'pet' }); track('joke'); if (S.counts.joke % 3 === 0) reward(1); $('span', b).textContent = 'Another one!'; b.onclick = () => { sfx.tap(); next(); }; }; }; p = panel({ title: 'Joke time', icon: 'joke', width: '28em', html: '' }); next(); },
     daily() { if (S.daily.last === today()) { toast('A new present comes tomorrow!', 'gift'); return; } const n = pick([10, 12, 15, 20]), p = panel({ title: 'A present for you!', icon: 'gift', width: '24em', cls: 'present', html: `<button type="button" class="giftbtn" aria-label="Open the present">${icon('gift')}</button><p class="mid"><b>Tap to open it!</b></p>`, say: 'A present for you! Tap to open it.' }); $('.giftbtn', p.body).onclick = () => { if (S.daily.last === today()) return; S.daily.last = today(); save(true); sfx.fanfare(); confetti(120); p.body.innerHTML = `<div class="mid">${icon('hearts', 'huge')}<h2>${n} hearts!</h2></div>`; speak(`${n} hearts!`); reward(n); track('daily'); g.mailDot(); setTimeout(() => p.close(true), 1900); }; },
     photo() { photoMode(A.stage && A.stage.drift ? A.stage : g); },
-    who() { return new Promise(r => { const l = kids(); panel({ title: 'Who is playing?', icon: 'friends', width: '32em', html: `<div class="grid3">${l.map((n, i) => `<button type="button" class="card who" data-i="${i}">${icon(['star', 'heart', 'moon', 'flower', 'bolt', 'sun'][i % 6])}<span>${esc(n)}</span></button>`).join('')}</div>`, x: false, keep: true, say: 'Who is playing?', onClose: r }); const p = $$('.veil').pop(); $$('[data-i]', p).forEach(b => b.onclick = () => { setKid(l[b.dataset.i]); sfx.yay(); closeAll(); }); }); },
+    who() { return new Promise(r => { const l = kids(); panel({ title: 'Who is playing?', icon: 'friends', width: '32em', html: `<div class="grid3">${l.map((n, i) => `<button type="button" class="card who" data-i="${i}">${icon(['star', 'heart', 'moon', 'flower', 'bolt', 'sun'][i % 6])}<span>${esc(n)}</span></button>`).join('')}</div>`, x: false, keep: true, say: 'Who is playing?', onClose: r }); const p = $$('.veil').pop(); $$('[data-i]', p).forEach(b => b.onclick = () => { setKid(l[b.dataset.i]); g.mailDot(); sfx.yay(); closeAll(); }); }); },
   };
   A.open = (k, arg) => { if (V[k]) { if (g.input) g.input.release(); return V[k](arg); } }; A.daily = () => { if (!panelOpen() && !g.act && g.mode === 'play' && !A.stage && S.daily.last !== today()) V.daily(); };
   const ladder = n => { let a = 0; for (let i = 0; i < GEAR.length; i++) { const q = GEAR[i].n; if (n < q) return ((i + (n - a) / (q - a)) - 0.5) / GEAR.length * 100; a = q; } return 100; };

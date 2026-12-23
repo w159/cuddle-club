@@ -10,6 +10,15 @@
 - Twenty moon pearls to find. They bring a lantern glider, an aurora trail, moth wings and a whale hat, which also work on Star Island. They cannot be bought.
 - The Drift is loaded when the boat sails, so the start of the game is as quick as before.
 
+## 2026-12-23 (v13: letters and voice notes from Daddy's phone)
+
+- Daddy has a page of his own for his phone. He writes a letter, records his voice, or both, listens to it, and sends it to one child or to all. He sees when it reached the mailbox and when it was opened, and can take it back.
+- In the game a card says that a letter has come. It waits in the mailbox in a pink envelope, opens before the letter of the day, plays his voice, and stays there to open again, with or without internet.
+- Writing needs Daddy's own code. The family code on their iPad can only collect letters.
+- Letters and recordings are locked before they are stored, in a private database that only the family's server can reach.
+- Parent corner: a switch for these letters, a button to look for them now, and what is sent. The privacy text says it too.
+- The save, paintings, photos, voice clips and the letters of the day are unchanged.
+
 ## v12, branch feature/natural-voices: Daddy talks like a person
 
 - Daddy has a new voice, chosen by ear from four. It talks to the child the way people do: the pitch moves, the gaps differ, and it does not stop for a second at every full stop. All 71 of his lines are recorded again: the holiday letters, the thirty letters, Briar Briar and the hug. His words are the same.

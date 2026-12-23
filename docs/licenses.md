@@ -9,4 +9,6 @@
 | three.js 0.188 | `game/vendor/three.js`, trimmed to what is used and minified | MIT, text in `game/vendor/THREE-LICENSE.txt` |
 | Fredoka typeface | `game/fonts/fredoka.woff2` | SIL Open Font License 1.1, text in `game/fonts/FREDOKA-OFL.txt` |
 
+`tests/tone.m4a` is a plain tone made with ffmpeg for the tests. The game does not use it.
+
 There are no pictures, sounds, models or characters from any other game, show or brand.
