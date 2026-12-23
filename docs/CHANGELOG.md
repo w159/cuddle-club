@@ -1,6 +1,6 @@
 # Changelog
 
-## Not live yet, branch feature/natural-movement: running and turning that feel natural
+## v14, Dec 23: running and turning that feel natural
 
 - The picture no longer skips from the browser's clock. The time between two pictures is told with a wobble, and the pet was moved by it: a long step, a short one. Now the beat of the screen is worked out and each picture counts as whole beats. With times recorded from Safari's engine on a Mac, visibly uneven steps fall from 6.8 in 100 to 1.2.
 - Everything is shown to the graphics chip before play starts, a quarter less is drawn, late pictures count against the fineness, and phones and tablets keep one fineness instead of trying finer ones while a child plays.
@@ -19,6 +19,12 @@
 - Of two opposite keys the newer one counts, Cmd lets go of all keys, and a trackpad zooms gently.
 - Both ends of the red bridge ended in the air, so the path to the canyon ran into a wall. The banks now come up to meet it.
 - Stepping Stones on the harder setting laid its last rows on top of each other. It now ends where the river does.
+
+## v12, branch feature/natural-voices: Daddy talks like a person
+
+- Daddy has a new voice, chosen by ear from four. It talks to the child the way people do: the pitch moves, the gaps differ, and it does not stop for a second at every full stop. All 71 of his lines are recorded again: the holiday letters, the thirty letters, Briar Briar and the hug. His words are the same.
+- Every take was measured against people reading to children, and the closest one was kept (`tools/voice/rhythm.py`).
+- When recordings change while the game is open, it reads them again instead of cutting them in the wrong places.
 
 ## v11, branch feature/crafted-look: the whole game made by hand, its look, sound and feel
 
