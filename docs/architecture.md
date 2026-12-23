@@ -107,15 +107,15 @@ The file is 16 letters (`CUDDLE-CLUB-COPY`), the format number, the length of th
 
 A restore is all or nothing:
 
-1. Read the whole file into memory. Stop the game from saving.
+1. Read the whole file into memory. Stop everything else from writing: `freeze()` in `save.js`, which the stores ask with `frozen()`.
 2. Write the old records to a database of their own, `cuddle-club-undo`.
 3. Set `cuddle-club-restoring` in `localStorage` to the SHA-256 of all the new saves together.
-4. Replace the paintings, then the photos and clips, each database in one transaction, and read them back.
+4. Replace the paintings, the photos and clips, and the phone letters, each database in one transaction, and read them back.
 5. Write the saves, the list of children last. When all of them are there the new game counts. Remove the mark and the old records.
 
 When a step fails, the old records are put back at once. When the device goes off in between, `main.js` finds the mark at the next start and `recover()` finishes the job: if the saves are already the new ones it only tidies up, otherwise it puts the old records back.
 
-- **A new store** in one of the two databases is copied without any change. **A new database** needs one line in `BASES`, and `npm test` fails until it is there.
+- **A new store** in one of the databases in `BASES` is copied without any change. **A new database** needs one line in `BASES`, and its `store()` has to ask `frozen()` before it writes, and `npm test` fails until it is there.
 - **Something that belongs to the device** and not to the game, such as the family code, goes in `DEVICE` in `game/save.js`. It is never written to a file, and a restore keeps the device's own. Put every new secret there.
 - A store that the file does not know, because the file is older, is left as it is. A file with a store that the game does not know is refused as newer.
 - Raise `FORMAT` only when an older game could no longer read the file correctly.

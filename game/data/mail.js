@@ -1,7 +1,7 @@
 // Letters and voice notes that Daddy sends from his phone (server/README.md, Daddy's letters). They are fetched with the family code, then
 // kept on this device in a store of their own (IndexedDB 'cuddle-club-mail'), so a letter that has arrived always opens, with or
 // without internet. A letter only counts as arrived when all of it, recording too, is safely stored.
-import { S, bus, isFor, kid, kids } from '../save.js';
+import { S, bus, frozen, isFor, kid, kids } from '../save.js';
 import { ai } from '../ai/brain.js';
 import { MAIL } from '../ai/where.js';
 import { lendClip } from './media.js';
@@ -22,7 +22,7 @@ export function database() {
     try { const req = window.indexedDB.open('cuddle-club-mail', 1); req.onupgradeneeded = () => { req.result.createObjectStore('letters', { keyPath: 'id' }); }; req.onsuccess = () => { clearTimeout(timer); req.result.onclose = () => { dbOpen = null; }; resolve(req.result); }; req.onerror = () => { clearTimeout(timer); warn('open failed', req.error); resolve(null); }; } catch (e) { clearTimeout(timer); warn('open failed', e); resolve(null); }
   }).then(db => { if (!db) dbOpen = null; return db; }); return dbOpen;
 }
-const store = (mode, op) => database().then(db => !db ? { ok: false } : new Promise(resolve => { const fail = e => { warn(mode, e); resolve({ ok: false }); }; try { const tx = db.transaction('letters', mode), req = op(tx.objectStore('letters')); tx.oncomplete = () => resolve({ ok: true, value: req.result }); tx.onerror = tx.onabort = () => fail(tx.error); } catch (e) { dbOpen = null; fail(e); } }));
+const store = (mode, op) => mode !== 'readonly' && frozen() ? Promise.resolve({ ok: false }) : database().then(db => !db ? { ok: false } : new Promise(resolve => { const fail = e => { warn(mode, e); resolve({ ok: false }); }; try { const tx = db.transaction('letters', mode), req = op(tx.objectStore('letters')); tx.oncomplete = () => resolve({ ok: true, value: req.result }); tx.onerror = tx.onabort = () => fail(tx.error); } catch (e) { dbOpen = null; fail(e); } }));
 const keep = l => store('readwrite', s => s.put(l)).then(r => r.ok), clip = l => { if (l.data) lendClip('mail ' + l.id, new Blob([l.data], { type: l.type || 'audio/mp4' })); };
 
 let loaded = null; // what is already on this device

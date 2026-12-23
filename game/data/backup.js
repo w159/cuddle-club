@@ -1,4 +1,4 @@
-// One file with the whole game in it: every child's save, the paintings, the photos and the voice clips. It is made and read on this device
+// One file with the whole game in it: every child's save, the paintings, the photos, the voice clips and the letters from Daddy's phone. It is made and read on this device
 // and sent nowhere. Putting one back is all or nothing: until the last step the old game is still there, and a restore that
 // breaks off half way, even because the device was switched off, is taken back.
 //
@@ -77,7 +77,7 @@ export async function openCopy(file, tell = () => {}) {
   return { made: list.made, game, family, kids, bases, get, size: at - HEAD - size, about: about(game, bases, family, kids) };
 }
 const sum = g => ({ pets: g ? g.pets.map(p => String(p.name)) : [], stars: g ? (g.stars || []).length : 0, hearts: g ? Math.floor(g.hearts) || 0 : 0, paintings: g ? (g.art || []).length : 0 });
-const about = (game, bases, family, kids) => { const n = (b, s) => ((bases[b] || {})[s] || []).length, more = { photos: n('media', 'photos'), clips: n('media', 'clips') }; return family && family.list.length > 1 ? { kids: family.list.map(q => ({ name: String(q.name), ...sum(q.id ? kids[q.id] : game) })), ...more } : { ...sum(game), ...more }; };
+const about = (game, bases, family, kids) => { const n = (b, s) => ((bases[b] || {})[s] || []).length, more = { photos: n('media', 'photos'), clips: n('media', 'clips'), letters: n('mail', 'letters') }; return family && family.list.length > 1 ? { kids: family.list.map(q => ({ name: String(q.name), ...sum(q.id ? kids[q.id] : game) })), ...more } : { ...sum(game), ...more }; };
 export const aboutHere = async () => { const { now, list, games } = everyone(); return about(games[''], await readAll().catch(() => ({})), { now, list }, games); };
 
 // ---------- putting one back ----------

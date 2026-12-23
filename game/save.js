@@ -144,7 +144,8 @@ export function save(now) { // returns false when the device refused the write
   if (now !== true) { if (!timer) timer = setTimeout(() => { timer = 0; save(true); }, 400); return true; }
   clearTimeout(timer); timer = 0; S.t = Date.now(); return put(keyOf(slot), JSON.stringify(S));
 }
-export function freeze(on) { block = on; if (on) { clearTimeout(timer); timer = 0; } } // while a copy is put back
+export function freeze(on) { block = on; if (on) { clearTimeout(timer); timer = 0; } } // while a copy is put back nothing else may write, neither here nor in the databases
+export const frozen = () => block;
 export const halfDone = () => { try { return !!localStorage.getItem(RESTORING); } catch (e) { return false; } };
 // start over: only the game of the child who is playing. With one child that is everything, as before
 export function resetAll() {

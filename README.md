@@ -35,7 +35,7 @@ Menu, Settings, For grown-ups. A multiplication question opens it. There you can
 
 Daddy writes and records at https://cuddle-club-friends.vercel.app/send/, with a code of his own, to one child or to all of them. Setting that up: `server/README.md`, Daddy's letters.
 
-The game lives on one device only. **Save a copy** in the parent corner puts all of it in one file: pets, stars, hearts, clubhouse, paintings, photos and recordings. **Restore a copy** puts it back there or on another device, and a new device also offers it on the first screen (I have a saved copy). The file holds names, photos and voices, so keep it somewhere private. It does not hold the family code.
+The game lives on one device only. **Save a copy** in the parent corner puts all of it in one file: pets, stars, hearts, clubhouse, paintings, photos, recordings and the letters from Daddy's phone. **Restore a copy** puts it back there or on another device, and a new device also offers it on the first screen (I have a saved copy). The file holds names, photos and voices, so keep it somewhere private. It does not hold the family code: type that again on a new device.
 
 ## Where things are
 
