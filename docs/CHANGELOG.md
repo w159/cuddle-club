@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-23 (made by hand: the look, the sound and the feel of the whole game)
+## v11, branch feature/crafted-look: the whole game made by hand, its look, sound and feel
 
 - The island is lit after dark. Lamps, windows, the bakery oven and strings of lights throw warm pools on the ground and on whoever stands in them. Crystals, mushrooms and the fountain glow.
 - The ground is painted anew: cobbles round the clubhouse, stones set in the paths, brush strokes in the grass, ripples in the sand. Stars, hearts and rocks are round and soft. The fountain has moving water. The moon shines on the sea.
@@ -13,6 +13,12 @@
 - Birds peck and fly up when you run at them (robins in winter), butterflies, gulls, crabs that hurry off, fireflies.
 - Every place has a quiet sound of its own: leaves and birds, waves and gulls, wind, crickets and an owl at night, the crackle of the fire.
 - Windows are cream paper with a stitched edge, buttons are felt, titles are wooden signs, and curtains close and open between places.
+
+## v10, branch feature/christmas-letters: letters for the holidays
+
+- On Christmas Eve, Christmas Day, New Year's Eve and New Year's Day the letter of the day is about that day. Daddy read and kept every one of them. Briar and Jude each get a different one, with their own name.
+- His first thirty letters are unchanged and go on on every other day. The letters a child had stay in the letter box, and older ones come out a few at a time.
+- How a new letter gets into the game: `tools/letters/README.md`.
 
 ## 2026-12-22 (v9: friends who talk back, and four new games)
 
