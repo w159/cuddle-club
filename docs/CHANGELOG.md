@@ -9,6 +9,7 @@
 - The dressing room and the shop are a sewing room.
 - The game opens at the real time of day. The camera comes down out of the clouds, the children are greeted by name, and Play sweeps down behind the pet without a cut.
 - Good night: the moon button in the clubhouse puts the pets to bed by the fire. Then the island sleeps under the stars while the lighthouse turns, until somebody wakes it up.
+- The stepping stones are mossy river stones, the dance stage has a striped shell, and the kicker on the sled run is snow with a path of ice. A star's beam no longer washes the picture yellow on a phone held upright, and the sea has no hard edge behind the peak.
 - Birds peck and fly up when you run at them (robins in winter), butterflies, gulls, crabs that hurry off, fireflies.
 - Every place has a quiet sound of its own: leaves and birds, waves and gulls, wind, crickets and an owl at night, the crackle of the fire.
 - Windows are cream paper with a stitched edge, buttons are felt, titles are wooden signs, and curtains close and open between places.
