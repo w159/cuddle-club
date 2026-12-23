@@ -22,6 +22,11 @@ test('no old storage key is written or removed anywhere in the game', () => { fo
 const text = files('game').filter(f => /\.(js|css)$/.test(f) && !f.includes('vendor'));
 test('no emoji and no links to other sites', () => { for (const f of [...text, './index.html', './sw.js']) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); const e = t.match(/\p{Extended_Pictographic}/u); assert(!e, `${f}: ${e && e[0]}`); const u = (t.match(/https?:\/\/[^\s'"`)]+/g) || []).filter(q => !q.startsWith('http://www.w3.org/')); assert.deepStrictEqual(u, f === 'game/ai/where.js' ? ['https://cuddle-club-friends.vercel.app/api/friend'] : [], f); } }); // the family's own server is the one address there is
 test('the offline copy lists every file of the game', () => { const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), list = [...sw.matchAll(/^\s+'([^']+)',$/gm)].map(m => m[1]).filter(f => f !== './'), want = ['index.html', 'manifest.webmanifest', ...files('icons'), ...files('game').filter(f => !f.endsWith('.txt') && !f.endsWith('.md') && !f.endsWith('.bin'))]; assert.deepStrictEqual(list.slice().sort(), want.sort()); });
+// ---------- the day and the year ----------
+const { realClock, hello } = await import('../game/opening.js'), { isChristmas } = await import('../game/world/season.js');
+test('the island opens at the time it really is', () => { const at = h => realClock(new Date(2026, 5, 1, h)); assert(at(10) > 0.1 && at(10) < 0.25, 'morning'); assert(at(18) > 0.62 && at(18) < 0.75, 'sunset'); for (const h of [21, 23, 0, 3]) assert(at(h) > 0.78, 'night at ' + h); for (let h = 7; h < 24; h++) assert(at(h) > at(h - 1) || h === 7, 'the clock never runs back, ' + h); });
+test('snow and the tree come for Christmas and go again', () => { for (const [d, w] of [[[12, 11], false], [[12, 12], true], [[12, 25], true], [[1, 1], true], [[1, 2], false], [[7, 4], false]]) assert.strictEqual(isChristmas(d), w, d.join('-')); });
+test('the greeting is safe with any name', () => { assert(hello(['A', 'B']).endsWith(', A and B!')); assert(!hello(['<b>x']).includes('<b>')); });
 // ---------- the voices ----------
 const { lineKey } = await import('../game/voice.js'), LINES = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/voice/lines.json'), 'utf8')), VOICE = JSON.parse(fs.readFileSync(path.join(ROOT, 'game/voice/index.json'), 'utf8')), packs = files('game/voice').filter(f => f.endsWith('.bin'));
 test('the list of lines to record is up to date with the game', async () => { const { LINES: lines } = await import('../tools/voice/lines.mjs'); assert.deepStrictEqual(lines.map((l, i) => ({ id: i, ...JSON.parse(JSON.stringify(l)) })), LINES, 'run: node tools/voice/lines.mjs'); });
@@ -310,3 +315,9 @@ test('every shape has a real outline inside its box', () => { for (const k of E.
 test('bucket speed on a full page', () => { const img = blank(1024, 1024), t = performance.now(); E.fill(img, 500, 500, RED, 64, 2); const ms = performance.now() - t; console.log(`   fill 1024 x 1024: ${ms.toFixed(0)} ms`); assert(ms < 500); });
 const { PAGES, petPage } = await import('../game/paint/pages.js');
 test('coloring pages are clean drawings', () => { assert(PAGES.length >= 15); for (const s of [...PAGES.map(p => p.svg()), ...['cat', 'dog', 'bunny', 'bird', 'bear', 'fox'].map(petPage)]) { assert(!/NaN|undefined/.test(s)); assert(s.startsWith('<svg') && s.endsWith('</svg>')); } });
+
+test('a timer that ends a game takes the other timers of that game with it', async () => {
+  const { wait, dropWaits, tickWaits } = await import('../game/app.js'), me = {}, ran = [];
+  wait(1, () => ran.push('a'), me); wait(1, () => ran.push('b'), me); wait(1, () => ran.push('other')); wait(1, () => { ran.push('end'); dropWaits(me); }, me);
+  tickWaits(1); assert.deepEqual(ran, ['end', 'other']); tickWaits(5); assert.equal(ran.length, 2);
+});

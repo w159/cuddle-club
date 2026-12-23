@@ -1,17 +1,25 @@
 // Little pictures of real models: pet portraits, clothes on a hanger-head, furniture, gliders. Drawn once and kept.
-import { THREE, mesh } from './core.js';
+import { THREE, mesh, U, NO_ISLE } from './core.js';
 import { A } from '../app.js';
 import { buildPet } from '../pet/model.js';
 import { dressPet } from '../pet/items.js';
 
 let sc, cam, rt, N = 192; const kept = new Map();
 function setup() { sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#e8f5ff', '#c9a9bd', 2.1)); const s = new THREE.DirectionalLight('#fff0d8', 2.4); s.position.set(3, 6, 6); sc.add(s); cam = new THREE.PerspectiveCamera(24, 1, 0.1, 60); rt = new THREE.WebGLRenderTarget(N, N, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; }
+// the shaders of a portrait are thrown away with the pet it was built from, and building them again stops the game for a moment. So they are kept
+const held = new Set(), hold = () => A.renderer.info.programs.forEach(p => { if (!held.has(p)) { held.add(p); p.usedTimes++; } });
+function inside(o, f) { // with the light and the target that portraits have
+  if (!sc) setup(); const r = A.renderer, isle = U.isle.value, lamp = U.lamp.value; U.isle.value = NO_ISLE; U.lamp.value = 0; sc.add(o); const old = r.getRenderTarget(), ca = r.getClearAlpha(), cc = r.getClearColor(new THREE.Color()); const sh = r.shadowMap.enabled; r.shadowMap.enabled = false; r.setRenderTarget(rt); f(r); hold(); r.setRenderTarget(old); r.setClearColor(cc, ca); r.shadowMap.enabled = sh; sc.remove(o); U.isle.value = isle; U.lamp.value = lamp; A.redraw = true;
+}
 export function snap(o, from, at, fov = 24) {
-  if (!sc) setup(); const r = A.renderer; sc.add(o); cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...from); cam.lookAt(...at); const old = r.getRenderTarget(), ca = r.getClearAlpha(), cc = r.getClearColor(new THREE.Color()); const sh = r.shadowMap.enabled; r.shadowMap.enabled = false; r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(sc, cam); const px = new Uint8Array(N * N * 4); r.readRenderTargetPixels(rt, 0, 0, N, N, px); r.setRenderTarget(old); r.setClearColor(cc, ca); r.shadowMap.enabled = sh; sc.remove(o);
+  const px = new Uint8Array(N * N * 4); inside(o, r => { cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...from); cam.lookAt(...at); r.setClearColor(0, 0); r.clear(); r.render(sc, cam); r.readRenderTargetPixels(rt, 0, 0, N, N, px); });
   const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), id = g.createImageData(N, N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = (y * N + x) * 4, b = ((N - 1 - y) * N + x) * 4, al = px[b + 3]; for (let k = 0; k < 3; k++) id.data[a + k] = al ? Math.min(255, Math.round(px[b + k] * 255 / al)) : 0; id.data[a + 3] = al; } g.putImageData(id, 0, 0); return c.toDataURL();
 }
 const VIEW = { full: [[1.1, 1.45, 5.6], [0, 0.86, 0], 24], head: [[0.7, 1.45, 4.4], [0, 1.12, 0], 24], hat: [[0.9, 1.75, 4.2], [0, 1.38, 0], 24], face: [[0.35, 1.2, 3.4], [0, 1.08, 0], 24], neck: [[0.5, 1.05, 3.4], [0, 0.78, 0], 24], body: [[1.5, 1.0, 4.2], [0, 0.62, 0], 24], back: [[-2.0, 1.4, -4.0], [0, 0.75, 0], 24] };
-export function petThumb(pet, view = 'head') { const k = view + JSON.stringify([pet.species, pet.fur, pet.fur2, pet.pattern, pet.eyes, pet.hat, pet.face, pet.neck, pet.body, pet.outfit, pet.age]); if (!kept.has(k)) { const P = buildPet(pet, { shadow: false }); dressPet(P, pet); kept.set(k, snap(P.root, ...VIEW[view])); P.dispose(); } if (kept.size > 260) kept.delete(kept.keys().next().value); return kept.get(k); }
+const keyOf = (pet, view) => view + JSON.stringify([pet.species, pet.fur, pet.fur2, pet.pattern, pet.eyes, pet.hat, pet.face, pet.neck, pet.body, pet.outfit, pet.age]);
+export function petThumb(pet, view = 'head') { const k = keyOf(pet, view); if (!kept.has(k)) { const P = buildPet(pet, { shadow: false }); dressPet(P, pet); kept.set(k, snap(P.root, ...VIEW[view])); P.dispose(); } if (kept.size > 260) kept.delete(kept.keys().next().value); return kept.get(k); }
+// draws the portraits of these pets ahead of time, one by one, so the first message from a friend slides in smoothly
+export function warm(pets, every = 400) { const l = pets.slice(), go = () => { const p = l.shift(); if (!p) return; const P = buildPet(p, { shadow: false }); dressPet(P, p); inside(P.root, r => { r.compile(sc, cam); }); setTimeout(() => { const k = keyOf(p, 'head'); if (!kept.has(k)) kept.set(k, snap(P.root, ...VIEW.head)); P.dispose(); go(); }, every); /* the time between lets the browser build the shaders without holding anything up */ }; setTimeout(go, every); }
 const BACK = ['cape', 'wings', 'jetpack', 'backpack'];
 export const itemThumb = (pet, slot, id) => petThumb({ ...pet, age: 'grown', hat: 'none', face: 'none', neck: 'none', body: 'none', [slot]: id }, BACK.includes(id) ? 'back' : slot);
 export function meshThumb(key, make, from = [2.4, 2.0, 3.4], at = [0, 0.4, 0], fov = 26) { if (!kept.has(key)) { const o = make(); if (!o) return ''; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), R = b.getSize(new THREE.Vector3()).length() / 2 || 1, d = new THREE.Vector3(...from).sub(new THREE.Vector3(...at)).normalize().multiplyScalar(R / Math.sin(fov * Math.PI / 360) * 1.02); kept.set(key, snap(o, c.clone().add(d).toArray(), c.toArray(), fov)); } return kept.get(key); }

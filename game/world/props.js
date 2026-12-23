@@ -9,12 +9,12 @@ import { noise } from './terrain.js';
 const PI = Math.PI;
 const LOGS = [[-52, -14, 0.5], [-70, 24, 2.1], [-40, 14, 1.2], [-84, 4, 0.2]];
 const STUMPS = [[-60, 6], [-68, -22], [-50, 22], [7.5, 20]];
-const LAMPS = [[4.4, 8.8], [-4.4, 8.8], [-10.5, 4.2], [11, 2.8], [2.6, 30], [-28, 6], [-6, -16], [21, 7.4], [-5.5, 45]];
+export const LAMPS = [[4.4, 8.8], [-4.4, 8.8], [-10.5, 4.2], [11, 2.8], [2.6, 30], [-28, 6], [-6, -16], [21, 7.4], [-5.5, 45], [46, 1.2], [63, 6.2], [-44, 7], [-61, 1.8], [5.2, 60], [-32.2, -57]];
 const BENCHES = [[5.8, 14.5, -1.4], [-5.8, 14.5, 1.4], [10, 28, 2.6], [-44, 0.5, 0.2], [-15.5, 74, 3.0]];
-export const matStill = mat(), matGlow = mat({ glow: 1.1, rim: false }), matBig = mat({ fade: true });
-const SWAY = { tree: mat({ sway: 0.018, fade: true }), bush: mat({ sway: 0.03, fade: true }), flower: mat({ sway: 0.13, push: 0.9 }), palm: mat({ sway: 0.02, fade: true }) };
+export const matStill = mat(), matGlow = mat({ glow: 1.1, rim: false }), matBig = mat({ fade: true, snow: true });
+const SWAY = { tree: mat({ sway: 0.018, fade: true, snow: true }), bush: mat({ sway: 0.03, fade: true, snow: true }), flower: mat({ sway: 0.13, push: 0.9 }), palm: mat({ sway: 0.02, fade: true }) };
 const DEPTH = { tree: swayDepth(0.018), bush: swayDepth(0.03) };
-export const grassMat = mat({ sway: 0.26, push: 1.5, rim: false, flat: true, side: THREE.DoubleSide });
+export const grassMat = mat({ sway: 0.26, push: 1.5, rim: false, flat: true, snow: 'tips', side: THREE.DoubleSide });
 
 // spots that must stay clear: [x, z, radius]
 const CLEAR = [[0, 3, 9], [...PLACES.clubhouse, 7.5], [...PLACES.lighthouse, 7], [...PLACES.mailbox, 2.6], [...PLACES.shop, 5], [...PLACES.garden, 7], [...PLACES.easel, 3], [...PLACES.board, 3], [...PLACES.fountain, 5], [15, 24, 12], [...PLACES.goal, 9], [-10, 24, 8], [28, 5, 6], [40, 5, 6], [...PLACES.mushrooms, 8], [...PLACES.treehouse, 6], [...PLACES.bakery, 5], [-10, 80, 6], [...PLACES.stage, 9], [6, -79, 5], [0, -76, 7], [...PLACES.sledEnd, 5], [...PLACES.stones, 7], [...PLACES.raceBeach, 4], [...PLACES.bubbles, 6], [-46, 5, 3], [0, 58, 4]];
@@ -36,7 +36,7 @@ export class Batch { // instanced copies, split by area so off-screen parts are 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 export function dress(scene, T, { grass = 1 } = {}) {
-  const solids = new Solids(), batch = new Batch(scene), R = rng(2024), nodes = {}, shakes = [];
+  const solids = new Solids(), batch = new Batch(scene), R = rng(2024), nodes = {}, shakes = [], gems = [];
   const clear = (x, z, r = 0) => CLEAR.every(c => Math.hypot(x - c[0], z - c[1]) > c[2] + r), taken = [];
   const free = (x, z, r) => { for (const t of taken) if (Math.hypot(x - t[0], z - t[1]) < r + t[2]) return false; return true; };
   const ok = (x, z, r, { minY = 0.9, slope = 0.9, path = 0.25 } = {}) => T.height(x, z) > minY && T.slope(x, z) > slope && T.maskAt(x, z, 0) < path && clear(x, z, r) && free(x, z, r);
@@ -69,7 +69,7 @@ export function dress(scene, T, { grass = 1 } = {}) {
   // ---- canyon ----
   scatter(26, 72, 2, 40, (x, z) => { if (T.maskAt(x, z, 3) < 0.7 || !ok(x, z, 1.6)) return false; const y = T.height(x, z), s = 0.75 + R() * 0.65; batch.add('cactus', matBig, x, y - 0.05, z, R() * 6.28, s); taken.push([x, z, 1]); solids.cyl(x, z, 0.42 * s, y - 1, y + 1.9 * s, { cactus: true }); });
   scatter(34, 72, 2, 44, (x, z) => { if (T.maskAt(x, z, 3) < 0.6 || !ok(x, z, 1)) return false; const y = T.height(x, z), s = 0.4 + R() * 0.9; batch.add('rockRed', matBig, x, y - 0.12, z, R() * 6.28, s); if (s > 0.5) { solids.cyl(x, z, 0.85 * s, y - 1, y + 0.75 * s); taken.push([x, z, s]); } });
-  scatter(20, 74, 2, 40, (x, z) => { if (T.maskAt(x, z, 3) < 0.6 || !ok(x, z, 0.8, { slope: 0.8 })) return false; const y = T.height(x, z); batch.add('crystal', matBig, x, y - 0.08, z, R() * 6.28, 0.6 + R() * 0.6); taken.push([x, z, 0.8]); });
+  scatter(20, 74, 2, 40, (x, z) => { if (T.maskAt(x, z, 3) < 0.6 || !ok(x, z, 0.8, { slope: 0.8 })) return false; const y = T.height(x, z); batch.add('crystal', matBig, x, y - 0.08, z, R() * 6.28, 0.6 + R() * 0.6); gems.push([x, z]); taken.push([x, z, 0.8]); });
   // ---- peak ----
   scatter(70, 0, -76, 47, (x, z) => { const y = T.height(x, z); if (T.zoneAt(x, z) !== 'peak' || !ok(x, z, 1.4, { slope: 0.72 }) || T.maskAt(x, z, 2) > 0.5 && nearSled(T, x, z)) return false; if (nearSled(T, x, z)) return false; tree(T.maskAt(x, z, 2) > 0.45 ? 'pineSnow' : 'pine', x, z, 0.75 + R() * 0.5); });
   scatter(26, 0, -76, 40, (x, z) => { if (T.maskAt(x, z, 2) < 0.6 || !ok(x, z, 1, { slope: 0.7 }) || nearSled(T, x, z)) return false; const y = T.height(x, z), s = 0.5 + R() * 0.8; batch.add('rockSnow', matBig, x, y - 0.15, z, R() * 6.28, s); solids.cyl(x, z, 0.85 * s, y - 1, y + 0.75 * s); });
@@ -96,6 +96,6 @@ export function dress(scene, T, { grass = 1 } = {}) {
   const updateGrass = (x, z, far = 40) => { tiles.forEach(t => { t.visible = Math.hypot(t.userData.c[0] - x, t.userData.c[1] - z) < far; }); batch.near.forEach(o => { const s = o.boundingSphere; o.visible = Math.hypot(s.center.x - x, s.center.z - z) - s.radius < 46; }); };
 
   batch.flush();
-  return { solids, nodes, batch, shakes, updateGrass, tiles, clear: ok, R };
+  return { solids, nodes, batch, shakes, updateGrass, tiles, gems, clear: ok, R };
 }
 function nearSled(T, x, z) { return T.curves.sled.some((p, i) => i % 3 === 0 && Math.hypot(p[0] - x, p[1] - z) < 7); }

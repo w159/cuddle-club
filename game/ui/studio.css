@@ -40,3 +40,5 @@
 @media (max-width: 560px) { #hud.inhome .stick { bottom: calc(5.8em + 18px + var(--sab)); } .homebar { left: calc(12px + var(--sal)); transform: none; gap: .5em; } .homebar .btn { padding: .5em .9em .6em .7em; } }
 .panel, .side, .sub, .tools, .p-opts, .btn.plain, .tab, .card, .qrow, .tip, .food, .prompt, .pill:not(.time) { --gly: #22345a; --gls: transparent; } .btn:not(.plain), .tab.on, .hb, .x, .stop { --gly: #fff; --gls: rgba(34,52,90,.28); }
 @media (max-height: 460px) { .chart { width: min(74vh, 50vw); } .pin { width: 2.25em; height: 2.25em; } .pin svg.i { font-size: 1.5em; } .me { width: 2.5em; height: 2.5em; } } @media (max-width: 560px) { .goals .tab { padding: .5em .7em; font-size: .92em; } }
+/* a letter box that has more than fits */
+.letters .older { font-size: 1em; padding: .6em 1em; border-radius: 1em; background: #fff; box-shadow: inset 0 0 0 2px var(--line); font-weight: 600; }
