@@ -66,7 +66,7 @@ A restore is all or nothing:
 
 When a step fails, the old records are put back at once. When the device goes off in between, `main.js` finds the mark at the next start and `recover()` finishes the job: if the save is already the new one it only tidies up, otherwise it puts the old records back.
 
-- **A new store** in one of the two databases is copied without any change. **A new database** needs one line in `BASES`.
+- **A new store** in one of the two databases is copied without any change. **A new database** needs one line in `BASES`, and `npm test` fails until it is there.
 - **Something that belongs to the device** and not to the game, such as the family code, goes in `OWN`. It is never written to a file, and a restore keeps the device's own. Put every new secret there.
 - A store that the file does not know, because the file is older, is left as it is. A file with a store that the game does not know is refused as newer.
 - Raise `FORMAT` only when an older game could no longer read the file correctly.

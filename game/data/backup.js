@@ -8,8 +8,9 @@ import { S, KEY, RESTORING, save, freeze } from '../save.js';
 import { database as paint } from '../paint/store.js';
 import { database as media } from './media.js';
 
-// Every store in these databases is copied as it is, so a new store needs nothing here. A new database needs one line.
-const BASES = { paint, media };
+// Every store in these databases is copied as it is, so a new store needs nothing here. A new database needs one line,
+// under the name it has after 'cuddle-club-'. `npm test` finds one that is missing.
+export const BASES = { paint, media };
 // Belongs to the device and not to the game: never written to a file, and a restore leaves this device's own in place.
 export const OWN = [['ai', 'code'], ['ai', 'on'], ['ai', 'device']];
 const MAGIC = 'CUDDLE-CLUB-COPY', FORMAT = 1, HEAD = 56;
