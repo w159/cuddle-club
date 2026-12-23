@@ -12,6 +12,8 @@
 - The stick comes to the thumb. Putting a thumb down a little off its middle no longer pushes the pet, and after a push too far the way back is short.
 - The view looks a little further ahead, with less empty ground in front of the pet.
 - Pushed straight at a tree, a stump or a friend, the pet runs round it instead of stopping dead.
+- What stands between the camera and the pet is gone at once, with a thin soft edge. Before, passing a tree filled the whole picture with dots.
+- With no finger left on the glass nothing is held. After steering and jumping with two fingers, the stick could turn the view instead of the pet.
 - Lamps, with their bulbs, and activity signs melt away between the camera and the pet, as trees do.
 - Steps, slopes, slow or uneven pictures no longer jerk the pet or the view: 30, 60 and 120 pictures a second give the same path.
 - Of two opposite keys the newer one counts, Cmd lets go of all keys, and a trackpad zooms gently.

@@ -118,7 +118,7 @@ export function mat(opts = {}) {
       if (flat) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal = normalize( vNormal );');
       // whatever stands between the camera and the pet melts away in a dot pattern
       if (fade) s.fragmentShader = 'uniform vec3 uEye;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        { float fz = vViewPosition.z, ez = -uEye.z; if ( fz < ez - 1.3 ) { float r = length( ( vViewPosition.xy / -fz - uEye.xy / -ez ) * vec2( 1.0, 0.85 ) ); float a = max( smoothstep( 0.16, 0.34, r ), smoothstep( ez - 2.6, ez - 1.3, fz ) ) * smoothstep( 0.6, 2.4, fz );
+        { float fz = vViewPosition.z, ez = -uEye.z; if ( fz < ez - 1.3 ) { float r = length( ( vViewPosition.xy / -fz - uEye.xy / -ez ) * vec2( 1.0, 0.85 ) ); float a = max( smoothstep( 0.27, 0.33, r ), smoothstep( ez - 1.9, ez - 1.3, fz ) ) * smoothstep( 0.52, 0.6, fz / ez );
           vec2 q = mod( floor( gl_FragCoord.xy ), 4.0 ); float b = mod( q.x * 5.0 + q.y * 7.0 + q.x * q.y * 2.0, 16.0 ) / 16.0; if ( a < b + 0.04 ) discard; } }`);
       if (glow) s.fragmentShader = 'uniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${glow.toFixed(2)} * ( 0.35 + 0.65 * uNight );`);
