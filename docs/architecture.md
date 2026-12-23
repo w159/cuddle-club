@@ -52,7 +52,7 @@ The second island is a stage (`A.stage`), like the clubhouse. `Drift` in `game/d
 | `lines.js` | Every spoken line, with its feeling |
 | `state.js` | The save: one object, `S.drift`. Everything it needs has a default, so an old save needs no change |
 
-- `A.away` is the stage that `A.setStage(null)` goes back to. It is set while a child is in the Drift, so the dressing room leads back there.
+- While a child is in the Drift, `A.away` holds it and `A.setStage(null)` goes back there, so the dressing room leads to the right island.
 - `play/act.js` takes the description of a game as well as the name of one. When `g.drift` is set, it leaves prizes to `g.won()`.
 - Medal times come from distances and the speed of the pet (`lampTimes`, `climbTimes`, `flockTimes`), so they follow when running changes.
 - `tests/drift.mjs` climbs the tower with the real `Body`, at today's speed, slower and quicker, and solves hundreds of mirror puzzles. `tests/play-drift.mjs` plays the whole story in a browser with `tests/drift-bot.mjs` holding the stick. The `drift` workflow runs it, and fails on any problem.

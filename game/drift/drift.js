@@ -27,7 +27,7 @@ import { mapPic, bigMap, menu, pearlBox, endCard } from './ui.js';
 const say = k => speak(N[k][0]), PI = Math.PI;
 export class Drift {
   constructor(home) {
-    this.home = home; this.drift = true; this.hud = home.hud; this.input = home.input; this.mode = 'cut'; this.tweens = []; this.goalT = 0; this.act = null; this.zone = ''; this.angles = [2.2, 1.95, -2.2, -1.95, 2.45, -2.45, 1.7, -1.7, 1.25, -1.25]; /* from behind the pet, so that the friend's face is in the picture */ this.bounces = 0; this.clockT = 0;
+    this.home = home; this.drift = true; this.kind = 'out'; this.hud = home.hud; this.input = home.input; this.mode = 'cut'; this.tweens = []; this.goalT = 0; this.act = null; this.zone = ''; this.angles = [2.2, 1.95, -2.2, -1.95, 2.45, -2.45, 1.7, -1.7, 1.25, -1.25]; /* from behind the pet, so that the friend's face is in the picture */ this.bounces = 0; this.clockT = 0;
     this.W = new DriftWorld(A.tier ?? 2); this.scene = this.W.scene; this.fx = new FX(this.scene); this.cam = new THREE.PerspectiveCamera(48, 1, 0.1, 700); this.rig = new Rig(this.cam, this.W); const d = D(), p = d.at && this.W.T.on(d.at[0], d.at[1], -1) ? d.at : SPOTS.start;
     this.player = new Player(this.W, this.scene, this.fx, p[0], p[1]); this.body = this.player.body; this.body.yaw = PI; this.player.abilities(50); this.W.T.feet = () => this.body.p.y; this.safe = this.body.p.clone(); this.player.onLand = q => this.landed(q);
     this.beam = beam('#a8f0ff'); this.beam.visible = false; this.scene.add(this.beam); this.stars = { point: (x, y, z) => { this.beam.visible = x !== undefined; if (this.beam.visible) this.beam.position.set(x, y, z); } };
@@ -36,10 +36,10 @@ export class Drift {
   }
   // ---------- coming and going ----------
   get walk() { return true; } // the stick and the buttons work here
-  resize(w, h) { this.rig.aspect(w / h); this.W.halos.px.value = h * A.renderer.getPixelRatio(); this.tier(); }
+  resize(w, h) { if (A.stage === this && !this.here) this.shown(); this.rig.aspect(w / h); this.W.halos.px.value = h * A.renderer.getPixelRatio(); this.tier(); }
   tier() { const t = A.tier ?? 2, sun = this.W.sky.sun; sun.castShadow = t > 0; (this.W.grass || []).forEach(o => { o.visible = t > 0; }); }
-  shown() { const h = this.hud; h.h.classList.add('indrift'); this.keepMap = A.mapImg; A.mapImg = this.map; if (!this.pills) { this.pills = el(`<div class="dpills"><div class="pill" id="d-song" aria-label="Parts of the song">${icon('note')}<span></span></div><div class="pill" id="d-pearl" aria-label="Moon pearls">${icon('pearl')}<span></span></div></div>`); } $('.pills', h.h).prepend(this.pills); this.count(); U.night.value = 1; this.tier(); if (this.mode !== 'cut') { h.show(true); } this.home.syncInput(); this.song(); loadPack('drift'); }
-  close() { this.hud.h.classList.remove('indrift'); if (this.pills) this.pills.remove(); A.mapImg = this.keepMap || A.mapImg; if (this.leave) { const f = this.leave; this.leave = null; f(); } loop('wind', 0); this.hud.setAct(null); this.hud.setGoal(); }
+  shown() { this.here = true; const h = this.hud; h.h.classList.add('indrift'); this.keepMap = A.mapImg; A.mapImg = this.map; if (!this.pills) { this.pills = el(`<div class="dpills"><div class="pill" id="d-song" aria-label="Parts of the song">${icon('note')}<span></span></div><div class="pill" id="d-pearl" aria-label="Moon pearls">${icon('pearl')}<span></span></div></div>`); } $('.pills', h.h).prepend(this.pills); this.count(); U.night.value = 1; this.tier(); if (this.mode !== 'cut') { h.show(true); } this.home.syncInput(); this.song(); loadPack('drift'); }
+  close() { this.here = false; this.hud.h.classList.remove('indrift'); if (this.pills) this.pills.remove(); A.mapImg = this.keepMap || A.mapImg; if (this.leave) { const f = this.leave; this.leave = null; f(); } loop('wind', 0); this.hud.setAct(null); this.hud.setGoal(); }
   count() { if (!this.pills) return; const d = D(), a = $('#d-song', this.pills), b = $('#d-pearl', this.pills); $('span', a).innerHTML = d.done ? 'Whole!' : `${d.songs.length}<small> / 5</small>`; $('span', b).innerHTML = `${d.pearls.length}<small> / ${PEARLS.length}</small>`; }
   play() { this.mode = null; this.rig.free(); this.hud.show(true); this.home.syncInput(); this.goalT = 0; this.song(); }
   hold(v = true) { this.mode = v ? 'cut' : null; this.goalT = 0; this.hud.show(!v); this.home.syncInput(); if (v) this.input.release(); }
@@ -158,7 +158,7 @@ for (const k of ['tween', 'look', 'inWay', 'twoShot', 'freeShot', 'loopsOff', 'e
 const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector2(), _r = new THREE.Raycaster();
 let noteG = null; export const NOTE = () => noteG || (noteG = new Builder().add(G.sph(0.24, 14, 10), ['#ffb84a', '#fff2b0'], { p: [-0.12, -0.24, 0], s: [1.2, 0.9, 0.7], r: [0, 0, 0.3] }).add(G.cyl(0.045, 0.045, 0.72, 8), '#ffe08a', { p: [0.13, 0.12, 0] }).add(G.rbox(0.3, 0.13, 0.08, 0.03), '#ffe08a', { p: [0.26, 0.42, 0], r: [0, 0, -0.35] }).build());
 
-let made = null;
+let made = null; const set = A.setStage; A.setStage = (st, ...more) => set(st || A.away, ...more); // A.away: whoever closes the dressing room comes back here, not to Star Island
 // up on the cloud boat. how.first tells the story
 export async function sail(home) {
   if (!isOpen()) return null; const f = el('<div class="fade thru"></div>'); root().appendChild(f); await new Promise(r => setTimeout(r, 220)); if (!made) made = new Drift(home); A.away = made; made.mode = 'cut'; await A.setStage(made); f.remove(); made.strings(); const first = !D().seen.intro; await made.arrive(first); return made;
