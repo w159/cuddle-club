@@ -13,6 +13,10 @@
 - Parent corner: iPad check tries the game on the device it runs on. The pet runs through all five regions while the pictures are timed, then sound, touch, saving, paintings and the copy for playing without internet are tried. It ends in one screen to photograph, with a plain line for each thing and the exact figures under it.
 - Nothing is saved while it runs, and the game opens again from the save as it was. Closing it half way changes nothing. Nothing is sent, and no name, letter or code is on the screen.
 
+## v17, branch feature/letters-from-daddy: more letters out loud
+
+- 37 more of the letters Daddy read and kept can be heard in his voice. Their recordings are in files of their own, fetched when the letter is opened.
+
 ## v16, branch feature/letters-from-daddy: letters that fit the day, and a game for each child
 
 - The letter of the day fits the day: birthdays, holidays, the season, the day of the week, and the weather when a grown-up switches it on. No letter comes twice while there is another one, and two children never open the same letter on the same day. A storm that comes up later brings one more.
