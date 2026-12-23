@@ -10,43 +10,14 @@ jobs:
     outputs:
       who: ${{ steps.p.outputs.who }}
       before: ${{ steps.p.outputs.before }}
-      mode: ${{ steps.p.outputs.mode }}
     steps:
       - uses: actions/checkout@v4
       - id: p
-        run: echo "mode=$(jq -r .mode tools/voice/job.json)" >> "$GITHUB_OUTPUT"; echo "who=$(jq -c .who tools/voice/job.json)" >> "$GITHUB_OUTPUT"; echo "before=$(jq -c '(.before // []) | length > 0' tools/voice/job.json)" >> "$GITHUB_OUTPUT"
-  try: # the same letters said in different ways, for choosing a way (tools/voice/try.py)
-    needs: plan
-    if: needs.plan.outputs.mode == 'try'
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        who: ${{ fromJSON(needs.plan.outputs.who) }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: install
-        run: |
-          pip install -q uv; cpu() { uv pip install --system -q "torch==$1" "torchaudio==$1" --index-url https://download.pytorch.org/whl/cpu; }
-          case ${{ matrix.who }} in
-            qwen|talk|hush|deep) cpu 2.8.0; uv pip install --system -q qwen-tts==0.1.1 ;;
-            chatter) cpu 2.6.0; uv pip install --system -q chatterbox-tts==0.1.7 'setuptools<81' ;;
-            vibe) cpu 2.8.0; uv pip install --system -q transformers==5.27.1 diffusers accelerate ;;
-            vox) cpu 2.8.0; uv pip install --system -q 'transformers<5' einops huggingface-hub pydantic tqdm safetensors inflect regex wetext simplejson sortedcontainers addict; uv pip install --system -q --no-deps voxcpm==2.0.3 ;;
-          esac
-          uv pip install --system -q praat-parselmouth faster-whisper librosa soundfile
-      - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-      - run: python tools/voice/try.py ${{ matrix.who }}
+        run: echo "who=$(jq -c .who tools/voice/job.json)" >> "$GITHUB_OUTPUT"; echo "before=$(jq -c '(.before // []) | length > 0' tools/voice/job.json)" >> "$GITHUB_OUTPUT"
   make:
     needs: plan
-    if: needs.plan.outputs.mode != 'try'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -57,7 +28,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -q uv && uv pip install --system -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-      - run: uv pip install --system -q 'transformers<5' einops librosa soundfile huggingface-hub pydantic tqdm safetensors inflect regex wetext faster-whisper simplejson sortedcontainers addict && uv pip install --system -q --no-deps voxcpm==2.0.3 resemblyzer==0.1.4 webrtcvad-wheels
+      - run: uv pip install --system -q transformers==4.57.3 einops librosa soundfile huggingface-hub pydantic tqdm safetensors inflect regex wetext faster-whisper simplejson sortedcontainers addict accelerate onnxruntime sox praat-parselmouth && uv pip install --system -q --no-deps voxcpm==2.0.3 qwen-tts==0.1.1 resemblyzer==0.1.4 webrtcvad-wheels
       - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - run: python tools/voice/make.py ${{ matrix.who }}
   before: # the voice the game had until now, for comparing: the one built into Apple devices
