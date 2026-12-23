@@ -42,7 +42,7 @@ export const STORIES = [
     ['kind', ['shell', 'shell'], '"You are doing it wrong," said the other shells. "It goes shhh." The little shell tried. It tried so hard. "Shhh," it went. "Shhh, la dee dum." And everybody sighed.'],
     ['soft', ['shell', 'stone'], 'So the little shell stopped humming. It rolled under a rock and kept very quiet. But it is hard work, keeping a tune inside you. It tickles.'],
     ['drama', ['cloud', 'wave'], 'Then came the fog, thick and white. Coral was out in a rowboat, and Coral could not see the beach. "Listen for the shells!" somebody called. But the shells went shhh, and so did the sea.'],
-    ['excited', ['shell', 'note'], 'Under the rock, the little shell took a breath. La dee dum! It hummed as loud as it could. And far out in the white, Coral lifted an oar. "That is not the sea," said Coral. "That is the beach!"'],
+    ['excited', ['shell', 'note'], 'Under the rock, the little shell took a breath. La dee dum, la dee dum! It hummed as loud as it could. And far out in the white, Coral lifted an oar. "That is not the sea," said Coral. "That is the beach!"'],
     ['bright', ['anchor', 'shell'], 'Coral rowed toward the tune, stroke by stroke, until the boat bumped on the sand. Coral picked up the little shell and held it up high. "Best tune I ever heard," said Coral.'],
     ['soft', ['shell', 'note', 'heart'], 'So now, if you listen to the shells on that beach, most of them go shhh. But one goes la dee dum. And on foggy days, all the others ask it to teach them how.'],
   ] },

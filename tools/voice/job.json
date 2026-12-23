@@ -1,1 +1,1 @@
-{ "mode": "record", "tries": 6, "cfg": 2, "seed": 777, "only": [1887, 1890, 1979, 1989], "who": [0, 1] }
+{"mode": "check", "who": [0, 1, 2, 3]}

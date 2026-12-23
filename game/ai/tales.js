@@ -32,7 +32,7 @@ export const TALES = {
     egg: 'And there, right in the middle, was a mystery present. It was wiggling, and it was giggling!',
     map: 'And there, rolled up tight, was an old map. It had a big red X, and a picture of a sandwich!',
     umbrella: 'And there, all by itself, stood a grumpy umbrella. "I will not open," it said. "Not for rain, not for sun, and not for you!"',
-    bell: 'And there, hanging very still, was a golden bell. Our hero rang it, but nothing happened. The bell had lost its ding and its dong!',
+    bell: 'And there, hanging very still, was a golden bell. Our hero rang it, but nothing happened. The bell had lost its ding dong!',
   },
   oops: {
     moon: 'Just then, some moon dust went up our hero\'s nose. Ah, ah, ah, choo! That sneeze went three times around the moon and tickled everybody on the way.',
