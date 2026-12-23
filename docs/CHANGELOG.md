@@ -13,6 +13,7 @@
 - Birds peck and fly up when you run at them (robins in winter), butterflies, gulls, crabs that hurry off, fireflies.
 - Every place has a quiet sound of its own: leaves and birds, waves and gulls, wind, crickets and an owl at night, the crackle of the fire.
 - Windows are cream paper with a stitched edge, buttons are felt, titles are wooden signs, and curtains close and open between places.
+- Paint sits on a wooden easel table with paper tags for the tools. While the clubhouse is being decorated its roof comes off like a doll's house, so no picture on the wall is hidden on tall screens.
 
 ## v10, branch feature/christmas-letters: letters for the holidays
 
