@@ -1577,4 +1577,17 @@
 {"id":1576,"who":"fern","text":"And there, rolled up tight, was an old map. It had a big red X, and a picture of a sandwich!","mood":"quiet and secretive, in a hush"},
 {"id":1577,"who":"fern","text":"So our hero asked a friend to help, and they did it together. Everyone cheered, and there was cake. The end!","mood":"cheerful and bright, smiling"},
 {"id":1578,"who":"fern","text":"It took three tries, and one very big sneeze, but it worked! They laughed all the way home. The end!","mood":"cheerful and bright, smiling"},
-{"id":1579,"who":"fern","text":"Our hero shared it with everybody, and that made it even better. Then they all had a nap. The end!","mood":"cheerful and bright, smiling"}]
+{"id":1579,"who":"fern","text":"Our hero shared it with everybody, and that made it even better. Then they all had a nap. The end!","mood":"cheerful and bright, smiling"},
+{"id":1580,"who":"narrator","text":"Pick a heart or a painting for Daddy!","mood":"full of love, tender and close"},
+{"id":1581,"who":"narrator","text":"Pick a heart or a painting!","mood":"full of love, tender and close"},
+{"id":1582,"who":"narrator","text":"Send this to Daddy?","mood":"curious and playful, with a rising questioning tone"},
+{"id":1583,"who":"narrator","text":"Do you want to send this one?","mood":"curious and playful, with a rising questioning tone"},
+{"id":1584,"who":"narrator","text":"It is on Daddy's page now. What a lovely thing to send!","mood":"cheering and celebrating, joyful, loud and proud"},
+{"id":1585,"who":"narrator","text":"It is there now. What a lovely thing to send!","mood":"cheering and celebrating, joyful, loud and proud"},
+{"id":1586,"who":"narrator","text":"There is no internet right now. It is safe here, and it goes by itself when the internet is back.","mood":"warm, kind and encouraging"},
+{"id":1587,"who":"narrator","text":"The mail is very busy. It is safe here, and it goes by itself later.","mood":"warm, kind and encouraging"},
+{"id":1588,"who":"narrator","text":"It is safe here, but it cannot go yet. Ask a grown-up to look in the parent corner.","mood":"warm, kind and encouraging"},
+{"id":1589,"who":"narrator","text":"Wow, that is a lot of love for one day! You can send more tomorrow.","mood":"very excited, delighted, lots of energy"},
+{"id":1590,"who":"narrator","text":"The mailbox is full of things that are waiting to go. Let them go first.","mood":"warm, kind and encouraging"},
+{"id":1591,"who":"narrator","text":"Sending is switched off. A grown-up can switch it on in the parent corner.","mood":"warm, kind and encouraging"},
+{"id":1592,"who":"narrator","text":"That one could not be sent. Try another one!","mood":"friendly and comforting, a small oops"}]

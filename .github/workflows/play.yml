@@ -58,6 +58,9 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: mail }
           - { os: ubuntu-latest, browser: webkit, part: mail }
           - { os: macos-latest, browser: webkit, part: mail } # records and plays with Apple's own sound code, as an iPhone and an iPad do
+          - { os: ubuntu-latest, browser: chromium, part: send, views: 'phone-port,phone-land' }
+          - { os: ubuntu-latest, browser: webkit, part: send, views: 'ipad-land,ipad-port' }
+          - { os: ubuntu-latest, browser: webkit, part: send, views: 'phone-port' }
           - { os: ubuntu-latest, browser: chromium, part: film }
           - { os: ubuntu-latest, browser: chromium, part: move }
     runs-on: ${{ matrix.os }}

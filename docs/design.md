@@ -100,7 +100,7 @@ What is left out on purpose: no streaks, no "come back tomorrow or lose", no liv
 | Park | A real playground: swings, slide, trampoline, bubbles, a ball |
 | Learning games | Folded into the activities above |
 | Paint Studio | Rebuilt: see below |
-| Daddy's letters, Briar Briar, hug, album, voice | The mailbox by the clubhouse door. His words are unchanged. What he sends from his phone comes in there too. |
+| Daddy's letters, Briar Briar, hug, album, voice | The mailbox by the clubhouse door. His words are unchanged. What he sends from his phone comes in there too, and with a parent's leave a child sends hearts and paintings back. |
 | Jokes, silly things, photo booth | A joke button, silly moves, and a camera that works anywhere on the island |
 | Helper jobs | The notice board: three little jobs a day |
 

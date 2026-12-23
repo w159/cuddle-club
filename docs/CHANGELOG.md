@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (a heart or a painting for Daddy)
+
+- A child can send Daddy a heart in one of eight colors, or a picture from the clubhouse wall: from the mailbox, from My art, or right after hanging a painting up. It shows on Daddy's own page, under From them, where he can save or delete it.
+- Off until a parent switches on Send to Daddy in the parent corner. Only what the child picks is sent, without a name.
+- With no internet it waits on the iPad, says so kindly, and goes by itself later. The words promise no answer and no visit.
+- Parent corner: the switch, how many were sent, what is waiting and a button to throw that away. The privacy text says it too.
+
 ## 2026-12-23 (v10: letters and voice notes from Daddy's phone)
 
 - Daddy has a page of his own for his phone. He writes a letter, records his voice, or both, listens to it, and sends it to one child or to all. He sees when it reached the mailbox and when it was opened, and can take it back.

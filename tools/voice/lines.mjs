@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const store = {}; globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
-const { FRIENDS } = await import('../../game/play/friends.js'), { GEAR } = await import('../../game/play/stars.js'), { ACTS, EXTRA, WORD } = await import('../../game/play/act.js'), { MOVES, PIP, CORAL, RUSTY } = await import('../../game/play/acts-more.js'), { TALK } = await import('../../game/play/chat.js'), { RIDDLES } = await import('../../game/data/riddles.js'), { BANK } = await import('../../game/ai/bank.js'), { CARE } = await import('../../game/ai/guard.js'), { TALES } = await import('../../game/ai/tales.js'), { SHAPES } = await import('../../game/play/acts-move.js');
+const { FRIENDS } = await import('../../game/play/friends.js'), { GEAR } = await import('../../game/play/stars.js'), { ACTS, EXTRA, WORD } = await import('../../game/play/act.js'), { MOVES, PIP, CORAL, RUSTY } = await import('../../game/play/acts-more.js'), { TALK } = await import('../../game/play/chat.js'), { RIDDLES } = await import('../../game/data/riddles.js'), { BANK } = await import('../../game/ai/bank.js'), { CARE } = await import('../../game/ai/guard.js'), { TALES } = await import('../../game/ai/tales.js'), { SAY: SENDING } = await import('../../game/ui/send-words.js'), { SHAPES } = await import('../../game/play/acts-move.js');
 const { LOVE_NOTES, JOKES, SPECIES_INFO } = await import('../../game/data/words.js'), { WORDS } = await import('../../game/data/lists.js'), { BRUSHES } = await import('../../game/paint/brushes.js');
 const { COLORS, HINT, MIRROR } = await import('../../game/paint/words.js'), { JOBS } = await import('../../game/data/jobs.js'), { LETTER_ALT } = await import('../../game/data/alt.js'), { lineKey } = await import('../../game/voice.js');
 
@@ -77,6 +77,10 @@ MOVES.forEach(m => { add('pip', `Pip says, ${m[4]}!`, 'bright'); add('pip', `${m
 for (const r of RIDDLES) r.slice(1).forEach(t => add('coral', t, 'curious')); CORAL.right.forEach(t => add('coral', t, 'cheer')); add('coral', CORAL.clue, 'kind'); add('coral', CORAL.was, 'kind');
 add('rusty', RUSTY.you, 'bright'); RUSTY.won.forEach(t => add('rusty', t, 'cheer')); RUSTY.lost.forEach(t => add('rusty', t, 'giggle')); add('rusty', RUSTY.draw, 'kind');
 for (const k of ['hero', 'place', 'thing']) Object.values(TALES[k]).forEach(t => add('fern', t, k === 'thing' ? 'secret' : 'wonder')); TALES.end.forEach(t => add('fern', t, 'bright'));
+
+// ---------- sending something to Daddy ----------
+const SEND = { pick: 'love', sure: 'curious', sent: 'cheer', net: 'kind', later: 'kind', help: 'kind', many: 'excited', full: 'kind', off: 'kind', fail: 'oops' };
+for (const [k, l] of Object.entries(SENDING)) l.forEach(t => n(fill(t), SEND[k]));
 
 export { L as LINES };
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) { fs.writeFileSync(new URL('lines.json', import.meta.url), JSON.stringify(L.map((l, i) => ({ id: i, ...l })), null, 0).replace(/\},\{/g, '},\n{') + '\n'); const by = {}; L.forEach(l => { const k = l.pack || l.who; by[k] = (by[k] || 0) + 1; }); console.log(L.length, 'lines', JSON.stringify(by), L.reduce((a, l) => a + (l.say || l.text).length, 0), 'letters'); process.exit(0); }
