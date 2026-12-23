@@ -53,7 +53,7 @@ const print = stores => encode(stores, sha).then(JSON.stringify); // the same wo
 // ---------- making a file ----------
 export const fileName = (d = new Date()) => { const p = n => String(n).padStart(2, '0'); return `cuddle-club-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.cuddle`; };
 export async function makeCopy(tell = () => {}) {
-  const { now, list: who, games } = everyone(), parts = [], body = [], bare = g => { if (g) OWN.forEach(([a, b]) => { if (g[a]) delete g[a][b]; }); return g; }, many = who.length > 1, game = bare(games['']);
+  const { now, list: who, games } = everyone(), parts = [], body = [], bare = g => { if (g) OWN.forEach(([a, b]) => { if (g[a]) delete g[a][b]; }); return g; }, many = who.length > 1, game = bare(games['']) || no('read');
   const all = await readAll().catch(e => no('read', e)), total = Object.values(all).flatMap(b => Object.values(b)).reduce((n, l) => n + l.length, 0), bases = {}; let n = 0;
   const keep = async buf => { parts.push([buf.byteLength, await sha(buf)]); body.push(new Blob([buf])); return parts.length - 1; };
   for (const [b, stores] of Object.entries(all)) { bases[b] = {}; for (const [s, list] of Object.entries(stores)) { bases[b][s] = []; for (const [k, v] of list) { bases[b][s].push([k, await encode(v, keep)]); tell(++n, total); } } }

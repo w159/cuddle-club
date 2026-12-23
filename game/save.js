@@ -71,7 +71,7 @@ let block = false, timer = 0;
 
 // ---------- the children: who there is and who is playing ----------
 // FAMILY is only this list. It is first written when there is a second child. Without it there is one child, and everything is as it always was.
-const NAME = fresh().settings.childName, trim = n => String(n || '').trim().slice(0, 14), keyOf = id => id ? KID + id : KEY, put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { console.warn('Cuddle Club could not save', e); return false; } };
+const NAME = fresh().settings.childName, trim = n => String(n || '').trim().slice(0, 14), keyOf = id => id ? KID + id : KEY, put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { console.warn('Cuddle Club could not save', e); return false; } }, has = k => { try { return localStorage.getItem(k) !== null; } catch (e) { return false; } }; // a browser can refuse all storage: then there is one child, and the game still runs
 let slot = '', family = { now: '', list: [{ id: '', name: NAME }] }; // slot: whose game S is. S is only ever written there
 export const mine = k => slot ? `${k}-${slot}` : k; // the name, for this child, of something that is kept outside the save
 // belongs to the device and not to a child: the same for everyone who plays here, and never in a file with a copy of the game. The settings
@@ -80,7 +80,7 @@ export const DEVICE = [['ai', 'code'], ['ai', 'on'], ['ai', 'device']];
 const MOST = 6, OWN_SET = ['childName', 'ageBand', 'kids'];
 function carry(to, from) { const s = { ...obj(from.settings) }; OWN_SET.forEach(k => { delete s[k]; if (k in obj(to.settings)) s[k] = to.settings[k]; }); to.settings = s; DEVICE.forEach(([a, b]) => { if (b in obj(from[a])) to[a] = { ...obj(to[a]), [b]: from[a][b] }; else if (to[a]) delete to[a][b]; }); return to; }
 function readFamily() { const f = obj(read(FAMILY)), seen = new Set(), list = arr(f.list).filter(q => q && (q.id === '' || /^[a-z0-9]{6,24}$/.test(q.id)) && !seen.has(q.id) && seen.add(q.id)).map(q => ({ ...q, name: trim(q.name) || NAME, mark: cl(num(q.mark), 0, MOST - 1) })); return f.v === 1 && seen.has('') ? { now: seen.has(f.now) ? f.now : '', list } : null; }
-export function gameKeys() { const l = new Set([KEY, FAMILY, ...obj(readFamily() || family).list.filter(q => q.id).map(q => KID + q.id)]); for (let i = 0; i < (localStorage.length || 0); i++) { const k = localStorage.key(i); if (/^cuddle-club-kid-[a-z0-9]+$/.test(k)) l.add(k); } return [...l].sort(); }
+export function gameKeys() { const l = new Set([KEY, FAMILY, ...obj(readFamily() || family).list.filter(q => q.id).map(q => KID + q.id)]); try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^cuddle-club-kid-[a-z0-9]+$/.test(k)) l.add(k); } } catch (e) { /* no storage */ } return [...l].sort(); }
 function edit(f) { const next = JSON.parse(JSON.stringify(readFamily() || family)); if (f(next) === false || !put(FAMILY, JSON.stringify({ v: 1, now: next.now, list: next.list }))) return false; family = next; return true; } // read again first: the game can be open twice
 function first() { const raw = read(KEY); if (raw && raw.v === 3) return raw; const v2 = read(V2), v1 = read(V1); return v2 && arr(v2.pets).length ? fromV2(v2) : v1 && arr(v1.cats).length ? fromV1(v1) : fresh(); }
 function begin(q) { const s = fresh(), a = obj(q.start); if (a.ageBand) s.settings.ageBand = a.ageBand === '5-6' ? '5-6' : '7-9'; s.skill = { ...s.skill, ...obj(a.skill) }; s.about = { ...s.about, ...obj(a.about) }; return s; }
@@ -91,7 +91,7 @@ const known = n => (/^(briar|jude)(?![a-z])/i.exec(trim(n)) || [''])[0].toLowerC
 // There is no list yet, or it was damaged. Children who were only names in the parent corner shared one game until now. All of it stays with
 // the child it was made for, and the others start their own, at the puzzle level they had.
 function gather(raw) {
-  const s = raw.settings = obj(raw.settings), games = gameKeys().filter(k => k.startsWith(KID) && localStorage.getItem(k) !== null).map(k => ({ id: k.slice(KID.length), name: trim(obj(obj(read(k)).settings).childName) || NAME })), names = [...new Set([s.childName, ...arr(s.kids)].map(trim).filter(Boolean))], was = names[0] || NAME;
+  const s = raw.settings = obj(raw.settings), games = gameKeys().filter(k => k.startsWith(KID) && has(k)).map(k => ({ id: k.slice(KID.length), name: trim(obj(obj(read(k)).settings).childName) || NAME })), names = [...new Set([s.childName, ...arr(s.kids)].map(trim).filter(Boolean))], was = names[0] || NAME;
   if (names.length < 2 && !games.length) return { now: '', list: [{ id: '', name: was }] };
   const old = trim(obj(obj(read(V2)).settings).childName), hers = games.length ? was : [old, NAME].find(n => names.includes(n)) || was, old3 = raw.kids = { ...obj(raw.kids) }; // the first game knew one child only
   if (hers !== was) { old3[was] = { skill: { ...obj(raw.skill) }, ageBand: s.ageBand }; const k = obj(old3[hers]); s.childName = hers; if (k.skill) { raw.skill = { ...obj(raw.skill), ...k.skill }; s.ageBand = k.ageBand; } s.kids = names; }
@@ -120,7 +120,7 @@ export function editKid(id, o) {
   const q = family.list.find(k => k.id === id); if (!q) return false; const name = trim(o.name) || q.name;
   const set = s => { s.settings = obj(s.settings); s.about = { ...obj(s.about), who: o.who || ('name' in o && known(name)) || whose(s.about, q.name, id) }; if ('birthday' in o) s.about.birthday = /^\d\d-\d\d$/.test(o.birthday) ? o.birthday : ''; if (o.ageBand && o.ageBand !== s.settings.ageBand) { s.settings.ageBand = o.ageBand; s.skill = { ...obj(s.skill), ...levels(o.ageBand) }; } s.settings.childName = name; };
   const s = peek(id); let ok = true; if (s) { set(s); ok = id === slot ? save(true) : put(keyOf(id), JSON.stringify(s)); } q.name = name;
-  if (family.list.length > 1 || localStorage.getItem(FAMILY)) ok = edit(f => { const k = f.list.find(k => k.id === id); if (!k) return false; k.name = name; if (!s) { const t = begin(k); set(t); k.start = { ageBand: t.settings.ageBand, skill: t.skill, about: t.about }; } }) && ok; return ok;
+  if (family.list.length > 1 || has(FAMILY)) ok = edit(f => { const k = f.list.find(k => k.id === id); if (!k) return false; k.name = name; if (!s) { const t = begin(k); set(t); k.start = { ageBand: t.settings.ageBand, skill: t.skill, about: t.about }; } }) && ok; return ok;
 }
 export function removeKid(id) { if (!id || id === slot || !edit(f => { f.list = f.list.filter(q => q.id !== id); if (f.now === id) f.now = slot; })) return false; localStorage.removeItem(KID + id); return true; } // never the first child's game, and never the one that is open
 // what the friends and the children said, for the parent corner: everyone's, with the name when there are several
@@ -133,7 +133,7 @@ export function roomy() { const k = 'cuddle-club-room'; let ok = true; try { loc
 
 export function load() {
   let raw = null; const f = readFamily(); if (f) family = f; else { raw = first(); family = gather(raw); } slot = family.now; const q = family.list.find(k => k.id === slot); if (slot || !raw) raw = slot ? read(keyOf(slot)) : first(); if (!raw || raw.v !== 3) raw = carry(begin(q), first());
-  S = clean(raw); if (family.list.length > 1 || localStorage.getItem(FAMILY)) S.settings.childName = q.name; S.about.who = whose(S.about, S.settings.childName, slot); Object.keys(run).forEach(k => { delete run[k]; });
+  S = clean(raw); if (family.list.length > 1 || has(FAMILY)) S.settings.childName = q.name; S.about.who = whose(S.about, S.settings.childName, slot); Object.keys(run).forEach(k => { delete run[k]; });
   // a little time passes while away: at most 30 points, never below 15
   const drop = Math.min(30, Math.max(0, Date.now() - num(S.t, Date.now())) / 60000 * 0.5); S.pets.forEach(p => STATS.forEach(k => { const v = p.stats[k]; p.stats[k] = Math.max(Math.min(v, 15), v - drop); }));
   save(true); return S;
