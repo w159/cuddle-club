@@ -8,4 +8,6 @@ await ask('the mailbox, a wrong code', '/api/mail', GAME, { do: 'sync' }, { 'x-f
 await ask('sending, a wrong code', '/api/mail', AT, { do: 'hello' }, { 'x-daddy-code': 'not-the-code' }, '401');
 await ask('sending from the game', '/api/mail', GAME, { do: 'hello' }, { 'x-daddy-code': 'not-the-code' }, '403');
 await ask('another site', '/api/mail', 'https://example.com', { do: 'sync' }, { 'x-family-code': 'not-the-code' }, '403');
+// which page rules each address really gets
+for (const p of ['/send', '/send/', '/send/index.html', '/send/send.js', '/send/send.css', '/send/app.webmanifest', '/']) { const r = await fetch(AT + p, { redirect: 'manual', signal: AbortSignal.timeout(20000) }); console.log('rules  ', p, r.status, r.headers.get('location') || '', ['content-security-policy', 'permissions-policy', 'x-robots-tag', 'referrer-policy', 'cache-control'].map(h => `${h}: ${(r.headers.get(h) || 'NONE').slice(0, 40)}`).join(' | ')); }
 process.exit(wrong ? 1 : 0);
