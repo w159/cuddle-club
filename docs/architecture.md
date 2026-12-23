@@ -50,6 +50,28 @@ All models are built by `Builder` in `gfx/core.js` from simple shapes with color
 - Photos and voice clips: IndexedDB `cuddle-club-media`, unchanged.
 - A damaged save is copied to `<key>-bad` and the game starts from the next older one.
 
+## A copy of the whole game
+
+`game/data/backup.js` makes and reads the file, `game/ui/backup.js` is what a parent sees. The file is made on the device and sent nowhere.
+
+The file is 16 letters (`CUDDLE-CLUB-COPY`), the format number, the length of the list, the list's SHA-256, the list as JSON, then every piece of bytes one after the other. The list holds the save, every record of every store, and the length and SHA-256 of each piece. All of it is checked before a parent is asked anything.
+
+A restore is all or nothing:
+
+1. Read the whole file into memory. Stop the game from saving.
+2. Write the old records to a database of their own, `cuddle-club-undo`.
+3. Set `cuddle-club-restoring` in `localStorage` to the SHA-256 of the new save.
+4. Replace the paintings, then the photos and clips, each database in one transaction, and read them back.
+5. Write the save. This is the moment the new game counts. Remove the mark and the old records.
+
+When a step fails, the old records are put back at once. When the device goes off in between, `main.js` finds the mark at the next start and `recover()` finishes the job: if the save is already the new one it only tidies up, otherwise it puts the old records back.
+
+- **A new store** in one of the two databases is copied without any change. **A new database** needs one line in `BASES`.
+- **Something that belongs to the device** and not to the game, such as the family code, goes in `OWN`. It is never written to a file, and a restore keeps the device's own. Put every new secret there.
+- A store that the file does not know, because the file is older, is left as it is. A file with a store that the game does not know is refused as newer.
+- Raise `FORMAT` only when an older game could no longer read the file correctly.
+- On a touch screen the file goes through the share window (Save to Files), because an installed iPad app has no way back from a download page. Elsewhere it is a download.
+
 ## Voices
 
 All speech is recorded. `speak(text, { who, key, alt })` in `game/audio.js` looks a line up by speaker and words (`lineKey` in `game/voice.js`), plays it, lowers the music meanwhile and returns its length, which paces the words on screen. `alt` is said when the line itself was not recorded, for example with a typed-in name. With neither, it stays silent. The device's own voice is never used.
@@ -91,7 +113,7 @@ What a child types (off by default, on the server and in the parent corner) goes
 ## Rules
 
 - Never punish. No lives, no streaks, nothing lost by staying away.
-- Nothing leaves the device unless a parent has switched on the AI friends, and then only what is listed under The AI friends. No links out. The parent corner is behind a multiplication question.
+- Nothing leaves the device unless a parent saves a copy of the game somewhere, or has switched on the AI friends, and then only what is listed under The AI friends. No links out. The parent corner is behind a multiplication question.
 - What a child must know is spoken as well as shown.
 - Buttons are at least 44 px. Every window must fit a phone and an iPad both ways up.
 - No emoji, no assets from elsewhere. See `licenses.md`.

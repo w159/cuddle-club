@@ -17,7 +17,7 @@ Open the address it prints. A plain `file://` page will not work, because browse
 ## Test it
 
 ```
-npm test             # save migration, paint bucket, offline list, house rules, the friends' server (needs Node 22, nothing to install)
+npm test             # save migration, copy and restore, paint bucket, offline list, house rules, the friends' server (needs Node 22, nothing to install)
 npm i --no-save playwright && npx playwright install chromium webkit
 npm run play -- webkit screens out     # plays the game in a real browser and saves pictures
 ```
@@ -32,6 +32,8 @@ GitHub Pages serves the main branch. Before a release: add new files to the list
 
 Menu, Settings, For grown-ups. A multiplication question opens it. There you can set names, the learning level, the stretch break and picture quality, and add photos and record your voice for the mailbox. The AI friends are switched on there too, with the family code from Vercel.
 
+The game lives on one device only. **Save a copy** in the parent corner puts all of it in one file: pets, stars, hearts, clubhouse, paintings, photos and recordings. **Restore a copy** puts it back there or on another device, and a new device also offers it on the first screen (I have a saved copy). The file holds names, photos and voices, so keep it somewhere private. It does not hold the family code.
+
 ## Where things are
 
 | Path | What |
@@ -45,7 +47,7 @@ Menu, Settings, For grown-ups. A multiplication question opens it. There you can
 | `game/home/` | The clubhouse, pet care, decorating |
 | `game/paint/` | Paint Studio |
 | `game/ui/` | Panels, buttons, icons, dressing room, mailbox, parent corner |
-| `game/data/` | Words, clothes, furniture, letters |
+| `game/data/` | Words, clothes, furniture, letters, photos and recordings, the copy of the whole game |
 | `game/voice/` | The recorded voices |
 | `tools/voice/` | How the voices are made |
 | `docs/design.md` | What the game is and why |

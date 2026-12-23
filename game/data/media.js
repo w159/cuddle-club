@@ -3,7 +3,7 @@ import { S } from '../save.js';
 import { quiet, hush } from '../audio.js';
 const warn = (w, e) => console.warn('Cuddle Club media: ' + w, e);
 let dbOpen = null;
-function database() {
+export function database() {
   if (dbOpen) return dbOpen;
   dbOpen = new Promise(resolve => {
     if (!window.indexedDB) return resolve(null); const timer = setTimeout(() => resolve(null), 4000); // iPad Safari can hang on open

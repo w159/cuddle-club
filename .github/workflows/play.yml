@@ -48,6 +48,10 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: voices }
           - { os: ubuntu-latest, browser: webkit, part: voices }
           - { os: ubuntu-latest, browser: chromium, part: film }
+          - { os: ubuntu-latest, browser: chromium, part: backup, views: 'ipad-land' }
+          - { os: ubuntu-latest, browser: chromium, part: backup, views: 'phone-port,phone-land' }
+          - { os: ubuntu-latest, browser: webkit, part: backup, views: 'ipad-land' }
+          - { os: ubuntu-latest, browser: webkit, part: backup, views: 'ipad-port,phone-port' }
           - { os: ubuntu-latest, browser: chromium, part: move }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25

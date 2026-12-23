@@ -1,5 +1,13 @@
 # Changelog
 
+## v10, branch feature/backup: a copy of the whole game
+
+- Parent corner: Save a copy puts the whole game in one file (pets, stars, hearts, clubhouse, paintings, photos, recordings). Restore a copy puts it back on this device or another one.
+- A new device offers it on the first screen: I have a saved copy.
+- Before anything is replaced, the copy and the game on the device are shown side by side.
+- A file that is wrong, cut short, damaged or from a newer game is refused. With no room left, or when the device goes off half way, the old game stays.
+- The family code is never in the file.
+
 ## 2026-12-22 (v9: friends who talk back, and four new games)
 
 - Every friend can chat. The child answers with pictures: how I feel, be silly, tell me something, Daddy, what to play. 260 new recorded lines, in each friend's own voice.

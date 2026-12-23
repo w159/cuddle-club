@@ -1,7 +1,7 @@
 // Start-up: load the save, build the island behind the title, then hand over to the game. Also the frame loop and the quality control.
 import { THREE, U } from './gfx/core.js';
 import { A } from './app.js';
-import { load, S, save, bus, cur, track, badge, kids } from './save.js';
+import { load, S, save, bus, cur, track, badge, kids, halfDone } from './save.js';
 import { Game } from './game.js';
 import { Actor } from './play/actor.js';
 import { FX } from './play/fx.js';
@@ -40,6 +40,7 @@ export function setStage(st) { const f = el('<div class="fade thru"></div>'); ro
 A.setStage = setStage;
 
 async function start() {
+  if (halfDone()) await import('./data/backup.js').then(m => m.recover()).catch(e => console.warn('Cuddle Club: a restore that broke off could not be taken back yet', e));
   load(); document.documentElement.lang = 'en'; A.canvas = $('#gl'); await step(8); let r; try { r = new THREE.WebGLRenderer({ canvas: A.canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#boot .msg').textContent = 'This device cannot draw the 3D island. Try the newest Safari or Chrome.'; return; }
   A.renderer = r; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = !!A.debug; if (document.fonts && document.fonts.load) { try { await Promise.race([document.fonts.load('700 40px Fredoka'), new Promise(q => setTimeout(q, 1500))]); } catch (e) { /* falls back to a system font */ } }
   await step(22); const g = A.game = new Game(2); await step(80); applyTier(S.settings.quality === 'auto' ? guess() : { low: 1, high: 4 }[S.settings.quality]); window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 250)); screens(g);
@@ -47,7 +48,7 @@ async function start() {
   const old = !S.isNew && S.pets.length; let crew = []; const show = (old ? S.pets.slice(0, 5) : [{ species: 'cat', fur: '#f4a259', fur2: '#fbf7f2', pattern: 'stripes', hat: 'party' }, { species: 'bear', fur: '#7a5235', fur2: '#d9a066', pattern: 'solid', neck: 'scarf' }, { species: 'bunny', fur: '#fbf7f2', fur2: '#c9b6f2', pattern: 'patches', body: 'cape' }, { species: 'fox', fur: '#f07a3c', fur2: '#fff1a8', pattern: 'tuxedo', hat: 'explorer' }]).map(q => ({ hat: 'none', face: 'none', neck: 'none', body: 'none', outfit: '#3fa7f5', eyes: '#4caf50', ...q }));
   show.forEach((q, i) => { const n = show.length, c = new Actor(q, g.scene), t = (i + 0.5) / n * 6.283; c.at(Math.sin(t) * 3.4, g.W.T.height(Math.sin(t) * 3.4, 3 + Math.cos(t) * 3.4), 3 + Math.cos(t) * 3.4, t); crew.push(c); }); const tick = g.titleCam; g.titleCam = dt => { tick(dt); crew.forEach((c, i) => { c.anim.set(['dance1', 'dance2', 'cheer'][i % 3]); c.update(dt * 0.62); }); };
   r.compile(g.scene, g.cam); await step(96); A.ready = true; last = performance.now(); requestAnimationFrame(frame); await step(100); boot.classList.add('gone'); setTimeout(() => boot.remove(), 600);
-  const title = el(`<div class="title"><div class="logo"><i class="a">Cuddle</i><br><i class="b">Club</i></div><div></div><div class="mid">${btn(old ? 'Play' : 'Start', 'play', 'play')}<div class="tagline">${old ? `Welcome back! ${cur().name} is ready.` : 'Star Island adventure'}</div></div></div>`); root().appendChild(title); const go = $('.play', title); if (matchMedia('(pointer: fine)').matches) go.focus({ preventScroll: true });
+  const title = el(`<div class="title"><div class="logo"><i class="a">Cuddle</i><br><i class="b">Club</i></div><div></div><div class="mid">${btn(old ? 'Play' : 'Start', 'play', 'play')}<div class="tagline">${old ? `Welcome back! ${cur().name} is ready.` : 'Star Island adventure'}</div>${old ? '' : btn('I have a saved copy', 'open', 'plain bringback')}</div></div>`); root().appendChild(title); if (!old) $('.bringback', title).onclick = () => { sfx.tap(); Promise.all([import('./ui/parent.js'), import('./ui/backup.js')]).then(([a, b]) => a.gate(b.bring)); }; const go = $('.play', title); if (matchMedia('(pointer: fine)').matches) go.focus({ preventScroll: true });
   loadIndex(); loadPack('narrator'); go.onclick = async () => { go.onclick = null; wake(); setTimeout(saveVoices, 6000); sfx.go ? sfx.go() : sfx.yay(); title.remove(); playSong('green'); const enter = () => { crew.forEach(c => c.remove()); crew = []; g.titleCam = null; g.start(); resize(); g.hud.show(false); };
     if (!S.pets.length) { const made = await A.make(); enter(); await A.setStage(null); await intro(g, made); } else if (!S.seen.island) { enter(); await intro(g); } else { enter(); g.play(); if (kids().length > 1) await A.open('who'); arrive(g); } };
 }

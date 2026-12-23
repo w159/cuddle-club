@@ -2,7 +2,7 @@
 // it saved is ever deleted here. Everything fails soft: with no storage the small pictures in the save still open.
 import { E } from './engine.js';
 let open = null;
-function database() {
+export function database() {
   if (open) return open; open = new Promise(done => { if (!window.indexedDB) { done(null); return; } const slow = setTimeout(() => done(null), 4000); // iPad Safari can hang here
     try { const q = window.indexedDB.open('cuddle-club-paint', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => { clearTimeout(slow); q.result.onclose = () => { open = null; }; done(q.result); }; q.onerror = () => { clearTimeout(slow); done(null); }; } catch (e) { clearTimeout(slow); done(null); } }).then(db => { if (!db) open = null; return db; }); return open;
 }
