@@ -32,7 +32,7 @@ export function Cookies(X) {
         const near = Math.hypot(p.p.x - q.x, p.p.z - q.z), top = p.p.y + 2.1; if (near < 1.05 && q.y < top + 0.35 && q.y > p.p.y - 0.4 && lock <= 0) { gone(q); list.splice(i, 1); sum += q.v; parts.push(q.v); if (parts.length < 9) { const c = mesh(geo, matStill); c.scale.setScalar(0.45); c.position.set((R() - 0.5) * 0.5, 0.25 + parts.length * 0.07, (R() - 0.5) * 0.5); c.rotation.set(R() * 0.6, R() * 6, R() * 0.6); pile.add(c); } show(); if (sum === want) { n++; result('math', true); X.pill('n', 'cookie', n); sfx.yay(); g.fx.stars(p.p.x, p.p.y + 2.2, p.p.z, 18); g.hud.big(pick(['Yum!', 'Perfect!', 'Order up!'])); p.actor.anim.play('cheer', 0.6); lock = 0.9; X.later(0.9, order); } else if (sum > want) { result('math', false); sfx.no(); g.hud.big('Too many!'); lock = 1.1; g.fx.burst(p.p.x, p.p.y + 2.2, p.p.z, 16, { shape: 'crumb', color: ['#c98a4a', '#efbd76'], size: 0.3, speed: 4, lift: 2, grav: 10 }); X.later(0.9, () => { sum = 0; parts = []; pile.clear(); show(); }); } else sfx.pop(0.8 + parts.length * 0.1); continue; }
         if (q.life <= 0) { gone(q); list.splice(i, 1); } }
       if (t <= 0) { sfx.whistle(); const G1 = X.hard ? 7 : 5; X.finish(n, n >= G1 ? 3 : n >= 3 ? 2 : 1); }
-    }, end() { list.forEach(gone); geo.dispose(); g.rig.pitch = 0.34; } };
+    }, end() { list.forEach(gone); geo.dispose(); g.rig.feel(); } };
 }
 
 // ---------- Word Bubbles ----------
@@ -57,7 +57,7 @@ export function Mushrooms(X) {
   p.body.teleport(cx + 4.5, cz + 6.5); p.body.yaw = Math.atan2(-4.5, -6.5); g.rig.snap(p.body); g.rig.wantDist = 11;
   g.toys.onMush = m => { const i = M.indexOf(m); if (mode !== 'play') { sfx.note(i * 1.4 | 0); return; } if (last === i) return; last = i; idle = 0; if (i === seq[k]) { ping(i); k++; X.pill('n', 'note', seq.length - 1 + (k === seq.length ? 1 : 0)); if (k === seq.length) { mode = 'wait'; round++; result('memory', true); sfx.yay(); g.fx.stars(p.p.x, p.p.y + 1, p.p.z, 20); if (seq.length >= 9) { X.later(1, () => over()); return; } grow(); X.later(1.5, play); } } else { lives--; result('memory', false); X.pill('lives', 'heart', lives); sfx.no(); marks[i].scale.setScalar(0.9); mode = 'wait'; if (lives <= 0) { X.later(0.8, over); return; } X.prompt('Oops! Watch again'); X.later(1.4, play); } };
   const over = () => { const n = Math.max(1, seq.length - (mode === 'wait' && k === seq.length ? 0 : 1)); X.finish(n, n >= (X.hard ? 7 : 5) ? 3 : n >= (X.hard ? 4 : 3) ? 2 : 1); };
-  return { song: null, calm: true, goal: `${X.hard ? 7 : 5} notes in a row`, begin() { playSong(''); X.pill('n', 'note', 0); X.pill('lives', 'heart', lives); grow(); grow(); play(); }, update(dt, inp, on) { drive(g, dt, inp); idle += dt; marks.forEach((o, i) => { const s = o.scale.x; o.scale.setScalar(damp(s, mode === 'play' && idle > 9 && i === seq[k] ? 1 : 0.01, 3, dt)); }); }, end() { g.toys.onMush = null; marks.forEach(o => W.scene.remove(o)); g.rig.wantDist = 8; } };
+  return { song: null, calm: true, goal: `${X.hard ? 7 : 5} notes in a row`, begin() { playSong(''); X.pill('n', 'note', 0); X.pill('lives', 'heart', lives); grow(); grow(); play(); }, update(dt, inp, on) { drive(g, dt, inp); idle += dt; marks.forEach((o, i) => { const s = o.scale.x; o.scale.setScalar(damp(s, mode === 'play' && idle > 9 && i === seq[k] ? 1 : 0.01, 3, dt)); }); }, end() { g.toys.onMush = null; marks.forEach(o => W.scene.remove(o)); g.rig.feel(); } };
 }
 
 // ---------- Stepping Stones ----------
@@ -82,7 +82,7 @@ export function Stones(X) {
       drive(g, dt, inp); g.rig.yaw += Math.sin(dirTo() + Math.PI - g.rig.yaw) * dt * 1.6; if (on) t += dt; stones.forEach(q => { const show = q.r <= row + 2; const want = q.down > 0 ? -1.6 : show ? base - 0.25 : -1.4; q.y = damp(q.y, want, q.down > 0 ? 9 : 5, dt); q.o.position.y = q.y + Math.sin(A.time * 1.6 + q.x) * 0.03; q.s.off = !(show && q.down <= 0 && q.y > base - 0.7); if (q.down > 0) q.down -= dt; q.f.rotation.y = g.rig.yaw; });
       if (!on) return; const b = p.body; if (b.ground && b.on) { const q = stones.find(q => q.s === b.on); if (q && q.r === row + 1) { if (q.ok) { row = q.r; safe = [q.x, q.z]; result('pattern', true); sfx.note(row); g.fx.sparkle(q.x, base + 0.6, q.z, 14); X.pill('n', 'stone', `${row} / ${rows}`); if (row >= rows) { sfx.yay(); g.fx.confetti(q.x, base + 2, q.z, 40); X.later(0.7, () => X.finish(rows, miss <= 1 ? 3 : miss <= 4 ? 2 : 1)); } else show(); } else if (q.down <= 0) { q.down = 2.6; miss++; result('pattern', false); sfx.no(); X.pill('miss', 'drop', miss); } } }
       if (b.swim || b.p.y < -0.3) { fall += dt; if (fall > 0.9) { fall = 0; b.teleport(safe[0], safe[1], base); b.yaw = dirTo(); g.fx.sparkle(safe[0], base + 0.8, safe[1], 10); sfx.pop(); } } else fall = 0;
-    }, end() { stones.forEach(q => { W.scene.remove(q.o); W.solids.remove(q.s); }); W.scene.remove(start); W.solids.remove(ss); geo.dispose(); g.rig.pitch = 0.34; } };
+    }, end() { stones.forEach(q => { W.scene.remove(q.o); W.solids.remove(q.s); }); W.scene.remove(start); W.solids.remove(ss); geo.dispose(); g.rig.feel(); } };
 }
 
 // ---------- Dance Party ----------

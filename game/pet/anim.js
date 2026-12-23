@@ -54,7 +54,7 @@ export class Animator {
   }
   set(pose) { if (this.pose !== pose) { if (!STEPS[this.pose]) this.stride = 0; this.pose = pose; this.poseT = 0; } }
   // The legs keep a count of their own that only ever moves on, faster or slower with the pet. (Worked out as time times speed, every change of speed made them leap to another part of the step.)
-  steps(dt) { const v = this.speed * 7.4; this.stride += dt * (this.pose === 'swim' ? lerp(3.4, 8, this.speed) : Math.PI * v / (0.34 + 0.155 * v)); }
+  steps(dt) { const v = this.speed * 7.4; this.stride += (this.back ? -dt : dt) * (this.pose === 'swim' ? lerp(3.4, 8, this.speed) : Math.PI * v / (0.34 + 0.155 * v)); }
   // plays a pose for a while, then returns to whatever the controller asks for
   play(pose, secs = 1.2, done) { this.shot = { pose, left: secs, done }; this.poseT = 0; this.shotT = 0; }
   stop() { this.shot = null; }

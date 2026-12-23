@@ -1,6 +1,7 @@
 // The player: your own pet, driven by the controls, with everything a move should give back (dust, sound, squash, trails).
 import { THREE, U, clamp, damp, mesh, wrap } from '../gfx/core.js';
 import { Body } from './body.js';
+import { wheel } from './feel.js';
 import { Actor, gliderMesh } from './actor.js';
 import { sfx, loop } from '../audio.js';
 import { S, cur, track } from '../save.js';
@@ -28,7 +29,7 @@ export class Player {
   carry(o, y = 1.72) { this.drop(); this.held = o; o.position.set(0, y, 0); o.rotation.set(0, 0, 0); this.actor.g.add(o); this.body.carry = true; }
   drop() { const o = this.held; if (!o) return null; this.actor.g.remove(o); this.held = null; this.body.carry = false; return o; }
   update(dt, inp, camYaw, on = true) {
-    const b = this.body, a = this.actor; let wx = 0, wz = 0; if (on && !this.busy) { const s = Math.sin(camYaw), c = Math.cos(camYaw); wx = inp.x * c + inp.y * s; wz = -inp.x * s + inp.y * c; if (this.auto) { if (inp.x || inp.y) this.auto = null; else { const dx = this.auto.x - b.p.x, dz = this.auto.z - b.p.z, d = Math.hypot(dx, dz); this.auto.t += dt; if (d < (this.auto.r || 0.4) || this.auto.t > 14 || (this.auto.t > 0.6 && b.speed < 0.4)) { const f = this.auto.done; this.auto = null; f && f(); } else { const k = Math.min(1, d / 1.2) || 1; wx = dx / d * Math.max(0.35, k); wz = dz / d * Math.max(0.35, k); } } } }
+    const b = this.body, a = this.actor; let wx = 0, wz = 0; b.drive = null; if (on && !this.busy) { if (inp.wheel && (inp.x || inp.y)) b.drive = wheel(inp); const s = Math.sin(camYaw), c = Math.cos(camYaw); wx = inp.x * c + inp.y * s; wz = -inp.x * s + inp.y * c; if (this.auto) { if (inp.x || inp.y) this.auto = null; else { const dx = this.auto.x - b.p.x, dz = this.auto.z - b.p.z, d = Math.hypot(dx, dz); this.auto.t += dt; if (d < (this.auto.r || 0.4) || this.auto.t > 14 || (this.auto.t > 0.6 && b.speed < 0.4)) { const f = this.auto.done; this.auto = null; f && f(); } else { const k = Math.min(1, d / 1.2) || 1; wx = dx / d * Math.max(0.35, k); wz = dz / d * Math.max(0.35, k); } } } }
     if (this.dashT > 0) { this.dashT -= dt; if (this.dashT > 0 && Math.random() < 0.9) this.fx.add(b.p.x, b.p.y + 0.6 + Math.random() * 0.5, b.p.z, 0, 0, 0, { shape: 'spark', color: ['#ffd84d', '#ff9a3d', '#fff'], size: 0.5, life: 0.4 }); } this.dashWait -= dt;
     if (!this.busy) b.update(dt, wx, wz, on && inp.held); const sp = b.speed || 0; U.player.value.copy(b.p);
     // pose
@@ -36,6 +37,8 @@ export class Player {
     this.still = sp > 0.3 || this.busy ? 0 : this.still + dt; if (this.still > 9 && !this.held && b.ground && !an.shot && on) { this.still = 0; an.play(['think', 'wave', 'tickle', 'dance1', 'sneeze'][Math.floor(Math.random() * 5)], 1.8); }
     // told to face something, the pet swings round to it instead of being there at once
     const by = wrap(b.yaw - this.lastYaw); this.lastYaw = b.yaw; if (Math.abs(by) > 0.15 + 20 * dt && a.yaw !== b.yaw) this.late = wrap(this.late - by); this.late *= Math.exp(-13 * dt); an.pull = b.ground && !this.busy ? (sp - this.wasSp) / dt : 0; this.wasSp = sp;
+    // turning on the spot takes small steps, and backing up walks the legs the other way
+    const spot = b.drive && b.ground && !this.busy ? Math.abs(b.yawV) * 0.07 : 0; if (spot > 0.04 && pose === 'idle') an.set('walk'); if (spot > a.speed) a.speed = spot; an.back = !!b.drive && b.drive.go < 0 && sp > 0.3;
     if (!this.busy || !this.busy.own) { a.g.position.copy(b.p); a.g.position.y += b.lift; a.yaw = b.yaw + this.late; } a.update(dt, b.turn);
     // steps, trails, wind
     // a sound and a puff each time a foot comes down
