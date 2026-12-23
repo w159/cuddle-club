@@ -341,3 +341,17 @@ test('two quick taps never reach Safari as one double tap, which makes the page 
   assert.strictEqual(tap(1000, 50), 'false,0'); assert.strictEqual(tap(1200, 52), 'true,1', 'the second quick tap'); assert.strictEqual(tap(1400, 52), 'true,1', 'the third'); assert.strictEqual(tap(2600, 52), 'false,0', 'a slow one'); assert.strictEqual(tap(2800, 300), 'false,0', 'somewhere else'); assert.strictEqual(tap(3000, 300, 'INPUT'), 'false,0', 'a box to type in'); assert.strictEqual(tap(3200, 240, 'BUTTON', 60, 60), 'false,0', 'a swipe that ends there');
   let no = false; on.gesturestart({ preventDefault() { no = true; } }); assert(no, 'two fingers do not make it bigger either'); globalThis.MouseEvent = had;
 });
+test('the picture setting: a few bad seconds do not cost the shadows and the grass for the rest of the visit, a steady slow screen keeps its picture, and a device that is always too slow is left in peace', () => {
+  // the rule sits in the start-up file, which needs a page to run, so its own lines are taken out of it and run here
+  const src = fs.readFileSync(path.join(ROOT, 'game/main.js'), 'utf8'), from = src.indexOf('let acc = 0, frames = 0'), to = src.indexOf('export function setQuality'); assert(from > 0 && to > from, 'the rule is not where this test looks for it');
+  const play = (took, touch = true, start = touch ? 2 : 3) => { // took: how long a picture takes in milliseconds, given the setting and the time. She runs for 12 seconds of every 20
+    const A = { tier: start, game: { body: { speed: 0 } } }, seen = [start], set = n => { A.tier = Math.max(0, Math.min(4, n)); seen.push(A.tier); }, watch = new Function('A', 'S', 'Beat', 'document', 'matchMedia', 'TIERS', 'applyTier', `${src.slice(from, to)}; return dt => watch(beat.time(dt));`)(A, { settings: { quality: 'auto' } }, Beat, { hidden: false }, () => ({ matches: touch }), Array(5), set);
+    for (let t = 0; t < 300000;) { const d = Math.max(took(A.tier, t), A.half ? 1000 / 30 : 0); t += d; A.game.body.speed = t % 20000 < 12000 ? 5 : 0; watch(d / 1000); } return { seen, end: A.tier, half: !!A.half }; };
+  for (const touch of [true, false]) {
+    const top = touch ? 2 : 3, who = touch ? 'tablet' : 'computer';
+    const good = play(() => 1000 / 60, touch); assert(good.seen.every(n => n >= top), `${who}, a steady 60: ${good.seen}`);
+    const saving = play(() => 1000 / 30, touch); assert(saving.end === top && saving.seen.length < 5, `${who}, a steady 30, as when it saves power: ${saving.seen}`);
+    let n = 0; const patch = play((q, t) => t > 30000 && t < 36000 ? (n++ % 2 ? 1000 / 15 : 1000 / 30) : 1000 / 60, touch); assert(patch.seen.some(q => q < top), `${who}, six bad seconds go by unnoticed: ${patch.seen}`); assert(patch.end >= 2, `${who}, six bad seconds and then a good game: ${patch.seen}`);
+    let m = 0; const slow = play(q => q >= 2 && m++ % 3 === 0 ? 1000 / 30 : 1000 / 60, touch); assert(slow.half || slow.end === 1, `${who}, always too slow for the finer pictures: ${slow.seen}`); assert(slow.seen.length < 12, `${who}, it goes on changing: ${slow.seen}`);
+  }
+});
