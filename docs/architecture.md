@@ -210,8 +210,8 @@ An iPhone records AAC in an MP4 file, which an iPad plays. The page asks for tha
 
 - The check saves once, and then `freeze(true)` in `save.js` blocks every write until the page is loaded again. It looks at the game of the child who is playing. The check always ends in a reload, so whatever happened on the island meanwhile is thrown away.
 - `borrow()` puts an empty activity in `g.act`. While an activity owns the island, no star, friend, present or stretch break can come up.
-- Speed is judged on the worst pictures as well as the average (`paces`, `judgePace`), against what the screen does with nothing drawn. A device held to 30 by Low Power Mode is told so.
-- Her stores are only read. Tests write to `cuddle-club-check`, a key and a database of their own, and take it away again. A store that does not exist is not opened, because an empty one would stop the game from making its own.
+- Speed is judged on the worst pictures as well as the average (`paces`, `judgePace`), against what the screen does with nothing drawn. A device held to 30 by Low Power Mode is told so. Only pictures the game really made are counted (`A.time` moves), because with `A.half` it draws every other one.
+- The other children's games are only checked for being readable, and the game's own stores are only read. Tests write to `cuddle-club-check`, a key and a database of their own, and take it away again. A store that does not exist is not opened, because an empty one would stop the game from making its own.
 - The offline part reads the file list out of `sw.js` (`readList`), so keep `CACHE`, `VOICES`, `PACKS` and one file to a line there.
 - `tests/check.mjs` and the part `check` in `tests/play.mjs` break each thing on purpose. A new line in the result needs a test that makes it fail.
 

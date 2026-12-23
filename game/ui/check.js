@@ -1,7 +1,7 @@
 // The iPad check on the screen: one tap in the parent corner starts it, and it ends in one sheet to photograph. The measuring is in ../check.js.
 // While it runs nothing is saved, and leaving it loads the game again from the save as it was, so it cannot change a child's game even when it is closed half way.
 import { A } from '../app.js';
-import { S, kid, keyOf, save, freeze } from '../save.js';
+import { S, KEY, KID, kid, keyOf, gameKeys, save, freeze } from '../save.js';
 import { wake, inside, quiet, hush } from '../audio.js';
 import { clips, loadIndex } from '../voice.js';
 import { ZONES } from '../world/layout.js';
@@ -27,7 +27,7 @@ export async function startCheck() { // must run inside a tap, or the sound may 
   await part('touch', 'Touch', () => touch(v, stop));
   await part('speed', 'Speed', () => speed(d, say));
   say('Checking saving and playing with no internet'); A.hold = true;
-  await part('save', 'Saving', () => ls() ? C.saveLines(ls(), keyOf(kid().id), her) : [{ id: 'save', name: 'Saving', state: 'fail', say: 'This device refuses to save. The game would be lost on closing.', facts: 'blocked' }]);
+  await part('save', 'Saving', () => ls() ? C.saveLines(ls(), keyOf(kid().id), her, gameKeys().filter(k => k !== keyOf(kid().id) && (k === KEY || k.startsWith(KID)))) : [{ id: 'save', name: 'Saving', state: 'fail', say: 'This device refuses to save. The game would be lost on closing.', facts: 'blocked' }]);
   await part('big', 'Paintings and photos', () => C.paintingsLine(idb()));
   await part('files', 'Plays with no internet', () => offline(d));
   if (A.err) { d.error = String(A.err.name || 'Error').slice(0, 30); d.lines.unshift({ id: 'game', name: 'The game', state: 'fail', say: 'Something in the game broke while it ran.', facts: '' }); }
@@ -65,7 +65,7 @@ async function speed(d, say) {
   for (const [i, id] of zones.entries()) {
     const run = { id, name: ZONES[id].name, pace: null }, way = C.COURSE[id]; d.runs.push(run); say(`Checking speed: ${ZONES[id].name}`, `${i + 1} of ${zones.length}`);
     p.body.teleport(...way[0]); p.body.yaw = Math.atan2(way[1][0] - way[0][0], way[1][1] - way[0][1]); let k = 0; const next = () => { k++; const [x, z] = way[k % way.length]; p.auto = { x, z, r: 1.5, t: 0, done: next }; }; next(); g.rig.snap(p.body);
-    const first = await C.sample(1200), main = await C.sample(5000), n = r.info.render; run.arrive = Math.max(0, ...first.gaps); run.pace = C.paces(main.gaps, d.cap); run.work = A.stats.work; run.calls = n.calls; run.tris = n.triangles; run.tier = A.tier; if (d.tiers[d.tiers.length - 1] !== A.tier) d.tiers.push(A.tier); if (g.zone !== id) run.pace = null; p.auto = null;
+    const tick = () => A.time, first = await C.sample(1200, tick), main = await C.sample(5000, tick), n = r.info.render; run.arrive = Math.max(0, ...first.gaps); run.pace = C.paces(main.gaps, d.cap); run.work = A.stats.work; run.calls = n.calls; run.tris = n.triangles; run.tier = A.tier; run.half = !!A.half; if (d.tiers[d.tiers.length - 1] !== A.tier) d.tiers.push(A.tier); if (g.zone !== id) run.pace = null; p.auto = null;
   }
   return C.speedLines(d.runs, d.cap, d.blank);
 }
@@ -80,7 +80,7 @@ async function offline(d) {
 }
 
 function sheet(v, d, stop) {
-  const lines = d.lines.filter(l => l.state !== 'quiet'), all = C.verdict(lines, DEV), row = l => `<li class="s-${l.state}"><span class="st">${icon(FACE[l.state])}${C.NAMES[l.state]}</span><p><b>${esc(l.name)}</b> ${esc(l.say)}</p></li>`, fast = lines.filter(l => ['speed', 'cap', 'game'].includes(l.id)), rest = lines.filter(l => !fast.includes(l));
+  const lines = d.lines.filter(l => l.state !== 'quiet'), all = C.verdict(lines, DEV), row = l => `<li class="s-${l.state}"><span class="st">${icon(FACE[l.state])}${C.NAMES[l.state]}</span><p><b>${esc(l.name)}</b> ${esc(l.say)}</p></li>`, fast = lines.filter(l => ['speed', 'cap', 'half', 'game'].includes(l.id)), rest = lines.filter(l => !fast.includes(l));
   v.className = 'check sheet'; v.innerHTML = `<div class="page"><header class="s-${all.state}">${icon(FACE[all.state])}<div><h2>${esc(all.say)}</h2><p>${DEV === 'device' ? 'Device' : DEV} check, ${esc(d.when)}. Take a picture of this whole screen and send it to Claude.</p></div>${btn('Done', 'check', '', 'data-done')}</header><div class="cols"><div><h3>Speed</h3><ul>${fast.map(row).join('')}</ul></div><div><h3>Everything else</h3><ul>${rest.map(row).join('')}</ul></div></div><div class="fine"><h3>Exact figures, for Claude</h3><pre>${C.figures(d).map(esc).join('\n')}</pre></div></div>`;
   $('[data-done]', v).onclick = stop; const page = $('.page', v), fit = () => { for (const k of [1, 0.94, 0.88, 0.82, 0.76, 0.7]) { page.style.fontSize = k + 'em'; if (page.scrollHeight <= v.clientHeight + 1) break; } }; fit(); window.addEventListener('resize', fit); // one screen, so one picture holds it all
 }

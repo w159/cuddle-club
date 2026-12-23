@@ -29,17 +29,19 @@ export function judgePace(p, cap = 60) { // cap: what the screen does when nothi
 }
 export const capOf = blank => { const r = 1000 / (blank.mid || 16.7); return [120, 90, 60, 48, 30].find(c => Math.abs(r - c) < c * 0.12) || Math.max(1, Math.round(r)); };
 const WORDS = { good: 'smooth', jumpy: 'jumpy', slow: 'slow', fail: 'much too slow' };
-export function speedLines(runs, cap, blank = null) { // runs: [{ name, pace }]. blank: the pace with nothing drawn
+export function speedLines(runs, cap, blank = null) { // runs: [{ name, pace, half }]. blank: the pace with nothing drawn
   const out = runs.map(r => { if (!r.pace) return line('speed', r.name, 'skip', 'The check could not get there.'); const j = judgePace(r.pace, cap), p = r.pace; return line('speed', r.name, j === 'jumpy' ? 'slow' : j, `${Math.round(p.fps)} pictures a second, ${WORDS[j]}${j === 'good' ? '' : `. Longest wait ${Math.round(p.max)} ms`}.`); });
   // an even 30 with nothing drawn is a device saving power. An uneven one is a device that is busy with something else
   if (cap <= 40 || (blank && blank.fps < 45)) out.push(cap === 30 && (!blank || blank.p95 < 40) ? line('cap', 'Power', 'note', 'The device itself holds pictures to 30 a second. Low Power Mode does that. Switch it off in Settings, Battery, and check again.') : line('cap', 'Busy device', 'note', 'Even an empty screen is slow here right now, so the speeds above are not only the game. Close other apps and check again.'));
+  if (runs.some(r => r.half)) out.push(line('half', 'Pictures', 'note', 'The game chose an even 30 pictures a second, because this device could not keep up with more.'));
   return out;
 }
-// one picture after another, for so many milliseconds. A page that was put away meanwhile starts over, so the time away is not counted as a wait
-export function sample(ms, each) {
+// one picture after another, for so many milliseconds. A page that was put away meanwhile starts over, so the time away is not counted as a wait.
+// tick: a number that changes with every picture the game makes. The screen may ask for 60 while the game draws every other one (A.half), and only what is drawn counts
+export function sample(ms, tick) {
   return new Promise(done => {
-    let gaps = [], last = 0, from = 0, whole = true; const hid = () => { gaps = []; last = from = 0; }; document.addEventListener('visibilitychange', hid);
-    const f = t => { if (last) { gaps.push(t - last); if (t % 1) whole = false; } else from = t; last = t; if (each) each(t - from); if (t - from < ms) requestAnimationFrame(f); else { document.removeEventListener('visibilitychange', hid); done({ gaps, whole }); } }; requestAnimationFrame(f);
+    let gaps = [], last = 0, from = 0, whole = true, was = tick ? tick() : 0; const hid = () => { gaps = []; last = from = 0; }; document.addEventListener('visibilitychange', hid);
+    const f = t => { const now = tick ? tick() : 0, drawn = !tick || now !== was; was = now; if (t % 1) whole = false; if (!last) last = from = t; else if (drawn) { gaps.push(t - last); last = t; } if (t - from < ms) requestAnimationFrame(f); else { if (t - last > 100) gaps.push(t - last); /* it stood still to the end */ document.removeEventListener('visibilitychange', hid); done({ gaps, whole }); } }; requestAnimationFrame(f);
   });
 }
 
@@ -63,14 +65,15 @@ export function soundLine(r) { // r: { state, start, peak, moved, heard: true | 
 
 // ---------- saving ----------
 // her save is only read. The test words go in and out in one go, with nothing in between, so closing the game cannot leave them behind
-export function saveLines(ls, key, S) {
+export function saveLines(ls, key, S, others = []) { // others: the keys of the other children's games, which are only looked at
   const out = [], word = 'check ' + 'x'.repeat(1000); let t = 0, ok = false, e1 = '';
   try { const a = performance.now(); ls.setItem(TEST, word); ok = ls.getItem(TEST) === word; ls.removeItem(TEST); ok = ok && ls.getItem(TEST) === null; t = performance.now() - a; } catch (e) { e1 = why(e); try { ls.removeItem(TEST); } catch (x) { /* nothing to remove */ } }
   out.push(line('save', 'Saving', ok ? t > 200 ? 'slow' : 'good' : 'fail', ok ? t > 200 ? `Saving works but takes ${Math.round(t)} ms.` : 'What is written can be read back.' : 'This device refuses to save. The game would be lost on closing.', `${ok ? 'ok' : e1 || 'differs'} ${t.toFixed(1)} ms`));
   let size = 0, whole = false; try { const raw = ls.getItem(key); size = raw ? raw.length : 0; const s = JSON.parse(raw); whole = !!s && s.v === S.v && Array.isArray(s.pets) && s.pets.length === S.pets.length && s.stars.length === S.stars.length && s.art.length === S.art.length && s.hearts === S.hearts; } catch (e) { whole = false; }
-  out.push(line('hers', 'Saved game', whole ? 'good' : 'fail', whole ? 'Reads back whole.' : 'The saved game is not the same as the one being played.', `${Math.round(size / 1024)} K`));
-  let room = 0; if (ok) for (const n of [1000000, 500000, 200000, 50000, 10000]) { try { ls.setItem(TEST, 'x'.repeat(n)); room = n; } catch (e) { /* that much does not fit */ } finally { ls.removeItem(TEST); } if (room) break; }
-  out.push(line('room', 'Room for more', !ok ? 'skip' : room >= 500000 ? 'good' : room >= 50000 ? 'slow' : 'fail', !ok ? 'Not tested, because saving failed.' : room >= 500000 ? 'Plenty of room for more paintings.' : room >= 50000 ? 'Getting full. A few more paintings fit.' : 'Full. New paintings and pets may not be kept.', `${Math.round(room / 1024)}+ K free`));
+  let more = 0, lost = 0; for (const k of others) { try { const raw = ls.getItem(k); if (raw === null) continue; /* a child who has not played yet */ more++; size += raw.length; const s = JSON.parse(raw); if (!s || s.v !== S.v || !Array.isArray(s.pets)) lost++; } catch (e) { lost++; } }
+  out.push(line('hers', more ? 'Saved games' : 'Saved game', whole && !lost ? 'good' : 'fail', !whole ? 'The saved game is not the same as the one being played.' : lost ? `${some(lost, 'game')} of another child cannot be read.` : more ? `All ${more + 1} children's games read back whole.` : 'Reads back whole.', `${Math.round(size / 1024)} K${more ? ` in ${more + 1} games` : ''}`));
+  let room = 0; if (ok) for (const n of [1000000, 500000, 200000, 60000, 10000]) { try { ls.setItem(TEST, 'x'.repeat(n)); room = n; } catch (e) { /* that much does not fit */ } finally { ls.removeItem(TEST); } if (room) break; }
+  out.push(line('room', 'Room for more', !ok ? 'skip' : room >= 500000 ? 'good' : room >= 60000 ? 'slow' : 'fail', !ok ? 'Not tested, because saving failed.' : room >= 500000 ? 'Plenty of room for more paintings.' : room >= 60000 ? 'Getting full. A few more paintings fit.' : 'Full. New paintings and pets may not be kept.', `${Math.round(room / 1024)}+ K free`));
   return out;
 }
 const ask = q => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }), over = tx => new Promise((ok, no) => { tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => no(tx.error); });
@@ -82,7 +85,7 @@ export async function paintingsLine(idb, limit = 8000) {
     const q = idb.open(TEST, 1); q.onupgradeneeded = () => q.result.createObjectStore('t'); const db = await ask(q); let same = false;
     try { const big = new Uint8Array(1 << 20).map((v, i) => (i * 31) & 255), tx = db.transaction('t', 'readwrite'), end = over(tx); tx.objectStore('t').put(big.buffer, 'a'); await end; const back = await ask(db.transaction('t').objectStore('t').get('a')), b = back && new Uint8Array(back); same = !!b && b.length === big.length && b.every((v, i) => v === big[i]); } finally { db.close(); await tidy(null, idb); }
     const ms = performance.now() - t0; if (!same) return L('fail', 'A test picture did not come back the way it went in.', 'differs');
-    for (const name of ['cuddle-club-paint', 'cuddle-club-media']) { const d = await openHers(idb, name); if (!d) continue; try { for (const s of [...d.objectStoreNames]) { const c = await ask(d.transaction(s).objectStore(s).openCursor()); if (c) void c.value; } } finally { d.close(); } } // the first thing in each, read and let go
+    for (const name of ['cuddle-club-paint', 'cuddle-club-media', 'cuddle-club-mail', 'cuddle-club-before']) { const d = await openHers(idb, name); if (!d) continue; try { for (const s of [...d.objectStoreNames]) { const c = await ask(d.transaction(s).objectStore(s).openCursor()); if (c) void c.value; } } finally { d.close(); } } // the first thing in each, read and let go
     const all = performance.now() - t0; return L(all > 3000 ? 'slow' : 'good', all > 3000 ? `They open, but it takes ${(all / 1000).toFixed(1)} seconds.` : 'Full-size pictures save and open.', `1 MB ${Math.round(ms)} ms, all ${Math.round(all)} ms`);
   };
   return within(work().catch(e => L('fail', 'The store for paintings and photos does not work.', why(e))), limit, L('fail', 'The store for paintings and photos did not answer.', `no answer in ${limit} ms`));
@@ -121,7 +124,7 @@ export function openedLine({ icon, touch, kept, copy }) {
   const L = (name, state, say, f) => line('open', name, state, say, f + (kept ? ', kept' : ''));
   if (copy) return L('The real game', 'skip', 'This is a test copy at another address, with a game of its own.', 'copy');
   if (icon) return L('Home screen icon', 'good', 'The game was opened from its icon.', 'icon');
-  return touch ? L('Safari tab', 'note', 'Safari can clear a game that nobody touches for seven days of using Safari. Do not move it to the home screen yet: the icon starts with an empty game.', 'tab') : L('Browser window', 'good', 'The game was opened in a browser.', 'window');
+  return touch ? L('Safari tab', 'note', 'Safari can clear a game that nobody touches for seven days of using Safari. Save a copy in the parent corner to be safe. The home screen icon starts with an empty game, and the copy can be restored there.', 'tab') : L('Browser window', 'good', 'The game was opened in a browser.', 'window');
 }
 
 // ---------- the whole result ----------
@@ -136,7 +139,7 @@ export function verdict(lines, dev = 'iPad') {
 const agent = ua => { const v = (/Version\/([\d.]+)/.exec(ua) || [])[1], c = (/Chrome\/(\d+)/.exec(ua) || [])[1], o = (/OS (\d+[_\d]*) like/.exec(ua) || [])[1]; return `${c ? 'Chrome ' + c : v ? 'Safari ' + v : 'browser'}${o ? ' OS ' + o.replace(/_/g, '.') : ''}`; };
 const f1 = v => (Math.round(v * 10) / 10).toFixed(1);
 export function figures(d) { // the small print: exact numbers, nothing else
-  const s = d.screen || {}, l = [`CHECK 1 ${d.when} ${d.version || ''} ${agent(d.ua || '')}, ${s.w}x${s.h}@${s.dpr} touch ${s.touch} ${d.gpu || ''}`, `empty ${f1(d.blank.fps)}/s cap ${d.cap} clock ${d.whole ? 'whole ms' : 'fine'} picture ${d.tiers.join('>')} ${d.quality}${d.error ? ' error ' + d.error : ''}`];
+  const s = d.screen || {}, l = [`CHECK 1 ${d.when} ${d.version || ''} ${agent(d.ua || '')}, ${s.w}x${s.h}@${s.dpr} touch ${s.touch} ${d.gpu || ''}`, `empty ${f1(d.blank.fps)}/s cap ${d.cap} clock ${d.whole ? 'whole ms' : 'fine'} picture ${d.tiers.join('>')} ${d.quality}${d.runs.some(r => r.half) ? ' half' : ''}${d.error ? ' error ' + d.error : ''}`];
   for (const r of d.runs) l.push(r.pace ? `${r.id} ${f1(r.pace.fps)}/s ms ${f1(r.pace.mid)}/${f1(r.pace.p95)}/${f1(r.pace.p99)}/${f1(r.pace.max)} late ${f1(r.pace.late * 100)}% arrive ${Math.round(r.arrive)} work ${f1(r.work)} calls ${r.calls} tri ${Math.round(r.tris / 1000)}k q${r.tier}` : `${r.id} none`);
   for (const q of d.lines) if (q.facts) l.push(`${q.id} ${q.facts}`); return l;
 }
