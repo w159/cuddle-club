@@ -59,7 +59,7 @@ async function work() {
   for (;;) {
     if (!sendOn()) { why = 'off'; break; } const q = (await list())[0]; if (!q) { why = ''; tries = 0; break; } if (navigator.onLine === false) { why = 'net'; break; }
     const st = await post(q); if (!sendOn() && st !== 200) { why = 'off'; break; }
-    if (st === 200) { await drop(q.id); sentToday().all++; save(); tries = 0; tell(); continue; } if (st === 400 || st === 413) { await drop(q.id); refused.add(q.id); console.warn('Cuddle Club: the server could not use one thing that was sent'); tell(); continue; } // trying again would not help, and the rest must not wait for it
+    if (st === 200) { await drop(q.id); sentToday().all++; save(); tries = 0; tell(); continue; } if (st === 400 || st === 413 || st === 415) { await drop(q.id); refused.add(q.id); console.warn('Cuddle Club: the server could not use one thing that was sent'); tell(); continue; } // trying again would not help, and the rest must not wait for it
     why = st === 401 || st === 403 || st === 503 ? 'help' : st === 429 || st === 507 ? 'later' : 'net'; break; // 507: his page is full until he deletes something
   }
   tell(); if (why && why !== 'off') go(WAITS[Math.min(tries++, WAITS.length - 1)]);
