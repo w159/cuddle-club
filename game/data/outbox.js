@@ -35,7 +35,7 @@ const jpeg = (img, side, q) => new Promise(done => { const c = document.createEl
 // drawn afresh from its colors, so nothing but the picture is in the file
 async function pictureOf(url) { const rec = await getKey(srcKey(url)), img = (rec && rec.png && await fromPNG(rec.png)) || await loadImage(url); if (!img) return null; for (const [side, q] of [[LIMIT.side, 0.88], [LIMIT.side, 0.72], [768, 0.72], [512, 0.7]]) { const d = await jpeg(img, side, q); if (d && d.byteLength <= LIMIT.bytes) return d; } return null; }
 const sentToday = () => { const a = ai(); if (!a.sent || typeof a.sent !== 'object') a.sent = { day: '', n: {}, all: 0 }; if (a.sent.day !== today()) { a.sent.day = today(); a.sent.n = {}; } return a.sent; }; // n: today's, by child. all: everyone's so far
-export const sentCount = () => sentToday().all;
+export const sentCount = () => (ai().sent || {}).all || 0; // only looks: the save stays as it is
 let n = 0;
 // what: { heart: 'red' } or { art: <a painting of the wall> }. Answers with 'sent', 'net' (waits for the network), 'help' (waits
 // for a grown-up), 'later' (waits, the server has had enough for now), 'many' (enough for today), 'full', 'off' or 'fail'
