@@ -28,6 +28,10 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 | `world/props.js` | Scatters plants, puts up buildings, collects the solid shapes |
 | `world/collide.js` | Solid boxes and cylinders in a grid |
 | `world/world.js` | Joins these. `spot()` adds something you can use when near; `nearest()` finds it |
+| `world/glow.js` | The light map: one 1024 x 1024 picture of the island with lamplight, shade, ground height and magic light. Every material reads it (`CC_WORLD` in `gfx/core.js`), so a hundred lamps cost the same as one. Also the painter's tile for the ground |
+| `world/strings.js` | Strings of small lights, one mesh for all beads |
+| `world/season.js` | Snow (`U.snow`) and the Christmas tree by date. `?day=12-25` shows another day |
+| `world/water.js`, `world/life.js` | The fountain; birds, butterflies, gulls, crabs, fireflies |
 | `play/body.js` | Walking, jumping, swimming, gliding against ground and solids |
 | `play/camera.js` | The follow camera and fixed shots. `settle()` brings it behind the pet, `steer()` says which way "up" on the stick is while it swings. An activity with `calm: true` keeps a gentler camera |
 | `play/input.js` | Touch, keys, mouse and gamepad turned into one set of values |
@@ -36,6 +40,12 @@ Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind 
 Trees and buildings between the camera and the pet are drawn as a dot pattern that melts away (`fade` in `gfx/core.js`).
 
 All models are built by `Builder` in `gfx/core.js` from simple shapes with colors in the vertices. Plants are instanced by area, so parts off the screen cost nothing.
+
+## Light and stages
+
+`U.isle` is the light map in use and `U.lamp` says how strongly the lamps shine. The island follows its own night. A stage may bring its own map: set `isle`, `isleSize` (metres) and `lamp` on it, as `home/home.js` does. Without them a stage has no lamplight.
+
+`home/room.js` builds the clubhouse. `opening.js` holds the title, the sweep down to the pet and the good night. `ambience.js` makes the sounds of a place; it plays through the music's bus, so it steps back while someone talks, and it is silent when sounds are off.
 
 ## Pets
 
@@ -115,7 +125,7 @@ All speech is recorded. `speak(text, { who, key, alt })` in `game/audio.js` look
 To add or change a spoken line:
 
 1. Change the words in the game, then run `node tools/voice/lines.mjs`. It lists every line with its speaker and mood in `tools/voice/lines.json`. `npm test` names each line that has no recording.
-2. Put the ids of the new lines in `only` in `tools/voice/job.json` and push to a feature branch. The `voices` workflow says them with VoxCPM2 in the voices of `tools/voice/refs/` (`<who>.flac`, or `<who>-<mood>.flac` where a feeling has a reference of its own), writes each take down again with a speech recognizer, checks that it still sounds like the same character, keeps the best one and prints the clips. `job.json`: `{ "mode": "record", "tries": 4, "cfg": 2, "only": [ids], "who": [0, 1] }`, with one number in `who` for each machine.
+2. Put the ids of the new lines in `only` in `tools/voice/job.json` and push to a feature branch. The `voices` workflow says them with VoxCPM2 in the voices of `tools/voice/refs/` (`<who>.flac`, or `<who>-<mood>.flac` where a feeling has a reference of its own), writes each take down again with a speech recognizer, checks that it still sounds like the same character, keeps the best one and prints the clips. Daddy is said with Qwen3-TTS (`"program": "qwen"` in `cast.json`): every take is also measured for its rhythm and melody (`tools/voice/rhythm.py`) and the one closest to people reading to children is kept, so give it 6 `tries`. `job.json`: `{ "mode": "record", "tries": 4, "cfg": 2, "only": [ids], "who": [0, 1] }`, with one number in `who` for each machine.
 3. Run `python3 tools/voice/pack.py <run id>`. It reads the clips from the workflow's log and writes `game/voice/`.
 4. Put `job.json` back to `{ "mode": "check", "who": [0, 1, 2, 3] }` and push: the workflow then listens to the finished files and prints what it hears next to each line.
 5. Change the name of `VOICES` and raise `CACHE` in `sw.js`.

@@ -1,4 +1,4 @@
-"""Makes the game's voices with VoxCPM2 (Apache-2.0). Runs on the repository's build machines, never in the game.
+"""Makes the game's voices with VoxCPM2, and Daddy's with Qwen3-TTS (both Apache-2.0). Runs on the repository's build machines, never in the game.
 Every voice is invented from a written description. None is a copy of a real person or of a known character.
 
 audition: invents each character in cast.json from its description, a few takes each, and prints them for choosing.
@@ -8,8 +8,9 @@ check: listens to the finished clips in game/voice and compares them with the sc
 record: says every line of lines.json in its character's chosen voice (refs/) with its mood, and prints the clips for pack.py.
 Every take is written out again by a speech recognizer, so a take that says the wrong words is easy to see.
 """
-import base64, difflib, io, json, os, re, subprocess, sys, time
+import base64, difflib, gc, io, json, os, re, subprocess, sys, time
 import inflect, librosa, numpy as np, soundfile as sf, torch
+from rhythm import measure, unlike
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 load = lambda name: json.load(open(os.path.join(HERE, name), encoding="utf-8"))
@@ -71,11 +72,32 @@ class Studio(Hearing):
         t = time.time(); torch.manual_seed(seed); x = self.m.generate(text=text, reference_wav_path=ref, cfg_value=cfg, inference_timesteps=steps, retry_badcase=False, max_len=int(16 + limit * .9) if limit else 400)  # 6.25 steps make one second of sound
         x = np.asarray(x, dtype=np.float32); return x, (time.time() - t) / max(0.1, len(x) / self.sr)
 
+class Talker(Hearing):
+    """Qwen3-TTS. It carries the rhythm of natural talk better than VoxCPM2, which paused as long at every full stop. It copies the invented voice of refs/<who>.flac, whose words are the sample in cast.json."""
+    def __init__(self, who, kind="Base"):
+        from qwen_tts import Qwen3TTSModel
+        super().__init__(); torch.set_num_threads(os.cpu_count()); c = load("cast.json")[who]; self.how, self.sr = c["voice"], 24000
+        self.m = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-" + kind, device_map="cpu", dtype=torch.float32, attn_implementation="sdpa")
+        if kind == "Base": self.me = self.m.create_voice_clone_prompt(ref_audio=os.path.join(HERE, "refs", who + ".flac"), ref_text=c["sample"])
+        log("ready", kind, os.cpu_count(), "cores")
+    def say(self, text, seed, **_):
+        parts = text.split("... ")  # it runs straight past three dots, so what stands between them is said by itself, with a breath in between
+        if len(parts) > 1: said = [self.say(p, seed + i) for i, p in enumerate(parts)]; gap = np.zeros(int(.5 * self.sr), np.float32); return np.concatenate([y for x, _ in said for y in (trim(x, self.sr), gap)][:-1]), sum(r for _, r in said) / len(said)
+        t = time.time(); torch.manual_seed(seed); k = {"text": text, "language": "English", "max_new_tokens": 60 + 2 * len(text)}  # 12.5 steps make one second of sound
+        w, sr = self.m.generate_voice_clone(voice_clone_prompt=self.me, **k) if hasattr(self, "me") else self.m.generate_voice_design(instruct=self.how, **k)
+        x = np.asarray(w[0], dtype=np.float32); assert sr == self.sr, sr; return x, (time.time() - t) / max(0.1, len(x) / sr)
+
+def talks(who): return load("cast.json")[who].get("program") == "qwen"
+
+def human(x, sr):
+    """How far a take is from the way people read to children (rhythm.py): the gaps, the melody, and whether every sentence falls the same way."""
+    sf.write("/tmp/take.wav", x, sr); r = measure("/tmp/take.wav"); return unlike(r), r
+
 def audition(who, takes):
-    st, c = Studio(), load("cast.json")[who]
+    c = load("cast.json")[who]; st = Talker(who, "VoiceDesign") if talks(who) else Studio()
     for k in range(takes):
-        seed = 100 + k * 37; x, rtf = st.say(f"({c['voice']}){c['sample']}", seed); heard = st.hear(x); want = words(c["sample"])
-        hz, move = tune(x, st.sr); print("TAKE", json.dumps({"who": who, "seed": seed, "secs": round(len(x) / st.sr, 1), "slow": round(rtf, 1), "wrong": errors(words(heard), want), "of": len(want), "hz": hz, "move": move, "heard": heard}), flush=True)
+        seed = 100 + k * 37; x, rtf = st.say(c["sample"] if talks(who) else f"({c['voice']}){c['sample']}", seed); heard = st.hear(x); want = words(c["sample"])
+        hz, move = tune(x, st.sr); print("TAKE", json.dumps({"who": who, "seed": seed, "secs": round(len(x) / st.sr, 1), "slow": round(rtf, 1), "wrong": errors(words(heard), want), "of": len(want), "hz": hz, "move": move, "unlike": human(x, st.sr)[0], "heard": heard}), flush=True)
         send("REF", f"{who}-{seed}.flac", flac16(x, st.sr)); send("MP3", f"{who}-{seed}.mp3", mp3(x, st.sr))
 
 # ---------- recording ----------
@@ -134,6 +156,10 @@ def moods(what, job):
             if best is None or score > best[0]: best = (score, data)
         ref = f"/tmp/{who}-{r}.flac"; open(ref, "wb").write(best[1])
 
+def near_hz(who):
+    """The usual pitch of a voice, from its reference."""
+    return measure(os.path.join(HERE, "refs", who + ".flac"))["hz"]
+
 def share(lines, n):
     """Splits the work into n equal shares. Single words are said in rows of four, because a voice alone on one word is unsteady."""
     rows, by = [], {}
@@ -149,11 +175,13 @@ def share(lines, n):
 def record(part, job):
     lines = load("lines.json"); lines = [l for l in lines if not job.get("only") or l["id"] in job["only"]] + job.get("extra", []); mine = share(lines, len(job["who"]))[part] if not job.get("race") else share(lines, 1)[0]; job["seed"] = job.get("seed", 1) + (50000 * part if job.get("race") else 0)  # race: every machine says all of them, the first good one is taken
     log(sum(map(len, mine)), "lines in this share")
-    st, ear = Studio(), Ear(); tries = job.get("tries", 4)
-    for row in mine:
-        who, mood = row[0]["who"], row[0]["mood"]; texts = [spoken(l) for l in row]; text = " ... ".join(texts); best = None
+    ear, st, program = Ear(), None, None; tries = job.get("tries", 4)
+    for row in sorted(mine, key=lambda r: talks(r[0]["who"]) and r[0]["who"]):
+        who, mood = row[0]["who"], row[0]["mood"]; talk = talks(who); own = near_hz(who) if talk else 0
+        if (talk and who) != program or st is None: st = None; gc.collect(); program = talk and who; st = Talker(who) if talk else Studio()
+        texts = [spoken(l) for l in row]; text = " ... ".join(texts); best = None
         for k in range(tries):
-            seed = job.get("seed", 1) + 1000 * k + row[0]["id"]; x, rtf = st.say(f"({MOODS[mood]['how']}){text}", seed, ref_for(who, mood), cfg=job.get("cfg", 2.0), limit=len(text) + 9 * (len(row) - 1)); x = trim(x, st.sr); secs = len(x) / st.sr
+            seed = job.get("seed", 1) + 1000 * k + row[0]["id"]; x, rtf = st.say(text if talk else f"({MOODS[mood]['how']}){text}", seed, ref=ref_for(who, mood), cfg=job.get("cfg", 2.0), limit=len(text) + 9 * (len(row) - 1)); x = trim(x, st.sr); secs = len(x) / st.sr
             heard = st.hear(x); e, near = min((off(heard, text), off(heard, " ".join(l["text"] for l in row))), key=lambda q: q[1]); n = len(re.sub(r"[^a-z]", "", text.lower())); pace = secs / max(1, n + 3)  # seconds a letter
             bad = (0 if not e or near < .004 else .2 if near < .1 else near * 10) + (0 if .035 < pace < .22 + .4 * (len(row) > 1) else 3); cuts = [x] if len(row) == 1 else split(x, st.sr, len(row))
             if not cuts: bad += 5
@@ -161,11 +189,14 @@ def record(part, job):
             near_who, like, lead = ear.who(x, st.sr, who)
             if like < .7: bad += .5 * (n > 8)  # drifted away from this character
             if near_who not in (None, who) and n > 25: bad += .5
-            if best is None or bad < best[0]: best = (bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead)
-            if bad == 0 or (bad <= .2 and k >= 2): break  # a name or a pun may never be written down as we spell it
-        bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead = best; hz, move = tune(x, st.sr)
-        print("LINE", json.dumps({"ids": [l["id"] for l in row], "who": who, "mood": mood, "text": text, "heard": heard, "wrong": e, "near": near, "bad": round(bad, 2), "takes": k + 1, "secs": round(len(x) / st.sr, 2), "hz": hz, "move": move, "slow": round(rtf, 1), "cut": bool(cuts), "sounds": near_who, "like": like, "lead": lead}), flush=True)
-        for l, c in zip(row, cuts or []): send("OUT", f"{l['id']}.mp3", mp3(level(trim(c, st.sr), st.sr, MOODS[mood]["loud"]), st.sr, "48k"))
+            moves = {}
+            if talk: # every take is judged: first the words, then the rhythm, then whether it is the same man in his usual pitch
+                stray, moves = human(x, st.sr); bad = 5 * bad + stray + 5 * max(0, .86 - like) * (n > 8) + max(0, abs(moves["hz"] / own - 1) - .1) * 8
+            if best is None or bad < best[0]: best = (bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead, moves)
+            if bad == 0 and k >= 2 or not talk and (bad == 0 or bad <= .2 and k >= 2): break  # a name or a pun may never be written down as we spell it
+        bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead, moves = best; hz, move = tune(x, st.sr)
+        print("LINE", json.dumps({"ids": [l["id"] for l in row], "who": who, "mood": mood, "text": text, "heard": heard, "wrong": e, "near": near, "bad": round(bad, 2), "takes": k + 1, "secs": round(len(x) / st.sr, 2), "hz": hz, "move": move, "slow": round(rtf, 1), "cut": bool(cuts), "sounds": near_who, "like": like, "lead": lead, "gaps": moves.get("gaps"), "ends": moves.get("ends")}), flush=True)
+        for l, c in zip(row, cuts or []): send("OUT", f"{l['id']}.mp3", mp3(level(trim(c, st.sr), st.sr, MOODS[mood]["loud"]), st.sr, "64k" if talk else "48k"))
     log("done")
 
 def check(part, of):

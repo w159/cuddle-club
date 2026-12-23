@@ -125,7 +125,7 @@ export function openPaint(game, edit) {
   // ---------- size of the page on screen ----------
   function place() { const r = stage.clientWidth * (view.s - 1) / 2 + 40, q = stage.clientHeight * (view.s - 1) / 2 + 40; if (view.s <= 1.01) view = { s: 1, x: 0, y: 0 }; view.x = Math.max(-r, Math.min(r, view.x)); view.y = Math.max(-q, Math.min(q, view.y)); page.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`; $('[data-a=out]', ui).disabled = view.s <= 1; dot(); }
   function zoom(k, e) { const r = stage.getBoundingClientRect(), ox = e ? e.clientX - r.left - r.width / 2 : 0, oy = e ? e.clientY - r.top - r.height / 2 : 0, s = Math.max(1, Math.min(6, view.s * k)), q = s / view.s; view = { s, x: ox + (view.x - ox) * q, y: oy + (view.y - oy) * q }; place(); }
-  function layout() { const n = Math.floor(Math.min(stage.clientWidth, stage.clientHeight) - 14); page.style.width = page.style.height = Math.max(120, n) + 'px'; place(); }
+  function layout() { const n = Math.floor(Math.min(stage.clientWidth, stage.clientHeight) - 24); page.style.width = page.style.height = Math.max(120, n) + 'px'; place(); }
 
   // ---------- opening and saving ----------
   async function openSaved(url) { landAll(); const rec = await getKey(srcKey(url)), im = (rec && rec.png && await fromPNG(rec.png)) || await loadImage(url); if (!on) return; if (!im) { say('Oh, that painting would not open.'); return; } replace(() => g.drawImage(im, 0, 0, SIDE, SIDE)); st.editing = url; st.dirty = false; buttons(); say('Here it is! Paint more on it.'); }

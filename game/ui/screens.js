@@ -1,7 +1,7 @@
 // Every menu and window that opens over the island, and the once-a-day things.
 import { A, wait } from '../app.js';
 import { S, save, kids, players, change, load, roomy, cur, track, reward, bus, level, badge, pick, shuffle, newPet, today, love, isFor } from '../save.js';
-import { panel, panelOpen, closeAll, ask, toast, confetti, $, $$, el, root, icon, btn, esc, kidMark } from './kit.js';
+import { panel, panelOpen, closeAll, ask, toast, confetti, $, $$, el, root, icon, btn, esc, kidMark, curtain } from './kit.js';
 import { petThumb } from '../gfx/thumbs.js';
 import { studio } from './studio.js';
 import { goHome } from '../home/home.js';
@@ -69,7 +69,7 @@ export function screens(g) {
   A.open = (k, arg) => { if (V[k]) { if (g.input) g.input.release(); return V[k](arg); } }; A.daily = () => { if (!panelOpen() && !g.act && g.mode === 'play' && !A.stage && S.daily.last !== today()) V.daily(); };
   const ladder = n => { let a = 0; for (let i = 0; i < GEAR.length; i++) { const q = GEAR[i].n; if (n < q) return ((i + (n - a) / (q - a)) - 0.5) / GEAR.length * 100; a = q; } return 100; };
   const point = (x, z, name) => { let near = false; g.track = p => { if (Math.hypot(p.x - x, p.z - z) < 4) return null; return { x, z, y: g.W.T.height(x, z), text: esc(name) }; }; g.goalT = 0; toast('Follow the arrow!', 'compass', 1500); };
-  const hop = (x, z) => { if (g.player.busy) return; g.hold(true); const f = el('<div class="fade thru"></div>'); sfx.whoosh(); root().appendChild(f); setTimeout(() => { g.player.body.teleport(x, z); g.player.body.yaw = Math.PI; g.rig.snap(g.player.body); g.freeShot(); g.hold(false); f.classList.add('out'); setTimeout(() => f.remove(), 320); g.fx.sparkle(x, g.player.p.y + 1, z, 20); sfx.sparkle(); }, 230); };
+  const hop = (x, z) => { if (g.player.busy) return; g.hold(true); sfx.whoosh(); curtain('out', () => { g.player.body.teleport(x, z); g.player.body.yaw = Math.PI; g.rig.snap(g.player.body); g.freeShot(); g.hold(false); g.fx.sparkle(x, g.player.p.y + 1, z, 20); sfx.sparkle(); }); };
   const become = id => { if (id === S.cur) return; S.cur = id; save(); bus.emit('pet'); sfx.sparkle(); cur() && sfx.voice(cur().species); if (g.player) { const p = g.player.p; g.fx.sparkle(p.x, p.y + 0.9, p.z, 26); g.fx.confetti(p.x, p.y + 1.4, p.z, 20); g.player.actor.anim.play('spin', 0.8); } toast(`You are ${cur().name}!`, 'paw', 1500); };
   const inHome = t => { if (g.leave) { const f = g.leave; g.leave = null; f(); } if (A.stage && A.stage.care) { A.stage.care(t === true ? null : t); return; } g.player.auto = null; goHome(g, t); };
   const shopStudio = (m, tab) => { const back = A.stage && A.stage.constructor.name; g.input.enabled = false; studio({ mode: m, tab, done: () => { A.setStage(null); } }); };

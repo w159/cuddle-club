@@ -49,7 +49,7 @@ export function fromV1(old) {
   s.cur = old.cur; return s;
 }
 // a clubhouse that nobody has furnished yet starts with a few cozy things
-const START = [['rug', 4.5, 3.6], ['bed', 8, 4.7], ['books', 3.1, 0.6], ['lampfloor', 5.9, 0.6], ['picture', 4.5, 0], ['plant', 0.5, 5.6], ['beanbag', 1.3, 3.4]];
+const START = [['rug', 4.5, 3.6], ['bed', 8, 4.7], ['books', 2.1, 0.6], ['lampfloor', 6.6, 0.6], ['picture', 4.5, 0], ['plant', 0.5, 5.6], ['beanbag', 1.3, 3.4]];
 function clean(raw) {
   const f = fresh(), s = { ...f, ...raw };
   ['settings', 'skill', 'daily', 'love', 'gear', 'room', 'home', 'about'].forEach(k => { s[k] = { ...f[k], ...obj(raw[k]) }; }); ['counts', 'pantry', 'quests', 'medals', 'seen'].forEach(k => { s[k] = obj(raw[k]); }); ['owned', 'stickers', 'art', 'stars', 'dug'].forEach(k => { s[k] = arr(raw[k]); });
