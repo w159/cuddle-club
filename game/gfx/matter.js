@@ -6,7 +6,7 @@ import { U } from './light.js';
 export const LAYER = ['grass', 'litter', 'dirt', 'sand', 'rock', 'redrock', 'snow', 'wood', 'bark', 'stone', 'plaster', 'paint', 'cloth', 'metal', 'clay'], SIDE = 512;
 export const KIND = { ...Object.fromEntries(LAYER.map((n, i) => [n, i + 1])), gloss: 16, gold: 17 }; // 0 is a smooth thing with no pattern, gloss is glazed or wet, gold is polished metal
 // one picture covers so many metres; how deep its surface goes; how much of its own colour shows
-const HOW = { wood: [1.5, 0.8, 0.75], bark: [1.7, 1.1, 0.8], stone: [1.9, 0.9, 0.9], plaster: [2.4, 0.7, 0.8], paint: [2.1, 0.6, 0.8], cloth: [0.62, 0.9, 0.8], metal: [1.6, 0.5, 0.6], clay: [1.8, 0.8, 0.9] };
+const HOW = { wood: [1.5, 0.8, 0.75], bark: [1.7, 1.1, 0.8], stone: [1.9, 0.9, 0.9], plaster: [2.4, 0.7, 0.8], paint: [1.3, 0.35, 0.5], cloth: [0.62, 0.9, 0.8], metal: [1.6, 0.5, 0.6], clay: [1.8, 0.8, 0.9] };
 const vec = n => { const h = HOW[n] || [2.6, 1, 1]; return `vec3( ${(1 / h[0]).toFixed(4)}, ${h[1].toFixed(2)}, ${h[2].toFixed(2)} )`; };
 
 const CH = THREE.ShaderChunk;

@@ -25,14 +25,14 @@ def leaf(d, x, y, a, L, w, col, kind='oval', vein=True):
 def field(): im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); return im, ImageDraw.Draw(im)
 def stick(d, pts, w0, w1, c):
     for i in range(len(pts) - 1): w = w0 + (w1 - w0) * i / max(1, len(pts) - 2); d.line([pts[i], pts[i + 1]], fill=c, width=max(1, int(w))); r = w / 2; d.ellipse([pts[i + 1][0] - r, pts[i + 1][1] - r, pts[i + 1][0] + r, pts[i + 1][1] + r], fill=c)
-def sprig(seed, n, L, w, kind, base, spread=0.40, layers=4, vein=True, hue=7, twig=(96, 78, 58, 255), dim=0.46):
+def sprig(seed, n, L, w, kind, base, spread=0.40, layers=4, vein=True, hue=7, twig=(96, 78, 58, 255), dim=0.46, wild=0.75):
     random.seed(seed); im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     for k in range(layers):
         lay, d = field(); f = k / max(1, layers - 1); light = dim + (1 - dim) * f; m = int(n / layers)
         for i in range(m):
             a = 2 * math.pi * (i + random.random() * 0.8) / m + k * 0.7; r = S * spread * (1 - f * 0.42) * math.sqrt((i % 3 + random.random()) / 3) * 0.86; x, y = S / 2 + math.cos(a) * r, S / 2 + math.sin(a) * r
             if k == 0: stick(d, [(S / 2, S / 2), (x, y)], 9, 4, twig)
-            c = tuple(b * light * (0.90 + 0.2 * random.random()) + random.uniform(-hue, hue) * light for b in base); leaf(d, x, y, a + random.uniform(-0.75, 0.75), S * L * random.uniform(0.75, 1.15), w, c, kind, vein)
+            c = tuple(b * light * (0.90 + 0.2 * random.random()) + random.uniform(-hue, hue) * light for b in base); leaf(d, x, y, a + random.uniform(-wild, wild), S * L * random.uniform(0.75, 1.15), w, c, kind, vein)
         if k: # a soft shade under each layer
             al = lay.split()[3]; sh = al.filter(ImageFilter.GaussianBlur(S * 0.010)).transform((S, S), Image.AFFINE, (1, 0, 0, 0, 1, -S * 0.012)); dark = Image.new('RGBA', (S, S), (0, 0, 0, 0)); dark.putalpha(Image.composite(sh.point(lambda v: int(v * 0.42)), Image.new('L', (S, S), 0), im.split()[3])); im = Image.alpha_composite(im, dark)
         im = Image.alpha_composite(im, lay)
@@ -63,6 +63,6 @@ def done(im, wide=1):
 if __name__ == '__main__':
     G = (128, 150, 108); A = np.zeros((F * 2, F * 4, 4))
     put = lambda x, y, a: A.__setitem__((slice(y * F, y * F + F), slice(x * F, x * F + a.shape[1])), a)
-    put(0, 0, done(sprig(3, 120, 0.150, 0.30, 'oval', G))); put(1, 0, done(sprig(5, 230, 0.082, 0.52, 'petal', (170, 150, 158), vein=False, hue=8, dim=0.62))); put(2, 0, done(pine(4))); put(3, 0, done(sprig(9, 210, 0.095, 0.42, 'round', G, layers=5)))
+    put(0, 0, done(sprig(3, 170, 0.135, 0.30, 'oval', G, layers=5, wild=1.7))); put(1, 0, done(sprig(5, 230, 0.082, 0.52, 'petal', (170, 150, 158), vein=False, hue=8, dim=0.62, wild=2.2))); put(2, 0, done(pine(4))); put(3, 0, done(sprig(9, 210, 0.095, 0.42, 'round', G, layers=5, wild=1.8)))
     put(0, 1, done(frond(6, 2, 44, 0.46, 0.055, (134, 152, 108)), 2)); put(2, 1, done(frond(8, 1, 24, 0.40, 0.13, (124, 152, 104)))); put(3, 1, done(sprig(12, 60, 0.30, 0.13, 'long', G, spread=0.24)))
     im = Image.fromarray((np.clip(A, 0, 1) * 255).astype('uint8')); p = os.path.join(OUT, 'leaves.webp'); im.save(p, quality=80, alpha_quality=80, method=6); print(os.path.getsize(p) // 1024, 'KB')
