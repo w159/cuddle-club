@@ -73,7 +73,7 @@ vec3 coat( vec3 p ) {
 
 export function coatMaterial(look, kind, norm, { bend = null, fur } = {}) {
   const m = new THREE.MeshLambertMaterial();
-  m.defines = { CC_RIM: '', CC_WORLD: '' };
+  m.defines = { CC_RIM: '' };
   const u = {
     uFur: { value: col(fur || look.fur) }, uFur2: { value: col(look.fur2) }, uLight: { value: col(look.light) }, uTip: { value: col(look.tip) },
     uPat: { value: PAT[look.pattern] || 0 }, uKind: { value: KIND[kind] }, uSp: { value: SPECIES.indexOf(look.species) },

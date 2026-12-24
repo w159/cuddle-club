@@ -126,14 +126,14 @@ export class Terrain {
 // The ground is painted, not photographed: flat patches of colour with a clean edge, strokes of grass, stones laid by hand.
 // Everything fine comes from the painter's tile (world/glow.js), which stays calm in the distance.
 function groundMaterial(maskTex) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.defines = { CC_WORLD: '' };
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.defines = { CC_SEA: '' };
   const u = { tMask: { value: maskTex }, tTile: U.tile, uTime: U.time, uNight: U.night, uSize: { value: SIZE }, uHome: { value: new THREE.Vector4(0, 3, PLACES.fountain[0], PLACES.fountain[1]) }, cPath: { value: col('#e8c994') }, cPath2: { value: col('#d6ae76') }, cStone: { value: col('#efe0c8') }, cStone2: { value: col('#c9b49c') }, cSand: { value: col('#ffe5ae') }, cSand2: { value: col('#f6d190') }, cWet: { value: col('#d3ad72') },
     cSnow: { value: col('#fbfdff') }, cSnow2: { value: col('#cfe0fa') }, cCan: { value: col('#f3aa69') }, cCan2: { value: col('#e4874c') }, cRock: { value: col('#a7a3b4') }, cRock2: { value: col('#8683a0') }, cRed: { value: col('#d66a3c') }, cRed2: { value: col('#f2a864') }, cIce: { value: col('#a9bbde') } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u); onIsle(s);
     s.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position; vWN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vW; varying vec3 vWN; uniform sampler2D tMask, tTile; uniform float uSize, uTime, uNight; uniform vec4 uHome;
+      varying vec3 vW; varying vec3 vWN; uniform sampler2D tMask; uniform float uSize, uNight; uniform vec4 uHome;
       uniform vec3 cPath, cPath2, cStone, cStone2, cSand, cSand2, cWet, cSnow, cSnow2, cCan, cCan2, cRock, cRock2, cRed, cRed2, cIce;
       // a clean hand-cut edge: the noise bends it, and it is never blurrier than the screen needs
       float edge( float m, float n ) { float d = m + ( n - 0.5 ) * 0.34 - 0.5, w = clamp( fwidth( d ), 0.02, 0.4 ); return smoothstep( - w, w, d ); }
@@ -163,8 +163,7 @@ function groundMaterial(maskTex) {
       vec3 rk = mix( cRock, cRock2, lay * 0.8 ); rk = mix( rk, mix( cRed2, cRed, lay ), smoothstep( 0.3, 0.6, mk.a ) ); rk = mix( rk, mix( cIce, cIce * 0.90, lay ), smoothstep( 0.3, 0.7, mk.b ) );
       rk *= 0.86 + 0.26 * rt.a + 0.06 * rt.r; rk *= 1.0 - 0.16 * smoothstep( 0.30, 0.235, rock );
       g = mix( g, rk, cliff * ( 1.0 - smoothstep( 0.35, 0.8, mk.g ) * step( vW.y, 1.6 ) ) );
-      // clouds pass over: their shade drifts across the hills
-      float cl = texture2D( tTile, w / 170.0 + vec2( uTime * 0.0042, uTime * 0.0016 ) ).a; g *= 1.0 - 0.17 * smoothstep( 0.52, 0.66, cl ) * ( 1.0 - uNight );
+      
       diffuseColor.rgb = g;`);
   };
   return m;
