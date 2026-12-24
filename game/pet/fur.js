@@ -18,7 +18,7 @@ vec4 hairAt( vec3 p, vec3 n ) { vec3 a = abs( n ); vec2 q = a.y > a.x && a.y > a
 // layers on top of a part: geo and coat are the part's own. o.eye: where the eyes are, so that no hair hangs over them
 export function furOn(geo, coat, kind, sp, { bend = null, BEND = '', eye = null, cut } = {}) {
   const long = (LONG[sp] || LONG.cat)[kind] || 0.02, m = new THREE.MeshLambertMaterial({ side: THREE.FrontSide }); m.defines = { CC_RIM: '', CC_THIN: '', ROUGH: '0.62' }; covered(m);
-  const n = { value: 12 }, u = { ...coat.userData.u, tHair: { value: hairMap() }, uLong: { value: long }, uLayers: n, uBare: { value: kind === 'ear' && sp !== 'dog' && sp !== 'bunny' ? 1 : 0 }, uEyeAt: { value: new THREE.Vector4(...(eye || [0, 0, 0, 0])) }, uCut: cut || { value: 1 }, uWind: U.wind };
+  const n = { value: 12 }, u = { ...coat.userData.u, tHair: { value: hairMap() }, uLong: { value: long }, uLayers: n, uBare: { value: kind === 'ear' && sp !== 'dog' ? 1 : 0 }, uEyeAt: { value: new THREE.Vector4(...(eye || [0, 0, 0, 0])) }, uCut: cut || { value: 1 }, uWind: U.wind };
   m.onBeforeCompile = s => { told(s); Object.assign(s.uniforms, u);
     s.vertexShader = `uniform vec3 uNorm; uniform vec4 uEyeAt; uniform float uBare, uLong, uLayers, uCut, uTime, uWind; varying vec3 vO, vF, vFn; varying float vL;\n${bend ? BEND : ''}\n` + s.vertexShader
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n vec3 bp = position; vFn = normal; float l = ( float( gl_InstanceID ) + 1.0 ) / uLayers, len = uLong; vO = position / uNorm; vF = position; vL = l;
