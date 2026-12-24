@@ -2,6 +2,8 @@
 import * as THREE from '../vendor/three.js';
 
 import { U, told, NO_ISLE, wear, Air, ROOM } from './light.js';
+import { flow, guess, KIND } from './matter.js';
+export { KIND };
 export { U, told, told as onIsle, NO_ISLE, wear, Air, ROOM };
 
 export const NOISE = /* glsl */`
@@ -33,11 +35,11 @@ export function rng(seed) {
 }
 
 // ---------- materials ----------
-// opts: sway (metres of wind sway at the top), push (bends away from the player), rim, side, map, emissive, glow
+// opts: matter (reads what each corner is made of), rough (0 a mirror, 1 chalk), sway (metres of wind sway at the top), push (bends away from the player), rim, side, map, emissive, glow
 export function mat(opts = {}) {
-  const { sway = 0, push = 0, rim = true, glow = 0, flat = false, fade = false, snow = false, ...rest } = opts;
+  const { matter = true, rough, metal = 0, sway = 0, push = 0, rim = true, glow = 0, flat = false, fade = false, snow = false, ...rest } = opts;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...rest });
-  m.defines = { ...(m.defines || {}) }; if (rim) m.defines.CC_RIM = ''; if (snow) m.defines.CC_SNOW = ''; if (snow === 'tips') m.defines.CC_TIPS = 'smoothstep( 0.30, 0.95, vColor.g )';
+  m.defines = { ...(m.defines || {}) }; if (matter) m.defines.CC_MATTER = ''; if (rough !== undefined) m.defines.ROUGH = rough.toFixed(2); if (metal) m.defines.METAL = metal.toFixed(2); if (rim) m.defines.CC_RIM = ''; if (snow) m.defines.CC_SNOW = ''; if (snow === 'tips') m.defines.CC_TIPS = 'smoothstep( 0.30, 0.95, vColor.g )';
   if (sway || push || glow || flat || fade) {
     m.onBeforeCompile = s => { told(s);
       s.uniforms.uTime = U.time; s.uniforms.uWind = U.wind; s.uniforms.uPlayer = U.player; s.uniforms.uNight = U.night; s.uniforms.uEye = U.eye;
@@ -55,7 +57,7 @@ export function mat(opts = {}) {
       if (glow) s.fragmentShader = 'uniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${glow.toFixed(2)} * ( 0.35 + 0.65 * uNight );`);
     };
-    m.customProgramCacheKey = () => `cc${sway}|${push}|${glow}|${rim}|${flat}|${fade}|${snow}`;
+    m.customProgramCacheKey = () => `cc${sway}|${push}|${glow}|${rim}|${flat}|${fade}|${snow}|${matter}|${rough}|${metal}`;
     if (fade) m.userData.solid = mat({ ...opts, fade: false }); // the same look for things that cannot stand in the way. Phones and tablets draw a melting material far slower, even where nothing melts
   }
   return m;
@@ -94,9 +96,10 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 // Collects coloured primitives and merges them into one geometry with vertex colours.
 // color: a colour, or [bottom, top] for a gradient along local Y, or fn(x, y, z, normal) -> THREE.Color
 export class Builder {
-  constructor() { this.parts = []; }
-  add(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = 1, flat = false, jitter = 0, seed = 1 } = {}) {
-    let g = geo;
+  constructor(k) { this.parts = []; this.k = k; }
+  // k: what it is made of (a name from gfx/matter.js, '' for smooth). Without it the colour decides
+  add(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = 1, flat = false, jitter = 0, seed = 1, k = this.k } = {}) {
+    let g = geo; const run = flow(geo, this.parts.length + 1); if (!geo.attributes.mu) geo.setAttribute('mu', new THREE.BufferAttribute(run, 2)); else geo.attributes.mu.array.set(run);
     if (flat && g.index) g = g.toNonIndexed(); else if (g === geo) g = geo.clone();
     if (!flat && !g.index) { const n = g.attributes.position.count, ix = []; for (let i = 0; i < n; i++) ix.push(i); g.setIndex(ix); }
     if (flat) { g.deleteAttribute('normal'); }
@@ -119,7 +122,7 @@ export class Builder {
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     ['uv', 'uv1', 'uv2', 'tangent'].forEach(a => g.attributes[a] && g.deleteAttribute(a));
-    _s.set(...(Array.isArray(s) ? s : [s, s, s]));
+    _s.set(...(Array.isArray(s) ? s : [s, s, s])); { const mu = g.attributes.mu, big = (Math.abs(_s.x) + Math.abs(_s.y) + Math.abs(_s.z)) / 3, kind = k === undefined ? KIND[guess(t.setRGB(c[(n - 1) * 3], c[(n - 1) * 3 + 1], c[(n - 1) * 3 + 2]))] || 0 : KIND[k] || 0, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = mu.getX(i) * big; a[i * 3 + 1] = mu.getY(i) * big; a[i * 3 + 2] = kind; } g.setAttribute('aMat', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('mu'); }
     g.applyMatrix4(_m.compose(_p.set(...p), _q.setFromEuler(_e.set(...r)), _s));
     if (flat) { const ix = []; for (let i = 0; i < n; i++) ix.push(i); g.setIndex(ix); }
     this.parts.push(g);
@@ -127,7 +130,7 @@ export class Builder {
   }
   // adds an already coloured geometry
   put(geo, o = {}) {
-    const g = geo.clone(); const { p = [0, 0, 0], r = [0, 0, 0], s = 1 } = o;
+    const g = geo.clone(); const { p = [0, 0, 0], r = [0, 0, 0], s = 1 } = o; if (!g.attributes.aMat) g.setAttribute('aMat', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
     _s.set(...(Array.isArray(s) ? s : [s, s, s]));
     g.applyMatrix4(_m.compose(_p.set(...p), _q.setFromEuler(_e.set(...r)), _s));
     this.parts.push(g); return this;
