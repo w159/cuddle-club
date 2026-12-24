@@ -78,7 +78,7 @@ Rules:
 | Sled | the pet paddles when it would stop |
 | Bubbles in the Drift | lift the pet back after a fall |
 
-`tests/physics.mjs` holds the engine to the formulas (fall, bounce, slope, pendulum, momentum, spin, float, drag). `tests/loose.mjs` plays with the things. `node tests/play.mjs chromium loose` does it in a browser and films it.
+`tests/physics.mjs` holds the engine to the formulas (fall, bounce, slope, pendulum, momentum, spin, float, drag). `tests/loose.mjs` plays with the things. `node tests/play.mjs chromium loose` does it in a browser and films it, beside the game before when a copy of that is in `old/`. `node tests/play.mjs webkit cost` measures a picture on every step of fineness, before and now. On a Mac in Safari's engine at iPad size the engine adds about half a thousandth of a second to a picture (moving: 0.6 before, 1.1 now), and all five steps stay at about 60 pictures a second.
 
 ## The island
 
