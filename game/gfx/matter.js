@@ -60,11 +60,11 @@ const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(`$
 const picture = async b => { if (typeof createImageBitmap === 'function') return createImageBitmap(b); const u = URL.createObjectURL(b), i = await new Promise((r, x) => { const e = new Image(); e.onload = () => r(e); e.onerror = x; e.src = u; }); URL.revokeObjectURL(u); return i; };
 async function pixels(url, n) {
   const i = await picture(await get(url));
-  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, n, n); if (i.close) i.close(); return g.getImageData(0, 0, n, n).data;
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, n, n); if (i.close) i.close(); const d = g.getImageData(0, 0, n, n).data; c.width = c.height = 0; return d; // Safari keeps the memory of a canvas until it is made small
 }
 // the sprigs of leaves (tools/textures/leaves.py). Colour is kept multiplied by how solid a dot is, so no rim shows round a leaf
 async function leaves() {
-  const W = 2048, H = 1024, b = await get(new URL('../tex/leaves.webp', import.meta.url)), i = await picture(b), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, W, H); if (i.close) i.close(); const d = new Uint8Array(g.getImageData(0, 0, W, H).data.buffer); for (let o = 0; o < d.length; o += 4) { const a = d[o + 3]; if (a < 255) { const k = a / 255; d[o] *= k; d[o + 1] *= k; d[o + 2] *= k; } }
+  const W = 2048, H = 1024, b = await get(new URL('../tex/leaves.webp', import.meta.url)), i = await picture(b), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, W, H); if (i.close) i.close(); const d = new Uint8Array(g.getImageData(0, 0, W, H).data.buffer); c.width = c.height = 0; for (let o = 0; o < d.length; o += 4) { const a = d[o + 3]; if (a < 255) { const k = a / 255; d[o] *= k; d[o + 1] *= k; d[o + 2] *= k; } }
   const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; U.leaf.value = t;
 }
 U.leaf.value = new THREE.DataTexture(new Uint8Array([147, 147, 147, 255]), 1, 1, THREE.RGBAFormat); U.leaf.value.needsUpdate = true;
