@@ -15,7 +15,7 @@ export const SCENES = [
   ['hay', `const t = by('hay', 47.5, -4.5); return from(t, 1, 0.2, 4);`, [['w', 30], ['', 30]], `const n = of('hay').filter(t => went(t) > 0.4).length; return [n >= 2, n + ' bales knocked away'];`]
 ];
 // With OLD_GAME, or a copy of an older game in the folder old, the same steps are taken in the same places there too, for a film of both side by side.
-export default ({ openGame, A, bad, log, notes, SAVE, out, fs, swap, ROOT, OLD, only = (process.env.SCENES || '').split(',').filter(Boolean) }) => ({
+export default ({ openGame, A, play, go, bad, log, notes, SAVE, out, fs, swap, ROOT, OLD, only = (process.env.SCENES || '').split(',').filter(Boolean) }) => ({
   async loose() {
     const starts = {}; for (const old of [false, ...(fs.existsSync(`${OLD}/game/game.js`) ? [true] : [])]) {
       swap(old ? OLD : ROOT); const p = await openGame('film', { still: true, save: SAVE({ stars: Array.from({ length: 30 }, (_, i) => 'e-x' + i), settings: { quality: process.env.QUALITY || 'low' }, daily: { last: '2026-06-01' } }) }), dir = `${out}/frames${old ? '-old' : ''}`; fs.mkdirSync(dir, { recursive: true }); let n = 0;
@@ -29,5 +29,16 @@ export default ({ openGame, A, bad, log, notes, SAVE, out, fs, swap, ROOT, OLD, 
       }
       notes[old ? 'filmOld' : 'film'] = n; await p.ctx.close();
     } swap(ROOT);
+  },
+  async cost() { // what a picture costs on every step of fineness, in the game before (OLD) and this one: the same run through the same places, with time for the moving and for the drawing kept apart
+    const PLACES = [['green', 3, 18, 2.6], ['crates', 5.5, 3, 1.57], ['beach', 0, 56, 0], ['peak', 0, -70, 0]], tally = {};
+    for (const old of [true, false]) { if (old && !fs.existsSync(`${OLD}/game/game.js`)) continue; swap(old ? OLD : ROOT); const p = await openGame('ipad-land', { save: SAVE({ settings: { quality: 'high' }, daily: { last: new Date().toISOString().slice(0, 10) } }), tiers: true }); await play(p); await p.waitForTimeout(4000);
+      for (let tier = 0; tier < 5; tier++) { await A(p, (A, S, n) => { A.applyTier(n); }, tier); await p.waitForTimeout(700); const all = []; let info;
+        for (const [, x, z, yaw] of PLACES) { await go(p, x, z, yaw); await p.waitForTimeout(500); const r = await A(p, async A => {
+          const g = A.game, R = A.renderer, C = window.__c = window.__c || { on: 0 }; if (!C.on) { C.on = 1; C.u = C.r = C.l = 0; const wrap = (o, n, k) => { const f = o[n]; o[n] = function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { C[k] += performance.now() - t; } }; }; wrap(g, 'update', 'u'); wrap(R, 'render', 'r'); if (g.loose) wrap(g.loose, 'update', 'l'); }
+          const key = d => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: 'w', code: 'KeyW', bubbles: true })), l = []; key(1); C.u = C.r = C.l = 0; let last = 0; await new Promise(done => { const t0 = performance.now(), f = t => { if (last) l.push([t - last, C.u, C.r, C.l]); last = t; C.u = C.r = C.l = 0; performance.now() - t0 < 3000 ? requestAnimationFrame(f) : done(); }; requestAnimationFrame(f); }); key(0); return { l, calls: R.info.render.calls, triangles: R.info.render.triangles }; }); all.push(...r.l); info = r; }
+        const mean = i => +(all.reduce((s, q) => s + q[i], 0) / all.length).toFixed(2), top = i => +all.map(q => q[i]).sort((a, b) => a - b)[Math.floor(all.length * 0.99)].toFixed(1); const o = tally[`step ${tier} ${old ? 'before' : 'now'}`] = { fps: Math.round(1000 / mean(0)), moving: mean(1), movingWorst: top(1), looseThings: mean(3), drawing: mean(2), callsAtPeak: info.calls, triangles: info.triangles }; log('cost', `step ${tier}`, old ? 'before' : 'now', JSON.stringify(o)); }
+      await p.ctx.close(); }
+    notes.cost = tally; swap(ROOT);
   }
 });

@@ -93,7 +93,7 @@ jobs:
         if: matrix.part == 'upgrade'
         run: git fetch --depth=1 origin b0727d6b097975b0c8e5de4f29e4b732ddd5d3d5; mkdir -p old; git archive b0727d6b097975b0c8e5de4f29e4b732ddd5d3d5 | tar -x -C old
       - name: Fetch v19, the last game before the physics engine, to film the same steps in both
-        if: matrix.part == 'loose'
+        if: matrix.part == 'loose' || matrix.part == 'cost' || matrix.part == 'smooth'
         run: git fetch --depth=1 origin c7f3746abd7c2dd0bc510cf2fa30221e34531018; mkdir -p old; git archive c7f3746abd7c2dd0bc510cf2fa30221e34531018 | tar -x -C old
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - id: play
