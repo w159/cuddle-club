@@ -99,12 +99,12 @@ jobs:
       - id: play
         run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
         continue-on-error: ${{ matrix.part == 'trip' }}
-        env: { STRICT: 1, SHEETS: 1, DPR: 1, VIEWS: '${{ matrix.views }}' } # STRICT: any problem fails the job
+        env: { STRICT: 1, SHEETS: 1, DPR: 1, VIEWS: '${{ matrix.views }}', SCENES: '${{ matrix.scenes }}', ACTS: '${{ matrix.acts }}' } # STRICT: any problem fails the job
       - name: A problem on purpose has to fail the step before this one
         if: matrix.part == 'trip'
         run: 'echo "with one problem the test ended as: ${{ steps.play.outcome }}"; test "${{ steps.play.outcome }}" = failure'
       - name: Turn the frames into a film
-        if: matrix.part == 'film' || matrix.part == 'loose'
+        if: ${{ !cancelled() && (matrix.part == 'film' || matrix.part == 'loose') }}
         run: |
           sudo apt-get install -y -q ffmpeg > /dev/null
           if [ -d play-out/frames-old ]; then both='-framerate 20.83 -i play-out/frames-old/%05d.jpg -filter_complex [1:v]scale=640:-2[a];[0:v]scale=640:-2[b];[a][b]hstack'; fi
