@@ -94,6 +94,32 @@ Four more are for fun, played face to face with a friend. They give medals and h
 | Four Stars | Rusty | Plan ahead: four in a row |
 | Story Spinner | Fern | Pick three pictures and hear the story they make, or hear one of Fern's own ten |
 
+## The Drift
+
+The second island, for a child who has brought home all 50 Star Lights. It is meant to feel like another place, not another level.
+
+| | Star Island | The Drift |
+|---|---|---|
+| Time | Day and night go by | Always night, lit by the moon, lanterns and things that glow |
+| Ground | One island in the sea | Six isles and eight small ones over a sea of clouds |
+| Getting about | Run, swim, later dash and glide | Glide from the start, ride trails of light, bounce on clouds, rise on wind |
+| What is lost | 50 lights to collect | A song in five parts, and a friend to wake |
+| How it answers | The lighthouse gets brighter | The music itself grows: each part of the song adds an instrument to the tune of the place |
+
+The wind blew away the song of Oona, the sky whale, and she sleeps. The first part comes back in Lantern Harbor. That wakes the trails, and the other four can be done in any order. Then Oona wakes, and the child flies on her back over the whole Drift and sees Star Island through a gap in the clouds.
+
+| Isle | Friend | Game | What you do |
+|---|---|---|---|
+| Lantern Harbor | Lumi, a moth | Lamp Run | Carry a spark that shrinks, light twelve lamps |
+| Fluffle Meadow | Old Moss, a tortoise | Fluffle Roundup | Walk behind the fluffles to herd them home |
+| Moonbeam Garden | Opal, a frog | Moonbeam Mirrors | Turn mirrors to lead a beam to every flower. New puzzles each time, harder as the child solves them |
+| Tick-Tock Tower | Tinka, a hedgehog | Tick-Tock Climb | Climb turning gears to the bell. A bubble catches a fall |
+| Echo Cove | Olli, an octopus | The tune maker | Make a tune of eight steps. Any tune is right |
+| Lantern Harbor | Zip, a snail | Sky Post | Fly parcels to the house with the right number. For ages 8 to 10 the number is a sum |
+| Whale's Cradle | Oona | Fly with Oona | Fly through the notes of her song |
+
+Some of the twenty moon pearls lie beside a path. The others ask for a climb, a bounce or a glide. Medals give hearts, never Star Lights, so the first island stays at 50.
+
 ## The friends talk
 
 A child can chat with any friend by tapping pictures. No reading or typing is needed: every answer starts with a recorded line. The friends know they are pretend and say so when asked. They pass on Daddy's love in their own way, and never speak as him. They keep no secrets and ask nothing private. When a child is sad, scared or in trouble, they say one kind thing and send the child to a grown-up.

@@ -41,10 +41,11 @@ let drawn = 0;
 function resize() { const w = window.innerWidth, h = window.innerHeight; if (!A.renderer) return; if (A.tier !== undefined && A.renderer.getPixelRatio() !== fine(TIERS[A.tier])) A.renderer.setPixelRatio(fine(TIERS[A.tier])); A.renderer.setSize(w, h, false); A.redraw = true; /* a new size wipes the picture, so the next frame is always drawn */ if (A.game) { if (A.game.rig) A.game.rig.aspect(w / h); A.game.fx.px.value = A.game.W.glow.px.value = h * A.renderer.getPixelRatio() * 1.05; } if (A.stage && A.stage.resize) A.stage.resize(w, h); }
 
 // The first time a thing comes into view the graphics chip has to take it in, and the picture stands still for a moment. So everything is shown to it once beforehand, out of sight.
-export function takeIn() {
-  const g = A.game, r = A.renderer; if (!g || !r) return; const back = []; g.scene.traverse(o => { if (o.frustumCulled === false && o.visible) return; const v = o.visible, f = o.frustumCulled; back.push(() => { o.visible = v; o.frustumCulled = f; }); o.visible = true; o.frustumCulled = false; });
+export function takeIn(g = A.game) {
+  const r = A.renderer; if (!g || !r) return; const back = []; g.scene.traverse(o => { if (o.frustumCulled === false && o.visible) return; const v = o.visible, f = o.frustumCulled; back.push(() => { o.visible = v; o.frustumCulled = f; }); o.visible = true; o.frustumCulled = false; });
   const p = g.player ? g.player.p : g.cam.position; [true, false].forEach(all => { g.W.melting(g.cam.position, p, all); r.render(g.scene, g.cam); }); g.W.melting(g.cam.position, p); back.forEach(f => f());
 }
+A.takeIn = takeIn; // for the Drift
 let last = 0, other = false;
 function frame(t) {
   requestAnimationFrame(frame); if (A.half && (other = !other)) return; /* a device that cannot keep up draws every other picture: an even 30 a second looks far smoother than an uneven 45 */ const most = A.catchUp || 0.1, raw = beat.time(Math.min(Math.max(0.25, most), (t - last) / 1000)); // tests on slow machines let the game catch up

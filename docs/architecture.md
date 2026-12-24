@@ -65,6 +65,26 @@ Trees and buildings between the camera and the pet are drawn as a dot pattern th
 
 All models are built by `Builder` in `gfx/core.js` from simple shapes with colors in the vertices. Plants are instanced by area, so parts off the screen cost nothing.
 
+## The Drift
+
+The second island is a stage (`A.stage`), like the clubhouse. `Drift` in `game/drift/drift.js` answers to the same names as `Game` (`player`, `rig`, `hud`, `fx`, `W`, `act`), so talking, photos, the activity runner and the moving code are shared and not copied.
+
+| File in `game/drift/` | Job |
+|---|---|
+| `gate.js` | The Star Island side: the cloud boat at the pier. Loaded at 50 stars, and the rest only when the boat sails |
+| `layout.js` | Every position, as numbers: isles, trails, the steps of the tower, pearls, lamps |
+| `world.js`, `sky.js`, `things.js` | Builds it. The light of lamps is painted on (`Halos`), there are no extra light sources |
+| `critters.js` | The six friends, the fluffles and Oona |
+| `drift.js` | Coming, going, talking, riding, the song and the ending |
+| `acts.js`, `tunes.js` | The games and the tune maker |
+| `lines.js` | Every spoken line, with its feeling |
+| `state.js` | The save: one object, `S.drift`. Everything it needs has a default, so an old save needs no change |
+
+- While a child is in the Drift, `A.away` holds it and `A.setStage(null)` goes back there, so the dressing room leads to the right island.
+- `play/act.js` takes the description of a game as well as the name of one. When `g.drift` is set, it leaves prizes to `g.won()`.
+- Medal times come from distances and the speed of the pet (`lampTimes`, `climbTimes`, `flockTimes`), so they follow when running changes.
+- `tests/drift.mjs` climbs the tower with the real `Body`, at today's speed, slower and quicker, and solves hundreds of mirror puzzles. `tests/play-drift.mjs` plays the whole story in a browser with `tests/drift-bot.mjs` holding the stick. The `drift` workflow runs it, and fails on any problem.
+
 ## Light and stages
 
 `U.isle` is the light map in use and `U.lamp` says how strongly the lamps shine. The island follows its own night. A stage may bring its own map: set `isle`, `isleSize` (metres) and `lamp` on it, as `home/home.js` does. Without them a stage has no lamplight.
@@ -151,7 +171,7 @@ All speech is recorded. `speak(text, { who, key, alt })` in `game/audio.js` look
 To add or change a spoken line:
 
 1. Change the words in the game, then run `node tools/voice/lines.mjs`. It lists every line with its speaker and mood in `tools/voice/lines.json`. `npm test` names each line that has no recording.
-2. Put the ids of the new lines in `only` in `tools/voice/job.json` and push to a feature branch. The `voices` workflow says them with VoxCPM2 in the voices of `tools/voice/refs/` (`<who>.flac`, or `<who>-<mood>.flac` where a feeling has a reference of its own), writes each take down again with a speech recognizer, checks that it still sounds like the same character, keeps the best one and prints the clips. Daddy is said with Qwen3-TTS (`"program": "qwen"` in `cast.json`): every take is also measured for its rhythm and melody (`tools/voice/rhythm.py`) and the one closest to people reading to children is kept, so give it 6 `tries`. `job.json`: `{ "mode": "record", "tries": 4, "cfg": 2, "only": [ids], "who": [0, 1] }`, with one number in `who` for each machine.
+2. Put the ids of the new lines in `only` in `tools/voice/job.json` and push to a feature branch. The `voices` workflow says them with VoxCPM2 in the voices of `tools/voice/refs/` (`<who>.flac`, or `<who>-<mood>.flac` where a feeling has a reference of its own), writes each take down again with a speech recognizer, checks that it still sounds like the same character, keeps the best one and prints the clips. Daddy is said with Qwen3-TTS (`"program": "qwen"` in `cast.json`): every take is also measured for its rhythm and melody (`tools/voice/rhythm.py`) and the one closest to people reading to children is kept, so give it 6 `tries`. `job.json`: `{ "mode": "record", "tries": 4, "cfg": 2, "only": [ids], "who": [0, 1] }`, with one number in `who` for each machine. With `"rhythm": true` in the job, or on a voice in `cast.json`, every take is also judged by the rhythm of natural talk, as Daddy's are; the Drift's friends are.
 3. Run `python3 tools/voice/pack.py <run id>`. It reads the clips from the workflow's log and writes `game/voice/`.
 4. Put `job.json` back to `{ "mode": "check", "who": [0, 1, 2, 3] }` and push: the workflow then listens to the finished files and prints what it hears next to each line.
 5. Raise `CACHE` in `sw.js`. Change the name of `VOICES` too, but only if a file changed that devices already have: it makes every device fetch all the files again.

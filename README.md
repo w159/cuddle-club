@@ -44,6 +44,7 @@ The game lives on one device only. **Save a copy** in the parent corner puts all
 | `game/main.js`, `game/game.js` | Start-up and the island while you play |
 | `game/opening.js`, `game/ambience.js` | Title, greeting and good night; the quiet sounds of each place |
 | `game/world/` | Ground, plants, buildings, sky, lights, seasons, animals |
+| `game/drift/` | The second island, for children with all 50 stars |
 | `game/pet/` | The pets, their movements and clothes |
 | `game/play/` | Walking, camera, friends, stars, garden, toys, the activities and the friends' chats |
 | `game/ai/` | What the friends can say, the safety rules, and the link to the server |

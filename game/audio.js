@@ -73,6 +73,17 @@ const SONGS = {
     a: "1' . 7 5 . 5 . . | 6 . 5 3 . 1 . . | 5 . 3 5 7 . 5 . | 4 . 2 . 7, . . . | 1' . 7 5 . 1' . . | 3' . 2' 1' . 6 . . | 4' . 3' . 1' . 6 . | 5 . 7 . 2' . . .", b: "5' . 3' . 1' . 3' . | 6 . 1' . 3' - . . | 5 . 7 . 3' . 2' . | 2' . 7 . 4 . . . | 1' 2' 3' . 5' . 3' . | 1' . 6 . 3 . 6 . | 4 . 6 . 1' . 4' . | 5' . 2' . 7 . . ." },
   dance3: { bpm: 96, key: 65, scale: 'mixo', chords: [1, 4, 1, 5, 4, 1, 7, 5], lead: 'steel', comp: 'pluck', style: 'bossa',
     a: "5 . 1' . 3' . 1' . | 6 . 4 . 1' - . . | 5 . 3 . 1' . 5 . | 2' . 7 . 5 - . . | 4' . 3' . 1' . 6 . | 5 . 3' . 1' - . . | 7 . 6 . 4 . 2 . | 5 . . . 7 . . .", b: "3' . 3' . 5' . 3' . | 4' . 1' . 6 - . . | 1' . 3' . 5' . 3' . | 2' . 5 . 7 - . . | 6 . 1' . 4' . 1' . | 3' . 5 . 1' - . . | 2' . 7 . 4 . 7 . | 2' . 7 . 5 . . ." },
+  // the Drift: Oona's song, which starts as a hum and grows with every part that comes home (see layers below)
+  drift: { bpm: 84, key: 62, scale: 'major', chords: [1, 6, 4, 5, 3, 6, 4, 1], lead: 'flute', comp: 'kalimba', style: 'drift',
+    a: "5 - - 3' 2' - 1' . | 6 - - . 5 - . . | 4 - 6 - 1' - 2' 1' | 7 - 5 - 2 - . . | 5 - - 5' 3' - 2' . | 1' - - . 6 - . . | 4' - 3' - 1' - 6 . | 1' - - - . . . .", b: "3' - 5' - 3' - 2' . | 1' - 6 - . . . . | 6 - 1' - 4' - 3' . | 2' - - . 7 - . . | 7 - 3' - 5' - 3' . | 1' - 3' - 6 - . . | 4' - 6' - 4' - 1' . | 3' - 2' - 1' - . ." },
+  spark: { bpm: 132, key: 64, scale: 'dorian', chords: [1, 7, 4, 1, 3, 7, 4, 5], lead: 'marimba', comp: 'pluck', style: 'drive',
+    a: "1 . 5 . 1' . 7 5 | 4 . 7 . 2' . . . | 1' . 6 . 4 . 6 . | 5 . 3 . 1 . . . | 3 . 5 . 7 . 1' 7 | 2' . 7 . 4 . . . | 6 . 1' . 2' 1' 6 . | 5 . 7 . 5 . . .", b: "5' . 3' . 1' . 5 . | 4' . 2' . 7 . . . | 4' 3' 1' . 6 . 1' . | 3' . 1' . 5 . . . | 5' . 3' . 7 . 3' . | 2' . 4' . 2' . . . | 1' . 6 . 4 . 6 1' | 2' . 7 . 5 . . ." },
+  meadow: { bpm: 100, key: 65, scale: 'major', chords: [1, 4, 1, 5, 6, 4, 2, 5], lead: 'flute', comp: 'pluck', style: 'uke',
+    a: "3 . 5 . 6 5 3 . | 4 . 6 . 1' - . . | 5 . 3 . 1 . 3 . | 2 - - . 5 - . . | 6 . 1' . 3' . 2' 1' | 6 . 4 . 6 - . . | 4 . 6 . 2' . 1' . | 7 - 5 - . . . .", b: "1' . 1' . 5 . 5 . | 6 . 6 . 4 . . . | 3' . 2' . 1' . 5 . | 7 . 2' . 5 - . . | 3' . 1' . 6 . 1' . | 4' . 3' . 1' - . . | 2' . 1' . 6 . 4 . | 5 . 6 . 7 . . ." },
+  ticktock: { bpm: 120, key: 60, scale: 'mixo', chords: [1, 1, 4, 4, 7, 4, 1, 5], lead: 'kalimba', comp: 'marimba', style: 'trot',
+    a: "1' . 5 . 1' . 5 . | 3' . 1' . 5 . . . | 1' . 6 . 1' . 6 . | 4' . 1' . 6 . . . | 2' . 7 . 4 . 7 . | 1' . 6 . 4 . . . | 1 3 5 1' 3' . 1' . | 2' . 7 . 5 . . .", b: "5' . 3' . 1' . 3' . | 5' . 5' . 3' . . . | 6' . 4' . 1' . 4' . | 6' . 6' . 4' . . . | 4' . 2' . 7 . 2' . | 4' . 1' . 6 . . . | 3' . 5' . 3' . 1' . | 2' . 5 . 7 . . ." },
+  oona: { bpm: 112, key: 62, scale: 'major', chords: [1, 5, 6, 4, 1, 5, 4, 5], lead: 'lead', comp: 'pluck', style: 'disco', pad: true,
+    a: "5 - 3' - 2' . 1' . | 7 - 5 - . . . . | 6 - 3' - 2' . 1' . | 6 - 4 - . . 5 6 | 5 - 3' - 5' . 3' . | 2' - 7 - 5 . 7 . | 4' . 3' . 1' . 6 . | 7 - 2' - . . . .", b: "3' . 3' 5' - . 3' . | 2' . 2' 5' - . 2' . | 1' . 1' 3' - . 6' . | 4' . 3' 1' - . . . | 5' . 3' . 1' . 5 . | 7 . 2' . 5' - . . | 6' . 4' . 1' . 4' . | 5' - 2' - 7 . . ." },
 };
 const parse = s => { const o = []; s.replace(/\|/g, ' ').trim().split(/\s+/).forEach(k => { if (k === '-') { const l = o[o.length - 1]; if (l) { let i = o.length - 1; while (i >= 0 && !o[i].d) i--; if (i >= 0) o[i].len++; } o.push({}); } else if (k === '.') o.push({}); else o.push({ d: parseInt(k, 10), oct: (k.match(/'/g) || []).length - (k.match(/,/g) || []).length, len: 1 }); }); return o; };
 Object.values(SONGS).forEach(s => { s.pa = parse(s.a); s.pb = parse(s.b); });
@@ -86,6 +97,7 @@ function schedule() {
 }
 function playStep(s, n, t, E8) {
   const loop = Math.floor(n / 64), k = n % 64, bar = Math.floor(k / 8), e = k % 8, c = s.chords[bar], o = songOut, part = loop % 4 === 1 || loop % 4 === 3 ? s.pb : s.pa, quiet = loop % 8 === 7, h = 0.02 * Math.random();
+  if (s.style === 'drift') { drifting(s, part[k], c, bar, e, t, E8, o, loop); return; }
   const m = part[k]; if (m && m.d && !(quiet && bar < 4)) { INST[s.lead](note(s, m.d, m.oct), t, m.len * E8 * 0.95, (e % 4 === 0 ? 0.2 : 0.16) + h, o); if (s.lead !== 'lead') INST[s.lead](note(s, m.d, m.oct), t, m.len * E8 * 0.9, 0.05, verb); }
   const tri = [c, c + 2, c + 4], low = note(s, c, -2), I = INST[s.comp];
   if (s.pad && e === 0) tri.forEach(d => INST.pad(note(s, d, -1), t, E8 * 8, 0.15, o));
@@ -95,6 +107,18 @@ function playStep(s, n, t, E8) {
   if (s.style === 'trot') { if (e % 2 === 0) INST.bass(low + (e % 4 ? 7 : 0), t, E8 * 0.9, 0.22, o); if (e % 2) tri.forEach((d, i) => I(note(s, d), t + i * 0.008, E8 * 0.6, 0.055, o)); if (e === 0 || e === 4) INST.kick(0, t, 0, 0.2, o); INST.shaker(0, t, 0, e % 2 ? 0.4 : 0.2, o); if (e === 2 || e === 6) INST.rim(0, t, 0, 0.22, o); }
   if (s.style === 'drive' || s.style === 'disco') { if (e % 2 === 0) INST.kick(0, t, 0, s.style === 'disco' ? 0.42 : 0.3, o); INST.bass(low + (e % 2 ? 12 : 0), t, E8 * 0.8, 0.24, o); if (e === 2 || e === 6) INST[s.style === 'disco' ? 'clap' : 'snare'](0, t, 0, 0.3, o); INST.hat(0, t, 0, e % 2 ? 0.55 : 0.25, o); if ([1, 3, 6].includes(e)) tri.forEach(d => I(note(s, d), t, E8 * 0.6, 0.05, o)); }
 }
+// Oona's song has five parts: lamps (kalimba), fluffles (hum), flowers (bells), clock (tick and bass), your tune (the melody)
+let lay = []; export const layers = l => { lay = l; };
+function drifting(s, m, c, bar, e, t, E8, o, loop) {
+  const tri = [c, c + 2, c + 4], low = note(s, c, -2), has = i => lay.includes(i); if (e === 0) tri.forEach(d => INST.pad(note(s, d, -1), t, E8 * 8, 0.17, o));
+  if (has(0)) { const n = note(s, [c, c + 2, c + 4, c + 7][[0, 1, 2, 3, 2, 1, 2, 1][e]]); INST.kalimba(n, t, E8 * 2, 0.08, o); INST.kalimba(n, t, E8, 0.025, verb); }
+  if (has(1) && (e === 0 || e === 4)) INST.flute(note(s, e ? c + 4 : c + 2, 0), t, E8 * 3.4, 0.05, o);
+  if (has(2) && [2, 6].includes(e) && (bar + loop) % 2 === 0) { INST.bell(note(s, c + (e === 2 ? 4 : 2), 1), t, 1, 0.05, o); INST.bell(note(s, c + (e === 2 ? 4 : 2), 1), t, 1, 0.03, verb); }
+  if (has(3)) { if (e === 0 || e === 5) INST.bass(low + (e ? 7 : 0), t, E8 * 2.4, 0.19, o); INST.shaker(0, t, 0, e % 2 ? 0.34 : 0.16, o); if (e === 2 || e === 6) INST.rim(0, t, 0, 0.14, o); }
+  if (m && m.d && (has(4) || (loop % 4 === 0 && lay.length < 1 && bar < 2))) { INST.flute(note(s, m.d, m.oct), t, m.len * E8 * 0.95, 0.13, o); INST.flute(note(s, m.d, m.oct), t, m.len * E8 * 0.9, 0.05, verb); }
+}
+// one note on any instrument, a moment from now: the tune maker plays its own songs with this
+export function strike(inst, midi, v = 0.2, delay = 0, len = 0.3) { P(inst, midi, v, delay, len); }
 export function playSong(name, restart) {
   lastWant = name || ''; const want = name && on('music') && ac ? name : ''; if (want === songName && !restart) return;
   if (songOut && ac) { const g = songOut; g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.35); setTimeout(() => g.disconnect(), 2500); }

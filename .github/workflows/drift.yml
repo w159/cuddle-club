@@ -1,0 +1,37 @@
+name: drift
+# The second island in real browsers: from the 50th star to the last page of its story. A problem makes the job fail. Its frame rate is in speed.yml.
+on:
+  push:
+    branches: ['feature/**']
+    paths: ['game/drift/**', 'game/play/**', 'game/ui/**', 'game/*.js', 'sw.js', 'tests/play.mjs', 'tests/play-drift.mjs', 'tests/drift*.mjs', '.github/workflows/drift.yml']
+  workflow_dispatch:
+concurrency:
+  group: drift-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  drift:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, browser: chromium, part: drift, views: 'ipad-land' }
+          - { os: ubuntu-latest, browser: webkit, part: drift, views: 'ipad-port' }
+          - { os: ubuntu-latest, browser: chromium, part: drift, views: 'phone-port' }
+          - { os: ubuntu-latest, browser: webkit, part: drift, views: 'phone-land' }
+          - { os: ubuntu-latest, browser: webkit, part: unlock, views: 'ipad-land,phone-port' }
+          - { os: ubuntu-latest, browser: chromium, part: driftfilm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
+        env: { SHEETS: 1, STRICT: 1, DPR: 1, VIEWS: '${{ matrix.views }}' }
+      - name: Turn the frames into a film
+        if: matrix.part == 'driftfilm'
+        run: |
+          sudo apt-get install -y -q ffmpeg > /dev/null
+          ffmpeg -loglevel error -framerate 20.83 -i play-out/frames/%05d.jpg -c:v libx264 -crf 27 -preset slow -pix_fmt yuv420p -movflags +faststart play-out/film.mp4
+          rm -r play-out/frames; ls -la play-out; base64 -w 30000 play-out/film.mp4 | awk '{print "FILM " NR-1 " " $0}'

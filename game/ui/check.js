@@ -36,7 +36,7 @@ export async function startCheck() { // must run inside a tap, or the sound may 
 
 // takes the island over: an activity owns it, so no star, friend, present or stretch break can come up
 async function borrow() {
-  const g = A.game, p = g.player; if (A.stage) await A.setStage(null); A.daily = () => {}; g.tweens.length = 0; g.leave = null; p.busy = null; p.auto = null; if (p.held) p.drop(); g.rig.free(); g.mode = 'play'; g.hud.show(false); g.input.release();
+  const g = A.game, p = g.player; A.away = null; /* also from the Drift the check goes to Star Island */ if (A.stage) await A.setStage(null); A.daily = () => {}; g.tweens.length = 0; g.leave = null; p.busy = null; p.auto = null; if (p.held) p.drop(); g.rig.free(); g.mode = 'play'; g.hud.show(false); g.input.release();
   g.act = { d: { name: 'check' }, live: true, press: () => true, pause() {}, update(dt, inp) { inp.x = inp.y = 0; inp.held = false; p.update(dt, inp, 0, true); } };
 }
 const card = (v, html, stop) => { v.className = 'check ask'; v.innerHTML = `<section class="panel"><div class="body mid">${html}</div></section>`; const b = $('.stop', v); if (b) b.onclick = stop; };

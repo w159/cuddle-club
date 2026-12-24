@@ -1,11 +1,11 @@
 // Offline support: keeps the whole game on the device and answers from there first.
 // BUMP THE VERSION ON EVERY RELEASE, or installed copies keep playing the old files. `npm test` checks the list below.
-const CACHE = 'cuddle-club-v18';
+const CACHE = 'cuddle-club-v19';
 // The recorded voices are bigger than the rest of the game together, so they have a cache of their own: they are fetched once the
 // child is playing, and stay when the game gets a new version. Change this name only when a file changes that devices already have:
 // it makes them fetch every file again. New recordings go in a file of their own, which is simply added.
 const VOICES = 'cuddle-club-voices-4';
-const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze', 'holiday', 'riddles', 'spinner', 'stories', 'send'].map(p => `game/voice/${p}.bin`);
+const PACKS = ['narrator', 'pet', 'names', 'daddy', 'pip', 'poppy', 'bruno', 'fern', 'coral', 'sandy', 'rusty', 'dot', 'frost', 'breeze', 'holiday', 'riddles', 'spinner', 'stories', 'send', 'drift'].map(p => `game/voice/${p}.bin`);
 const FILES = [
   './',
   'index.html',
@@ -38,6 +38,20 @@ const FILES = [
   'game/data/weather.js',
   'game/data/words.js',
   'game/fonts/fredoka.woff2',
+  'game/drift/acts.js',
+  'game/drift/critters.js',
+  'game/drift/drift.css',
+  'game/drift/drift.js',
+  'game/drift/gate.js',
+  'game/drift/icons.js',
+  'game/drift/layout.js',
+  'game/drift/lines.js',
+  'game/drift/sky.js',
+  'game/drift/state.js',
+  'game/drift/things.js',
+  'game/drift/tunes.js',
+  'game/drift/ui.js',
+  'game/drift/world.js',
   'game/game.js',
   'game/gfx/core.js',
   'game/gfx/thumbs.js',

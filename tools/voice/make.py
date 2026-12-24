@@ -156,9 +156,9 @@ def moods(what, job):
             if best is None or score > best[0]: best = (score, data)
         ref = f"/tmp/{who}-{r}.flac"; open(ref, "wb").write(best[1])
 
-def near_hz(who):
+def near_hz(who, mood):
     """The usual pitch of a voice, from its reference."""
-    return measure(os.path.join(HERE, "refs", who + ".flac"))["hz"]
+    return measure(ref_for(who, mood))["hz"]
 
 def share(lines, n):
     """Splits the work into n equal shares. Single words are said in rows of four, because a voice alone on one word is unsteady."""
@@ -177,7 +177,7 @@ def record(part, job):
     log(sum(map(len, mine)), "lines in this share")
     ear, st, program = Ear(), None, None; tries = job.get("tries", 4)
     for row in sorted(mine, key=lambda r: talks(r[0]["who"]) and r[0]["who"]):
-        who, mood = row[0]["who"], row[0]["mood"]; talk = talks(who); own = near_hz(who) if talk else 0
+        who, mood = row[0]["who"], row[0]["mood"]; talk = talks(who); judge = talk or load("cast.json")[who].get("rhythm") or job.get("rhythm"); own = near_hz(who, mood) if judge else 0
         if (talk and who) != program or st is None: st = None; gc.collect(); program = talk and who; st = Talker(who) if talk else Studio()
         texts = [spoken(l) for l in row]; text = " ... ".join(texts); best = None
         for k in range(tries):
@@ -190,10 +190,10 @@ def record(part, job):
             if like < .7: bad += .5 * (n > 8)  # drifted away from this character
             if near_who not in (None, who) and n > 25: bad += .5
             moves = {}
-            if talk: # every take is judged: first the words, then the rhythm, then whether it is the same man in his usual pitch
+            if judge: # every take is judged: first the words, then the rhythm, then whether it is the same person in the usual pitch
                 stray, moves = human(x, st.sr); bad = 5 * bad + stray + 5 * max(0, .86 - like) * (n > 8) + max(0, abs(moves["hz"] / own - 1) - .1) * 8
             if best is None or bad < best[0]: best = (bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead, moves)
-            if bad == 0 and k >= 2 or not talk and (bad == 0 or bad <= .2 and k >= 2): break  # a name or a pun may never be written down as we spell it
+            if bad == 0 and k >= 2 or not judge and (bad == 0 or bad <= .2 and k >= 2): break  # a name or a pun may never be written down as we spell it
         bad, x, cuts, heard, e, near, k, rtf, near_who, like, lead, moves = best; hz, move = tune(x, st.sr)
         print("LINE", json.dumps({"ids": [l["id"] for l in row], "who": who, "mood": mood, "text": text, "heard": heard, "wrong": e, "near": near, "bad": round(bad, 2), "takes": k + 1, "secs": round(len(x) / st.sr, 2), "hz": hz, "move": move, "slow": round(rtf, 1), "cut": bool(cuts), "sounds": near_who, "like": like, "lead": lead, "gaps": moves.get("gaps"), "ends": moves.get("ends")}), flush=True)
         for l, c in zip(row, cuts or []): send("OUT", f"{l['id']}.mp3", mp3(level(trim(c, st.sr), st.sr, MOODS[mood]["loud"]), st.sr, "64k" if talk else "48k"))

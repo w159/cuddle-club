@@ -1,5 +1,17 @@
 # Changelog
 
+## v19, branch feature/second-island: a second island, the Drift
+
+- When all 50 Star Lights are home, a cloud boat waits at the end of the pier. It sails to the Drift: isles that float over a sea of clouds, where it is always night. A child who already has 50 finds the boat there at the next visit. Nothing changes for a child who is still collecting.
+- Its story: Oona the sky whale sleeps because the wind blew her song away. Five friends each help to win back a part. With all five the child climbs on her back and flies, and looks down on Star Island.
+- Six new friends (Lumi the moth, Old Moss the tortoise, Opal the frog, Tinka the hedgehog, Olli the octopus, Zip the snail), each with a voice of their own, and new lines for the storyteller.
+- Six new games: Lamp Run, Fluffle Roundup, Moonbeam Mirrors, Tick-Tock Climb, Sky Post and Fly with Oona. And a tune maker with three tunes to keep.
+- New ways to get about: trails of moonlight to ride, clouds that bounce, columns of wind, and bubbles that bring you back. A fall costs nothing.
+- Twenty moon pearls to find. They bring a lantern glider, an aurora trail, moth wings and a whale hat, which also work on Star Island. They cannot be bought.
+- The Drift is loaded when the boat sails, so the start of the game is as quick as before.
+- All 114 lines are recorded. Takes were chosen by their words and by the rhythm of natural talk, measured like Daddy's.
+- The climb and the medal times follow the pet's running speed, so they fit the new movement.
+
 ## v18, branch feature/send-to-daddy: a heart or a painting for Daddy
 
 - A child can send Daddy a heart in one of eight colors, or a picture from the clubhouse wall: from the mailbox, from My art, or right after hanging a painting up. It shows on Daddy's own page, under From them, where he can save or delete it.

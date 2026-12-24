@@ -117,5 +117,8 @@ for (const id of ALOUD.flatMap(q => LETTERS[q] ? Object.keys(LETTERS[q]).map(i =
 const SEND = { pick: 'love', sure: 'curious', sent: 'cheer', net: 'kind', later: 'kind', help: 'kind', many: 'excited', full: 'kind', off: 'kind', fail: 'oops' };
 for (const [k, l] of Object.entries(SENDING)) l.forEach(t => n(fill(t), SEND[k], { pack: 'send' }));
 
+// ---------- the Drift, the second island: all its voices in one file, fetched when the cloud boat comes ----------
+const { all: drift } = await import('../../game/drift/lines.js'); drift().forEach(([who, text, mood]) => add(who, text, mood, { pack: 'drift' }));
+
 export { L as LINES };
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) { fs.writeFileSync(new URL('lines.json', import.meta.url), JSON.stringify(L.map((l, i) => ({ id: i, ...l })), null, 0).replace(/\},\{/g, '},\n{') + '\n'); const by = {}; L.forEach(l => { const k = l.pack || l.who; by[k] = (by[k] || 0) + 1; }); console.log(L.length, 'lines', JSON.stringify(by), L.reduce((a, l) => a + (l.say || l.text).length, 0), 'letters'); process.exit(0); }
