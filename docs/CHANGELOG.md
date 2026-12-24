@@ -1,6 +1,6 @@
 # Changelog
 
-## v20, branch feature/real-physics: one set of real laws for everything that moves
+## v21, branch feature/real-physics: one set of real laws for everything that moves
 
 - A physics engine of our own replaces about 40 separate made-up movements. Pets, balls, sleds, swings, falling cookies, honey jars, bells, parcels, tumbleweeds, confetti, petals and snow all fall, bounce, roll, slide, float and drift by the same laws, at true weights and sizes.
 - About 125 things to play with on both islands and in the clubhouse: crates and hay to stack, skittles, dominoes, a seesaw, rafts, buoys, a tyre on a rope, beach balls, snowballs that grow, ice blocks, pumpkins, balloons, building blocks. Push, kick, lift, throw and stack them. They go home by themselves.

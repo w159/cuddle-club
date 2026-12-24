@@ -76,7 +76,11 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: voices }
           - { os: ubuntu-latest, browser: webkit, part: voices }
           - { os: ubuntu-latest, browser: chromium, part: film }
-          - { os: ubuntu-latest, browser: chromium, part: loose }
+          - { os: ubuntu-latest, browser: chromium, part: loose, scenes: 'football,skittles' }
+          - { os: ubuntu-latest, browser: chromium, part: loose, scenes: 'dominoes,crates' }
+          - { os: ubuntu-latest, browser: chromium, part: loose, scenes: 'throw,beach ball' }
+          - { os: ubuntu-latest, browser: chromium, part: loose, scenes: 'seesaw,raft' }
+          - { os: ubuntu-latest, browser: chromium, part: loose, scenes: 'tyre swing,snowball,hay' }
           - { os: ubuntu-latest, browser: chromium, part: move }
           - { os: ubuntu-latest, browser: chromium, part: cuts }
           - { os: ubuntu-latest, browser: webkit, part: cuts }
