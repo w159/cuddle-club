@@ -14,9 +14,9 @@ function free(L, x, z, r, up) {
   for (const s of L.W.spots) if (Math.hypot(s.x - x, s.z - z) < Math.min(2.6, s.r) + r) return false; for (const t of L.list) if (Math.hypot(t.home.x - x, t.home.z - z) < r + t.b.R0 + 0.12) return false; return !L.keep || !L.keep(x, z, r);
 }
 const along = (list, x, z, r) => { for (let i = 1; i < list.length; i++) if (seg(list[i - 1], list[i], x, z) < r) return true; return false; };
-export function find(L, x, z, r, up = 0.985, far = 9) { for (let d = 0; d <= far; d += 0.6) { const n = d ? Math.ceil(d * 5) : 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + d, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (free(L, X, Z, r, up)) return [X, Z]; } } return null; }
+export function find(L, x, z, r, up = 0.985, far = 9, ok = null) { for (let d = 0; d <= far; d += 0.6) { const n = d ? Math.ceil(d * 5) : 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + d, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if ((!ok || ok(X, Z)) && free(L, X, Z, r, up)) return [X, Z]; } } return null; }
 const ROUND = { bowl: 0.999, pumpkin: 0.9985, beach: 0.9985, apple: 0.9985, coconut: 0.995, stone: 0.9992, log: 0.9985, snowball: 0.985, ice: 0.9985 }; // what rolls or slides needs it more level
-const lay = (L, kind, x, z, o, r = 0.55) => { const p = find(L, x, z, r, ROUND[kind], kind === 'snowball' || kind === 'ice' ? 14 : 9); return p && L.add(kind, p[0], p[1], o); };
+const lay = (L, kind, x, z, o, r = 0.55) => { const cold = kind === 'snowball' || kind === 'ice', p = find(L, x, z, r, ROUND[kind], cold ? 14 : 9, cold ? (X, Z) => L.W.T.maskAt(X, Z, 2) > 0.8 : null); return p && L.add(kind, p[0], p[1], o); };
 
 export function island(L) {
   const T = L.W.T, C = T.curves, G = PLACES.goal; L.keep = (x, z, r) => along(DASH, x, z, r + 2.4) || near(C.sled, x, z, r + 4) || near(C.trail, x, z, r + 1.5) || seg(G, [G[0] + 14, G[1]], x, z) < r + 3.6; // clear of the races and the football

@@ -5,6 +5,8 @@ on:
     paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml', '.github/workflows/letters.yml', '.github/workflows/mail.yml', 'server/public/**', 'tests/play-letters.mjs', 'tests/play-mail.mjs', 'tests/play-send.mjs', 'tests/live.mjs'] # letters.yml and mail.yml test those
   pull_request:
   workflow_dispatch:
+    inputs:
+      jobs: { description: 'Only these jobs, as a JSON list like [{"os":"ubuntu-latest","browser":"chromium","part":"loose"}]. Empty: all of them', default: '' }
 concurrency:
   group: play-${{ github.ref }}
   cancel-in-progress: true
@@ -26,7 +28,7 @@ jobs:
         env: { TEST_DATABASE_URL: 'postgres://postgres:test@localhost:5432/postgres' }
   play:
     needs: unit
-    if: ${{ !cancelled() }} # play it even when a unit test fails, so one run shows everything
+    if: ${{ !cancelled() && !inputs.jobs }} # play it even when a unit test fails, so one run shows everything
     strategy:
       fail-fast: false
       matrix:
@@ -74,12 +76,13 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: voices }
           - { os: ubuntu-latest, browser: webkit, part: voices }
           - { os: ubuntu-latest, browser: chromium, part: film }
+          - { os: ubuntu-latest, browser: chromium, part: loose }
           - { os: ubuntu-latest, browser: chromium, part: move }
           - { os: ubuntu-latest, browser: chromium, part: cuts }
           - { os: ubuntu-latest, browser: webkit, part: cuts }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
-    steps:
+    steps: &steps
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
@@ -98,7 +101,7 @@ jobs:
         if: matrix.part == 'trip'
         run: 'echo "with one problem the test ended as: ${{ steps.play.outcome }}"; test "${{ steps.play.outcome }}" = failure'
       - name: Turn the frames into a film
-        if: matrix.part == 'film'
+        if: matrix.part == 'film' || matrix.part == 'loose'
         run: |
           sudo apt-get install -y -q ffmpeg > /dev/null
           ffmpeg -loglevel error -framerate 20.83 -i play-out/frames/%05d.jpg -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart play-out/film.mp4
@@ -109,3 +112,9 @@ jobs:
           name: play-${{ matrix.browser }}-${{ matrix.part }}-${{ strategy.job-index }}
           path: play-out
           if-no-files-found: ignore
+  few: # the jobs asked for by hand, so one part can be looked at without keeping forty machines busy
+    if: ${{ inputs.jobs }}
+    strategy: { fail-fast: false, matrix: { include: '${{ fromJSON(inputs.jobs) }}' } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps: *steps
