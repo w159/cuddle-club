@@ -17,7 +17,7 @@ export class Engine {
   }
   // shape: 'ball' {r}, 'capsule' {r, half} (upright), 'box' {hx, hy, hz}. mat: what it is made of. mass: in kg, or worked out from that
   add(o) {
-    const kind = { ball: 0, capsule: 1, box: 2 }[o.shape], b = { id: this.id++, kind, r: o.r || 0, half: o.half || 0, hx: o.hx || 0, hy: o.hy || 0, hz: o.hz || 0, mat: typeof o.mat === 'string' ? MAT[o.mat] : o.mat || MAT.wood, p: V(o.x, o.y, o.z), q: { x: 0, y: 0, z: 0, w: 1 }, v: V(o.vx, o.vy, o.vz), w: V(), was: { x: o.x || 0, y: o.y || 0, z: o.z || 0, qx: 0, qy: 0, qz: 0, qw: 1 }, R: new Float64Array(9), J: new Float64Array(6), u: V(), asleep: false, still: 0, off: false, wet: 0, air: true, on: null, touched: 0, data: o.data || null, hit: o.hit || null, cd: o.cd, lift: o.lift || 0, fixed: !!o.fixed, stands: !!o.stands, g: o.g ?? 1, keep: !!o.keep, d: V(), dw: V(), root: 0, float: o.float || 0 };
+    const kind = { ball: 0, capsule: 1, box: 2 }[o.shape], b = { id: this.id++, kind, r: o.r || 0, half: o.half || 0, hx: o.hx || 0, hy: o.hy || 0, hz: o.hz || 0, mat: typeof o.mat === 'string' ? MAT[o.mat] : o.mat || MAT.wood, p: V(o.x, o.y, o.z), q: { x: 0, y: 0, z: 0, w: 1 }, v: V(o.vx, o.vy, o.vz), w: V(), was: { x: o.x || 0, y: o.y || 0, z: o.z || 0, qx: 0, qy: 0, qz: 0, qw: 1 }, R: new Float64Array(9), J: new Float64Array(6), u: V(), asleep: false, still: 0, off: false, wet: 0, air: true, on: null, touched: 0, data: o.data || null, hit: o.hit || null, cd: o.cd, fixed: !!o.fixed, stands: !!o.stands, g: o.g ?? 1, keep: !!o.keep, d: V(), dw: V(), root: 0 };
     b.vol = kind === 0 ? 4 / 3 * PI * b.r ** 3 : kind === 1 ? PI * b.r ** 2 * (2 * b.half + 4 / 3 * b.r) : 8 * b.hx * b.hy * b.hz; b.mass = o.mass || b.vol * UNIT3 * b.mat.density; b.R0 = kind === 0 ? b.r : kind === 1 ? b.r + b.half : sqrt(b.hx ** 2 + b.hy ** 2 + b.hz ** 2);
     b.area = kind === 0 ? PI * b.r ** 2 : kind === 1 ? PI * b.r ** 2 + 3 * b.r * b.half : (b.hx * b.hy + b.hy * b.hz + b.hz * b.hx) * 2; b.im = b.fixed ? 0 : 1 / b.mass; const m = b.mass, hollow = o.hollow ? 5 / 3 : 1; // a hollow ball turns a little less easily than a full one
     if (kind === 0) b.ix = b.iy = b.iz = 0.4 * m * b.r ** 2 * hollow; else if (kind === 1) { const c = 2 * b.half, mc = m * c / (c + 4 / 3 * b.r), ms = m - mc; b.iy = mc * b.r ** 2 / 2 + ms * 0.4 * b.r ** 2; b.ix = b.iz = mc * (c * c / 12 + b.r ** 2 / 4) + ms * (0.4 * b.r ** 2 + c * c / 4 + 3 / 8 * c * b.r); } else { b.ix = m / 3 * (b.hy ** 2 + b.hz ** 2); b.iy = m / 3 * (b.hx ** 2 + b.hz ** 2); b.iz = m / 3 * (b.hx ** 2 + b.hy ** 2); }
@@ -36,6 +36,8 @@ export class Engine {
     const { x, y, z, w } = b.q, R = b.R; R[0] = 1 - 2 * (y * y + z * z); R[1] = 2 * (x * y - w * z); R[2] = 2 * (x * z + w * y); R[3] = 2 * (x * y + w * z); R[4] = 1 - 2 * (x * x + z * z); R[5] = 2 * (y * z - w * x); R[6] = 2 * (x * z - w * y); R[7] = 2 * (y * z + w * x); R[8] = 1 - 2 * (x * x + y * y);
     const J = b.J, a = b.lx, c = b.ly, d = b.lz; if (b.kind === 0) { J[0] = J[3] = J[5] = a; J[1] = J[2] = J[4] = 0; return; } J[0] = R[0] * R[0] * a + R[1] * R[1] * c + R[2] * R[2] * d; J[1] = R[0] * R[3] * a + R[1] * R[4] * c + R[2] * R[5] * d; J[2] = R[0] * R[6] * a + R[1] * R[7] * c + R[2] * R[8] * d; J[3] = R[3] * R[3] * a + R[4] * R[4] * c + R[5] * R[5] * d; J[4] = R[3] * R[6] * a + R[4] * R[7] * c + R[5] * R[8] * d; J[5] = R[6] * R[6] * a + R[7] * R[7] * c + R[8] * R[8] * d;
   }
+  // a ball that grows (a snowball) keeps its middle and what it is made of
+  grow(b, r) { b.r = b.R0 = r; b.vol = 4 / 3 * PI * r ** 3; b.mass = b.vol * UNIT3 * b.mat.density; b.im = 1 / b.mass; b.area = PI * r * r; b.k = this.air * 0.47 * b.area / 2 / b.mass; b.ix = b.iy = b.iz = 0.4 * b.mass * r * r; b.lx = b.ly = b.lz = 1 / b.ix; this.frame(b); }
   // a and b: bodies, or b null for a fixed place in the world. la, lb: where it is tied, seen from each body (or the place itself).
   // rope: never further apart than long. rod: always that far. pin: the two places stay together. hinge: a pin that turns round one axis only
   join(o) { const j = { type: 'pin', la: V(), lb: V(), b: null, long: 0, imp: V(), axis: null, rub: 0, i1: 0, i2: 0, ...o }; if (j.axis) { const l = sqrt(j.axis.x ** 2 + j.axis.y ** 2 + j.axis.z ** 2); j.aa = into(j.a, j.axis.x / l, j.axis.y / l, j.axis.z / l); j.ab = j.b ? into(j.b, j.axis.x / l, j.axis.y / l, j.axis.z / l) : V(j.axis.x / l, j.axis.y / l, j.axis.z / l); } this.joints.push(j); this.wake(j.a); return j; }
@@ -45,7 +47,7 @@ export class Engine {
   spinOf(b) { const L = local(b, b.w.x, b.w.y, b.w.z), R = b.R, x = L.x * b.ix, y = L.y * b.iy, z = L.z * b.iz; return V(R[0] * x + R[1] * y + R[2] * z, R[3] * x + R[4] * y + R[5] * z, R[6] * x + R[7] * y + R[8] * z); }
 
   // a frame of any length: as many whole steps as fit, and the rest is kept for the next one
-  update(dt, before) { this.left = Math.min(this.left + dt, 0.12); let n = 0; while (this.left > STEP - 1e-9) { this.left -= STEP; if (before) before(this.left); this.step(STEP); n++; } this.between = this.left / STEP; return n; }
+  update(dt, before, after) { this.left = Math.min(this.left + dt, 0.12); let n = 0; while (this.left > STEP - 1e-9) { this.left -= STEP; if (before) before(this.left); this.step(STEP); if (after) after(); n++; } this.between = this.left / STEP; return n; }
   // where to draw it: between the last two steps. o is any three.js object
   show(b, o, dy = 0) { const k = this.between ?? 1, w = b.was, a = 1 - k; o.position.set(w.x * a + b.p.x * k, w.y * a + b.p.y * k + dy, w.z * a + b.p.z * k); const s = w.qx * b.q.x + w.qy * b.q.y + w.qz * b.q.z + w.qw * b.q.w < 0 ? -k : k; o.quaternion.set(w.qx * a + b.q.x * s, w.qy * a + b.q.y * s, w.qz * a + b.q.z * s, w.qw * a + b.q.w * s).normalize(); }
 
@@ -61,16 +63,17 @@ export class Engine {
     const d = 1 / (1 + b.k * s * h); v.x = a.x + (v.x - a.x) * d; v.y = a.y + (v.y - a.y) * d; v.z = a.z + (v.z - a.z) * d; const t = 1 / (1 + b.k * b.R0 * sqrt(w.x * w.x + w.y * w.y + w.z * w.z) * h + (this.air ? 0.02 * h : 0)); w.x *= t; w.y *= t; w.z *= t;
     if (this.water) this.swim(b, h);
   }
+  // slow: what bobs makes ripples, and they carry the bobbing off.
   // Archimedes: the water pushes up with the weight of the water that is out of the way, at the middle of the part that is under.
   // It is also thick: it slows what moves through it, part by part, so a tipped box rights itself and a log settles
   swim(b, h) {
-    if (b.p.y - b.R0 > 1.2) return; const top = this.water(b.p.x, b.p.z, this.t); if (top === null || b.p.y - b.R0 > top + 0.3) return; const n = b.kind === 0 ? 1 : b.kind === 1 ? 5 : 8, vol = b.vol / n; let wet = 0;
+    if (b.p.y - b.R0 > 1.2) return; const top = this.water(b.p.x, b.p.z, this.t); if (top === null || b.p.y - b.R0 > top + 0.3) return; const n = b.kind === 0 ? 1 : b.kind === 1 ? 5 : 8, vol = b.vol / n, slow = 0.7 * sqrt(this.g / Math.max(0.1, b.R0)), wa = b.w.x, wb = b.w.y, wc = b.w.z; let wet = 0;
     for (let i = 0; i < n; i++) {
       let x = b.p.x, y = b.p.y, z = b.p.z, tall; const R = b.R; if (b.kind === 1) { const t = (i - 2) / 2 * (b.half + b.r * 0.35); x += R[1] * t; y += R[4] * t; z += R[7] * t; } else if (b.kind === 2) { const c = (i & 1 ? 0.5 : -0.5) * b.hx, d = (i & 2 ? 0.5 : -0.5) * b.hy, e = (i & 4 ? 0.5 : -0.5) * b.hz; x += R[0] * c + R[1] * d + R[2] * e; y += R[3] * c + R[4] * d + R[5] * e; z += R[6] * c + R[7] * d + R[8] * e; tall = (abs(R[3]) * b.hx + abs(R[4]) * b.hy + abs(R[5]) * b.hz) / 2; }
-      const s = i || n > 1 ? this.water(x, z, this.t) : top; if (s === null) continue; const k = b.kind === 2 ? Math.max(0, Math.min(1, (s - y + tall) / (2 * tall))) : sunkBall(b.r, s - y); if (k <= 0) continue; wet += k / n; const m = vol * k * WATER, rx = x - b.p.x, ry = y - b.p.y, rz = z - b.p.z, vx = b.v.x + b.w.y * rz - b.w.z * ry, vy = b.v.y + b.w.z * rx - b.w.x * rz, vz = b.v.z + b.w.x * ry - b.w.y * rx, sp = sqrt(vx * vx + vy * vy + vz * vz);
-      const J = m * this.g * h, c = Math.min(m * (1.5 + 0.9 * sp / Math.max(0.3, b.R0)) * h, 0.4 * b.mass / n), fx = -vx * c, fy = J - vy * c, fz = -vz * c; b.v.x += fx * b.im; b.v.y += fy * b.im; b.v.z += fz * b.im; if (b.kind) spin(b, ry * fz - rz * fy, rz * fx - rx * fz, rx * fy - ry * fx); else { const q = 1 / (1 + 1.2 * k * h); b.w.x *= q; b.w.y *= q; b.w.z *= q; }
+      const s = i || n > 1 ? this.water(x, z, this.t) : top; if (s === null) continue; const k = b.kind === 2 ? Math.max(0, Math.min(1, (s - y + tall) / (2 * tall))) : sunkBall(b.r, s - y); if (k <= 0) continue; wet += k / n; const m = vol * k * WATER, rx = x - b.p.x, ry = y - b.p.y, rz = z - b.p.z, vx = b.u.x + wb * rz - wc * ry, vy = b.u.y + wc * rx - wa * rz, vz = b.u.z + wa * ry - wb * rx, sp = sqrt(vx * vx + vy * vy + vz * vz);
+      const J = m * this.g * h, c = Math.min(m * (0.5 + 0.9 * sp / Math.max(0.3, b.R0)) * h, 0.4 * b.mass / n), fx = -vx * c, fy = J - vy * Math.min(c + m * slow * h, 0.4 * b.mass / n), fz = -vz * c; b.v.x += fx * b.im; b.v.y += fy * b.im; b.v.z += fz * b.im; if (b.kind) spin(b, ry * fz - rz * fy, rz * fx - rx * fz, rx * fy - ry * fx); else { const q = 1 / (1 + 1.2 * k * h); b.w.x *= q; b.w.y *= q; b.w.z *= q; }
     }
-    b.wet = wet;
+    b.wet = wet; if (wet) { const share = b.mass / (b.mass + 0.5 * wet * b.vol * WATER); b.v.x = b.u.x + (b.v.x - b.u.x) * share; b.v.y = b.u.y + (b.v.y - b.u.y) * share; b.v.z = b.u.z + (b.v.z - b.u.z) * share; } // it cannot move without moving water out of its way: half its own room of it has to come along
   }
 
   // ---------- finding what touches ----------
@@ -155,7 +158,7 @@ export class Engine {
     for (const b of act) { if (b.fixed || b.asleep || b.stands) continue; if (find(b).least > 0.5) { b.asleep = true; b.v.x = b.v.y = b.v.z = b.w.x = b.w.y = b.w.z = 0; } }
   }
   // how high the highest loose thing under a spot is, for the pet's feet
-  under(x, z, feet, r, step) { let best = null, top = -1e9; for (const b of this.bodies) { if (b.off || b.stands || b.away || b.soft || b.fixed) continue; const dx = x - b.p.x, dz = z - b.p.z; if (abs(dx) > b.R0 + r || abs(dz) > b.R0 + r || b.p.y - b.R0 > feet + step) continue; if (b.kind !== 2) continue; const up = topOf(b, x, z); if (up !== null && up <= feet + step && up > top) { top = up; best = b; } } this.top = top; return best; }
+  under(x, z, feet, r, step) { let best = null, top = -1e9; for (const b of this.bodies) { if (b.kind !== 2 || b.off || b.away || b.fixed) continue; const dx = x - b.p.x, dz = z - b.p.z; if (abs(dx) > b.R0 + r || abs(dz) > b.R0 + r || b.p.y - b.R0 > feet + step) continue; const up = topOf(b, x, z); if (up !== null && up <= feet + step && up > top) { top = up; best = b; } } this.top = top; return best; }
 }
 let ids = 0;
 const rv = V(), W1 = V(), o1 = V();

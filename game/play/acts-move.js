@@ -9,28 +9,31 @@ import { sfx, loop, speak } from '../audio.js';
 import { A } from '../app.js';
 import { Actor } from './actor.js';
 import { FRIENDS } from './friends.js';
+import { DASH } from './routes.js';
+import { Solids } from '../world/collide.js';
 import { el, icon } from '../ui/kit.js';
 
+const _side = { nx: 0, nz: 0 };
 const PI = Math.PI, npc = id => FRIENDS.find(f => f.id === id).pet;
 const drive = (g, dt, inp) => g.player.update(dt, inp, g.rig.steer(dt, inp), true); // ordinary running about
 const clock = t => Math.max(0, Math.ceil(t));
 
 // ---------- Star Kick ----------
 export function StarKick(X) {
-  const { g } = X, W = g.W, [gx, gz] = PLACES.goal, gy = W.T.height(gx, gz), B = g.toys.ball, p = g.player, secs = 60; let t = secs, n = 0, cool = 0; const keeper = new Actor(npc('bruno'), W.scene); keeper.at(gx + 0.75, gy, gz, PI / 2); const gold = THING.star(); gold.visible = false; gold.scale.setScalar(0.8); W.scene.add(gold); let kz = 0, dive = 0;
-  const spot = () => { const far = 7.5 + Math.random() * 3.5, a = (Math.random() - 0.5) * 1.1; B.reset(gx + Math.cos(a) * far, gz + Math.sin(a) * far); g.fx.sparkle(B.p.x, B.p.y, B.p.z, 8); };
+  const { g } = X, W = g.W, [gx, gz] = PLACES.goal, gy = W.T.height(gx, gz), B = g.toys.ball, p = g.player, secs = 60; let t = secs, n = 0, cool = 0; const keeper = new Actor(npc('bruno'), W.scene); keeper.at(gx + 0.75, gy, gz, PI / 2); const gold = THING.star(); gold.visible = false; gold.scale.setScalar(0.8); W.scene.add(gold); let kz = 0; const L = W.loose, bear = L.walker(keeper.p); bear.onHit = q => { if (q !== B.t || cool > 0) return; sfx.boing(0.8); keeper.anim.play('cheer', 0.6); g.fx.dust(B.p.x, B.p.y, B.p.z, '#fff', 6); }; L.aim = q => q === B.t && cool <= 0 ? { x: gx, z: gz + (kz > 0 ? -1.3 : 1.3), k: X.hard ? 1.2 : 4 } : null; // the keeper stands in the way like anyone else, and the ball comes off as it hits; a kick that goes roughly the right way is helped towards the open corner
+  const room = (x, z) => !W.solids.near(x, z).some(o => !o.off && Solids.side(o, x, z, _side) < 1.3); // the ball never lies against a tree, or where nobody can get behind it
+  const spot = () => { let x, z; for (let i = 0; i < 12; i++) { const far = 7.5 + Math.random() * 3.5, a = (Math.random() - 0.5) * 1.1, c = Math.cos(a), s = Math.sin(a); x = gx + c * far; z = gz + s * far; if (room(x, z) && room(x + c * 2.4, z + s * 2.4)) break; } B.reset(x, z); g.fx.sparkle(B.p.x, B.p.y, B.p.z, 8); };
   p.body.teleport(gx + 12.5, gz); p.body.yaw = -PI / 2; p.actor.yaw = -PI / 2; g.rig.snap(p.body); spot();
   const goal = () => { n++; cool = 1.1; const big = n % 5 === 0; sfx.yay(); g.fx.confetti(gx, gy + 1.8, B.p.z, 34); g.hud.big(big ? 'Super goal!' : pick(['Goal!', 'Yes!', 'Boom!'])); track('goal'); keeper.anim.play('dizzy', 1); p.actor.anim.play('cheer', 0.8); if (big) t += 8; X.pill('n', 'ball', n); };
   return { song: 'race', calm: true, goal: `${X.hard ? 9 : 6} goals`, back: [gx + 12.5, gz + 1.5], begin() { sfx.whistle(); X.pill('time', 'clock', secs); X.pill('n', 'ball', 0); },
     update(dt, inp, on) {
       drive(g, dt, inp); if (on) { t -= dt; X.pill('time', 'clock', clock(t)); }
       const lv = Math.min(1, n / 10), sp = (X.hard ? 2.4 : 1.5) + lv * 2.4, want = on && B.v.x < -3 ? clamp(B.p.z - gz, -1.75, 1.75) : Math.sin(A.time * (0.8 + lv)) * 1.45; kz += clamp(want - kz, -1, 1) * sp * dt; keeper.g.position.z = gz + kz; keeper.yaw = PI / 2; keeper.speed = 0.5; keeper.anim.set(B.v.x < -4 ? 'jump' : 'walk'); keeper.update(dt);
-      if (cool > 0) { cool -= dt; B.update(dt); if (cool <= 0) spot(); } else { B.update(dt); g.toys.touch(B, p, dt) && (B.v.x -= 1.5, B.v.z += (gz + (kz > 0 ? -1.1 : 1.1) - B.p.z) * 0.28);
-        if (Math.hypot(B.p.x - gx - 0.75, B.p.z - gz - kz) < 0.95 && B.p.y < gy + 1.8 && B.v.x < 0) { B.v.x = 5 + Math.random() * 3; B.v.z = (B.p.z - gz - kz) * 6; B.v.y = 3; sfx.boing(0.8); keeper.anim.play('cheer', 0.6); g.fx.dust(B.p.x, B.p.y, B.p.z, '#fff', 6); }
-        else if (B.p.x < gx - 0.05 && Math.abs(B.p.z - gz) < 2.15 && B.p.y < gy + 2.35) { if (on) goal(); else spot(); }
+      if (cool > 0) { cool -= dt; if (cool <= 0) spot(); } else {
+        if (B.p.x < gx - 0.05 && Math.abs(B.p.z - gz) < 2.15 && B.p.y < gy + 2.35) { if (on) goal(); else spot(); }
         else if (B.p.x < gx - 1.6 || Math.hypot(B.p.x - gx, B.p.z - gz) > 19 || B.p.y < gy - 3) { if (on) { B.lost = (B.lost || 0) + dt; if (B.lost > 0.7) { B.lost = 0; spot(); } } } }
       if (on && t <= 0) { sfx.whistle(); X.finish(n, n >= (X.hard ? 9 : 6) ? 3 : n >= (X.hard ? 5 : 3) ? 2 : 1); }
-    }, end() { keeper.remove(); W.scene.remove(gold); B.reset(); } };
+    }, end() { L.leave(bear); L.aim = null; keeper.remove(); W.scene.remove(gold); B.reset(); } };
 }
 
 // ---------- Hide and Seek ----------
@@ -59,7 +62,7 @@ function course(X, pts, o) { // pts: [x, z, y or null, radius]
     end() { rings.forEach(q => { W.scene.remove(q.m); q.m.geometry && q.m.geometry.dispose(); }); W.scene.remove(mark); } };
 }
 export function Dash(X) {
-  const { g } = X, W = g.W, p = g.player, pts = [[-17, 72], [-10, 79.5], [-10, 87, 2.3], [-10, 95, 2.3], [-2, 90], [6, 84], [13, 80], [20, 78], [26, 71], [25, 62], [17, 60], [8, 63], [0, 68], [-7, 71], [-14, 67], [-21, 66]];
+  const { g } = X, W = g.W, p = g.player, pts = DASH;
   p.body.teleport(...PLACES.raceBeach); p.body.yaw = Math.atan2(7, 6); g.rig.snap(p.body); const [s, a] = X.hard ? [38, 45] : [46, 56]; const C = course(X, pts, { done: t => X.finish(Math.round(t * 10) / 10, t < s ? 3 : t < a ? 2 : 1) }); const hs = pts.slice(1).map((q, i) => { const m = THING.heart(), b = pts[i], x = (q[0] + b[0]) / 2, z = (q[1] + b[1]) / 2; m.position.set(x, Math.max(0, W.T.height(x, z), i === 1 || i === 2 ? 1.1 : 0) + 0.9, z); W.scene.add(m); return m; });
   return { song: 'race', goal: `under ${s} seconds`, back: [...PLACES.raceBeach], begin() { C.start(); X.pill('n', 'ring', `0 / ${pts.length}`); }, update(dt, inp, on) { drive(g, dt, inp); C.update(dt, on); hs.forEach(h => { h.rotation.y += dt * 3; if (h.visible && p.p.distanceTo(h.position) < 1.5) { h.visible = false; sfx.heart(); g.fx.hearts(h.position.x, h.position.y, h.position.z, 3); reward(1); p.body.v.multiplyScalar(1.25); } }); }, end() { C.end(); hs.forEach(h => { W.scene.remove(h); }); } };
 }

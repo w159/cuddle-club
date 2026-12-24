@@ -10,7 +10,7 @@ export const AIR = 1.2 * UNIT3, WATER = 1000 * UNIT3; // kg in one cubic unit of
 // roll: how much a soft surface holds back what rolls over it, as a share of its weight
 const m = (density, mu, e, roll = 0.004) => ({ density, mu, e, roll });
 export const MAT = {
-  wood: m(420, 0.55, 0.42, 0.006), stone: m(2400, 0.7, 0.32), metal: m(2600, 0.45, 0.4), rubber: m(1100, 0.95, 0.82, 0.01), ball: m(26, 0.8, 0.78, 0.012), beach: m(5, 0.55, 0.74, 0.015), fur: m(430, 0.8, 0.12, 0.05), cloth: m(90, 0.65, 0.18, 0.05),
+  wood: m(420, 0.55, 0.42, 0.006), stone: m(2400, 0.7, 0.32, 0.03), metal: m(2600, 0.45, 0.4), rubber: m(1100, 0.95, 0.82, 0.01), ball: m(26, 0.8, 0.78, 0.04), beach: m(5, 0.55, 0.74, 0.015), fur: m(430, 0.8, 0.12, 0.05), cloth: m(90, 0.65, 0.18, 0.05),
   straw: m(60, 0.75, 0.2, 0.05), fruit: m(720, 0.55, 0.3, 0.02), pumpkin: m(480, 0.55, 0.22, 0.03), nut: m(610, 0.5, 0.36, 0.02), snowball: m(350, 0.5, 0.05, 0.12), glass: m(700, 0.4, 0.35), plastic: m(120, 0.4, 0.5), paper: m(140, 0.5, 0.15, 0.03), ice: m(917, 0.05, 0.25), wool: m(45, 0.7, 0.28, 0.08),
   // the ground
   grass: m(1500, 0.75, 0.55, 0.045), sand: m(1600, 0.7, 0.12, 0.14), snow: m(300, 0.28, 0.14, 0.09), rock: m(2400, 0.8, 0.78, 0.012), floor: m(600, 0.6, 0.72, 0.008), cloud: m(1, 0.5, 0.86, 0.1), spring: m(100, 0.8, 0.92, 0.01),
