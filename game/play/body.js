@@ -12,7 +12,7 @@ const STEP = 0.42, TICK = 1 / 120, hit = { o: null }, n = new THREE.Vector3();
 // how well paws hold on to what they stand on. Claws in grass or wood grip better than any shoe; on snow a pet slips a little
 const PAWS = { grass: 2.7, wood: 2.7, rock: 2.6, sand: 2.0, snow: 1.55, water: 1.8 }, SLIDES = 0.55; // SLIDES: loose stones on a steep bank, where nothing can hold on
 export const PET = { mass: 14, r: 0.38, h: 1.45 }; // fur full of air: 43% as heavy as water, so it swims with its head and shoulders out
-const DRAG = airDrag(PET.mass, Math.PI * PET.r ** 2, 1), LIGHT = PET.mass / (Math.PI * PET.r ** 2 * (PET.h - 2 * PET.r / 3) * UNIT3 * 1000), SAIL = 1.7, OPEN = 2.1, TUCK = 90; // SAIL: how fast a glider sinks at full speed, OPEN: when it hangs still. TUCK: how hard a pet pulls itself down when it wants a small jump
+const DRAG = airDrag(PET.mass, Math.PI * PET.r ** 2, 1), LIGHT = PET.mass / (Math.PI * PET.r ** 2 * (PET.h - 2 * PET.r / 3) * UNIT3 * 1000), SAIL = 4.4, OPEN = 4.8, TUCK = 90; // SAIL: how fast a glider sinks at full speed, OPEN: when it hangs still. TUCK: how hard a pet pulls itself down when it wants a small jump
 export class Body {
   constructor(world, x, z) {
     this.w = world; this.p = new THREE.Vector3(x, 0, z); this.v = new THREE.Vector3(); this.r = 0.38; this.h = 1.45; this.yaw = 0; this.ground = true; this.air = 0; this.buf = 0; this.jumps = 0; this.maxJumps = 1; this.canGlide = false; this.gliding = false; this.swim = false;
