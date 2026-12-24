@@ -5,7 +5,7 @@ import { buildPet } from '../pet/model.js';
 import { dressPet } from '../pet/items.js';
 
 let sc, cam, rt, N = 192; const kept = new Map();
-function setup() { sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#e8f5ff', '#c9a9bd', 2.1)); const s = new THREE.DirectionalLight('#fff0d8', 2.4); s.position.set(3, 6, 6); sc.add(s); cam = new THREE.PerspectiveCamera(24, 1, 0.1, 60); rt = new THREE.WebGLRenderTarget(N, N, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; }
+function setup() { sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#e8f5ff', '#d8b9c6', 3.1)); const s = new THREE.DirectionalLight('#fff0d8', 3.3); s.position.set(3, 6, 6); sc.add(s); cam = new THREE.PerspectiveCamera(24, 1, 0.1, 60); rt = new THREE.WebGLRenderTarget(N, N, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; }
 // the shaders of a portrait are thrown away with the pet it was built from, and building them again stops the game for a moment. So they are kept
 const held = new Set(), hold = () => A.renderer.info.programs.forEach(p => { if (!held.has(p)) { held.add(p); p.usedTimes++; } });
 function inside(o, f) { // with the light and the target that portraits have

@@ -155,7 +155,7 @@ function groundMaterial(maskTex) {
       vec4 A = vec4( meadow( n1, n3, wood ) / vec3( 0.160, 0.203, 0.050 ), ${L('grass')} ), B = A; float t = 0.0;
       over( A, B, t, vec4( 1.0, 0.95, 0.85, ${L('litter')} ), smoothstep( 0.42, 0.72, wood * 0.62 + foot * 0.55 + ( n1 - 0.5 ) * 0.7 ) * 0.92 );
       over( A, B, t, vec4( mix( vec3( 1.05, 0.62, 0.40 ), vec3( 0.88, 0.47, 0.28 ), smoothstep( 0.35, 0.65, n3 ) ), ${L('sand')} ), EDGE( mk.a, 0.12 ) );
-      over( A, B, t, vec4( 1.0, 0.97, 0.92, ${L('sand')} ), EDGE( mk.g, 0.10 ) );
+      over( A, B, t, vec4( 1.16, 1.01, 0.80, ${L('sand')} ), EDGE( mk.g, 0.10 ) );
       over( A, B, t, vec4( mix( mix( vec3( 1.02, 0.98, 0.90 ), vec3( 1.05, 0.66, 0.42 ), smoothstep( 0.3, 0.7, mk.a ) ), vec3( 1.3, 1.25, 1.15 ), mk.g * 0.7 ), ${L('dirt')} ), path );
       float drift = max( EDGE( mk.b, 0.12 ), win * smoothstep( 0.40, 0.62, 0.80 + ( n3 - 0.5 ) * 1.0 + ( n2 - 0.5 ) * 0.4 - mk.r * 1.0 - foot * 0.25 ) ); over( A, B, t, vec4( 1.0, 1.0, 1.0, ${L('snow')} ), drift );
       if ( ! FINE ) { // no graphics chip: only the colours
