@@ -132,7 +132,7 @@ export class Builder {
   }
   // adds an already coloured geometry
   put(geo, o = {}) {
-    const g = geo.clone(); const { p = [0, 0, 0], r = [0, 0, 0], s = 1 } = o; if (!g.attributes.aMat) g.setAttribute('aMat', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
+    const g = geo.clone(); const { p = [0, 0, 0], r = [0, 0, 0], s = 1, k = this.k } = o; if (!g.attributes.aMat) { const q = g.attributes.position, a = new Float32Array(q.count * 3), kind = KIND[k] || 0; for (let i = 0; i < q.count; i++) a.set([q.getX(i) + q.getZ(i) * 0.6, q.getY(i) + q.getZ(i) * 0.4, kind], i * 3); g.setAttribute('aMat', new THREE.BufferAttribute(a, 3)); }
     _s.set(...(Array.isArray(s) ? s : [s, s, s]));
     g.applyMatrix4(_m.compose(_p.set(...p), _q.setFromEuler(_e.set(...r)), _s));
     this.parts.push(g); return this;

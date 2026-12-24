@@ -10,10 +10,10 @@ export function hairMap() {
   const t = hairs = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 // how long it is on each part, in metres
-const LONG = { cat: { head: 0.030, body: 0.036, limb: 0.020, tail: 0.040, ear: 0.012 }, dog: { head: 0.030, body: 0.040, limb: 0.024, tail: 0.055, ear: 0.030 }, bunny: { head: 0.036, body: 0.042, limb: 0.026, tail: 0.050, ear: 0.014 }, bird: { head: 0.020, body: 0.026, limb: 0.010, tail: 0.010, ear: 0.010 }, bear: { head: 0.038, body: 0.048, limb: 0.032, tail: 0.040, ear: 0.022 }, fox: { head: 0.030, body: 0.042, limb: 0.018, tail: 0.075, ear: 0.014 } };
+const LONG = { cat: { head: 0.043, body: 0.052, limb: 0.029, tail: 0.058, ear: 0.017 }, dog: { head: 0.043, body: 0.058, limb: 0.035, tail: 0.080, ear: 0.043 }, bunny: { head: 0.052, body: 0.061, limb: 0.038, tail: 0.072, ear: 0.020 }, bird: { head: 0.029, body: 0.038, limb: 0.014, tail: 0.014, ear: 0.014 }, bear: { head: 0.055, body: 0.070, limb: 0.046, tail: 0.058, ear: 0.032 }, fox: { head: 0.043, body: 0.061, limb: 0.026, tail: 0.109, ear: 0.020 } };
 export const HAIR = /* glsl */`
 uniform sampler2D tHair; varying vec3 vF, vFn;
-vec4 hairAt( vec3 p, vec3 n ) { vec3 a = abs( n ); vec2 q = a.y > a.x && a.y > a.z ? p.xz + 0.37 : a.x > a.z ? p.zy : p.xy + 0.71; return texture2D( tHair, q * 3.3 ); }`;
+vec4 hairAt( vec3 p, vec3 n ) { vec3 a = abs( n ); vec2 q = a.y > a.x && a.y > a.z ? p.xz + 0.37 : a.x > a.z ? p.zy : p.xy + 0.71; return texture2D( tHair, q * 6.0 ); }`;
 
 // layers on top of a part: geo and coat are the part's own. o.eye: where the eyes are, so that no hair hangs over them
 export function furOn(geo, coat, kind, sp, { bend = null, BEND = '', eye = null, cut } = {}) {
@@ -22,19 +22,19 @@ export function furOn(geo, coat, kind, sp, { bend = null, BEND = '', eye = null,
   m.onBeforeCompile = s => { told(s); Object.assign(s.uniforms, u);
     s.vertexShader = `uniform vec3 uNorm; uniform vec4 uEyeAt; uniform float uLong, uLayers, uCut, uTime, uWind; varying vec3 vO, vF, vFn; varying float vL;\n${bend ? BEND : ''}\n` + s.vertexShader
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n vec3 bp = position; vFn = normal; float l = ( float( gl_InstanceID ) + 1.0 ) / uLayers, len = uLong; vO = position / uNorm; vF = position; vL = l;
-        if ( uEyeAt.w > 0.0 ) { vec3 d = normalize( vO ); float yaw = atan( abs( d.x ), d.z ), pit = asin( clamp( d.y, -1.0, 1.0 ) ), e = length( vec2( ( yaw - uEyeAt.x ) / uEyeAt.z, ( pit - uEyeAt.y ) / uEyeAt.w ) ); len *= smoothstep( 0.86, 1.45, e ) * ( 1.0 - 0.72 * smoothstep( 0.35, 0.95, d.z ) * smoothstep( 0.75, -0.1, d.y ) ); len *= mix( uCut, 1.0, smoothstep( 0.62, 0.30, d.y ) ); } else len *= uCut;
+        if ( uEyeAt.w > 0.0 ) { vec3 d = normalize( vO ); float yaw = atan( abs( d.x ), d.z ), pit = asin( clamp( d.y, -1.0, 1.0 ) ), e = length( vec2( ( yaw - uEyeAt.x ) / uEyeAt.z, ( pit - uEyeAt.y ) / uEyeAt.w ) ); len *= smoothstep( 0.86, 1.45, e ) * ( 1.0 - 0.72 * smoothstep( 0.35, 0.95, d.z ) * smoothstep( 0.75, -0.1, d.y ) ); len *= mix( uCut, 1.0, smoothstep( 0.62, 0.30, d.y ) ); } else len *= uCut; ${kind === 'ear' && sp !== 'dog' && sp !== 'bunny' ? 'len *= smoothstep( 0.55, 0.0, normal.z );' : ''}
         ${bend ? 'bendIt( bp, objectNormal );' : ''}
         // hairs grow outward, then hang and lie back
-        vec3 comb = vec3( 0.0, -0.55, -0.45 ) + vec3( sin( uTime * 2.1 + position.y * 9.0 ), 0.0, cos( uTime * 1.7 + position.x * 9.0 ) ) * 0.10 * uWind; comb -= objectNormal * dot( comb, objectNormal ); bp += ( objectNormal * l + comb * l * l * 0.75 ) * len; vL = len < 0.0015 ? 2.0 : l;`)
+        vec3 comb = vec3( 0.0, -0.70, -0.55 ) + vec3( sin( uTime * 2.1 + position.y * 9.0 ), 0.0, cos( uTime * 1.7 + position.x * 9.0 ) ) * 0.10 * uWind; comb -= objectNormal * dot( comb, objectNormal ); bp += ( objectNormal * l + comb * l * l * 1.45 ) * len; vL = len < 0.0015 ? 2.0 : l;`)
       .replace('#include <begin_vertex>', 'vec3 transformed = bp;').replace('#include <uv_vertex>', '#include <uv_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vL;\n' + coat.userData.frag + HAIR).replace('#include <color_fragment>', `
       vec4 hr = hairAt( vF, vFn ); float a = ( hr.r - vL * 0.96 ) / max( fwidth( hr.r ) * 0.9, 0.035 ) + 0.5; if ( a <= 0.02 || vL > 1.5 ) discard;
       #ifdef ALPHA_TO_COVERAGE
         diffuseColor.a = clamp( a, 0.0, 1.0 );
       #endif
-      diffuseColor.rgb = furTone( coat( vO + ( hr.gbr - 0.5 ) * vec3( 0.05 ) ) ) * ( 0.80 + 0.42 * hr.g ) * mix( 0.62, 1.16, vL ); occ = mix( 0.34, 1.0, vL ); through = diffuseColor.rgb * 0.85 * vL;`);
+      diffuseColor.rgb = furTone( coat( vO + ( hr.gbr - 0.5 ) * vec3( 0.05 ) ) ) * ( 0.90 + 0.22 * hr.g ) * mix( 0.70, 1.14, vL ); occ = mix( 0.50, 1.0, sqrt( vL ) ); through = diffuseColor.rgb * vL;`);
   };
-  m.customProgramCacheKey = () => 'fur' + (bend ? 'b' : ''); const o = new THREE.InstancedMesh(geo, m, 24), I = new THREE.Matrix4(); for (let i = 0; i < 24; i++) o.setMatrixAt(i, I); o.receiveShadow = true; o.castShadow = false; o.count = 12; o.name = 'fur';
+  m.customProgramCacheKey = () => 'fur' + (bend ? 'b' : '') + (kind === 'ear' ? sp : ''); const o = new THREE.InstancedMesh(geo, m, 24), I = new THREE.Matrix4(); for (let i = 0; i < 24; i++) o.setMatrixAt(i, I); o.receiveShadow = true; o.castShadow = false; o.count = 12; o.name = 'fur';
   // as many layers as the distance deserves
   o.onBeforeRender = (r, sc, cam) => { const e = o.matrixWorld.elements, d = cam.isOrthographicCamera ? 3 : Math.hypot(e[12] - cam.matrixWorld.elements[12], e[13] - cam.matrixWorld.elements[13], e[14] - cam.matrixWorld.elements[14]) * (cam.fov || 50) / 50, k = Math.round(U.fur.value * clamp(1.5 - d / 11)); o.count = k < 3 ? 0 : Math.min(24, k); if (n.value !== o.count && o.count) { n.value = o.count; m.uniformsNeedUpdate = true; } };
   return o;

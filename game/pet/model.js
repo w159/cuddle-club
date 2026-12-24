@@ -72,7 +72,7 @@ vec3 coat( vec3 p ) {
   return c;
 }
 // no animal is as bright as paint: colours come a little nearer to each other, dark ones keep some light
-vec3 furTone( vec3 c ) { float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); return mix( vec3( l ), c, 0.88 ) * 0.80 + 0.010; }`;
+vec3 furTone( vec3 c ) { float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); return mix( vec3( l ), c, 0.96 ) * 0.92 + 0.008; }`;
 
 export function coatMaterial(look, kind, norm, { bend = null, fur } = {}) {
   const m = new THREE.MeshLambertMaterial();
@@ -88,7 +88,7 @@ export function coatMaterial(look, kind, norm, { bend = null, fur } = {}) {
     s.vertexShader = 'uniform vec3 uNorm; varying vec3 vO, vF, vFn;\n' + (bend ? BEND + '\n' : '') + s.vertexShader
       .replace('#include <beginnormal_vertex>', bend ? '#include <beginnormal_vertex>\n vec3 bp = position; bendIt( bp, objectNormal );' : '#include <beginnormal_vertex>')
       .replace('#include <begin_vertex>', `${bend ? 'vec3 transformed = bp;' : '#include <begin_vertex>'}\n vO = position / uNorm; vF = position; vFn = normal;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COAT_FRAG + HAIR).replace('#include <color_fragment>', 'vec4 hr = hairAt( vF, vFn ); diffuseColor.rgb = furTone( coat( vO + ( hr.gbr - 0.5 ) * 0.03 ) ) * ( 0.62 + 0.30 * hr.r + 0.22 * hr.g ); occ = 0.72 + 0.28 * hr.r;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COAT_FRAG + HAIR).replace('#include <color_fragment>', 'vec4 hr = hairAt( vF, vFn ); diffuseColor.rgb = furTone( coat( vO + ( hr.gbr - 0.5 ) * 0.03 ) ) * ( 0.72 + 0.20 * hr.r + 0.16 * hr.g ); occ = 0.80 + 0.20 * hr.r;');
   };
   m.customProgramCacheKey = () => 'coat' + (bend ? 'b' : '');
   if (bend) { const d = m.userData.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = s => { s.uniforms.uBend = bend; s.vertexShader = BEND + '\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position, bn = vec3( 0.0, 1.0, 0.0 ); bendIt( transformed, bn );'); }; d.customProgramCacheKey = () => 'bend'; } // a bent tail throws a bent shadow
@@ -187,9 +187,9 @@ const gloss = c => { const m = new THREE.MeshPhongMaterial({ color: c, shininess
 // Returns { root, j (joints), setFace(eyeL, eyeR, mouth), bends, look, anchors, dispose }
 export const HIP = 0.27, ANKLE = 0.178; // how high the legs begin, and how long they are down to the ankle
 export function buildPet(pet, { shadow = true } = {}) {
-  const look = lookOf(pet), sp = look.species, baby = pet.age === 'baby', root = new THREE.Group(), j = {}, disposables = [], cuts = { head: { value: 1 }, body: { value: 1 }, limb: { value: 1 } }; // cuts: how much of the fur is left under clothes
+  const look = lookOf(pet), sp = look.species, baby = pet.age === 'baby', root = new THREE.Group(), j = {}, disposables = [], cuts = { head: { value: 1 }, body: { value: 1 }, limb: { value: 1 }, arm: { value: 1 } }; // cuts: how much of the fur is left under clothes
   const bends = { tail: { value: new THREE.Vector3(0, 0, 1) }, earL: { value: new THREE.Vector3(0, 0, 1) }, earR: { value: new THREE.Vector3(0, 0, 1) } };
-  const add = (parent, geo, m, p = [0, 0, 0], r = [0, 0, 0]) => { const o = mesh(geo, m, shadow); o.position.set(...p); o.rotation.set(...r); parent.add(o); disposables.push(geo, m); if (m.userData.depth) { o.customDepthMaterial = m.userData.depth; disposables.push(m.userData.depth); } if (m.userData.u && !m.userData.bare) { const f = furOn(geo, m, m.userData.kind, sp, { bend: m.userData.bend, BEND, eye: m.userData.kind === 'head' ? [sp === 'bird' ? 0.52 : 0.46, sp === 'bunny' ? 0.05 : 0.02, 0.33, 0.37] : null, cut: m.userData.kind === 'head' ? cuts.head : m.userData.kind === 'body' ? cuts.body : m.userData.kind === 'limb' ? cuts.limb : undefined }); o.add(f); disposables.push(f.material, f); } return o; };
+  const add = (parent, geo, m, p = [0, 0, 0], r = [0, 0, 0]) => { const o = mesh(geo, m, shadow); o.position.set(...p); o.rotation.set(...r); parent.add(o); disposables.push(geo, m); if (m.userData.depth) { o.customDepthMaterial = m.userData.depth; disposables.push(m.userData.depth); } if (m.userData.u && !m.userData.bare) { const f = furOn(geo, m, m.userData.kind, sp, { bend: m.userData.bend, BEND, eye: m.userData.kind === 'head' ? [sp === 'bird' ? 0.52 : 0.46, sp === 'bunny' ? 0.05 : 0.02, 0.33, 0.37] : null, cut: m.userData.cut || (m.userData.kind === 'head' ? cuts.head : m.userData.kind === 'body' ? cuts.body : m.userData.kind === 'limb' ? cuts.limb : undefined) }); o.add(f); disposables.push(f.material, f); } return o; };
   const joint = (name, parent, p) => { const g = new THREE.Group(); g.position.set(...p); parent.add(g); j[name] = g; return g; };
   const hR = HEAD.r.slice(), bR = BODY.r.slice();
   if (sp === 'bird') { bR[0] = 0.37; bR[1] = 0.36; bR[2] = 0.33; }
@@ -203,14 +203,14 @@ export function buildPet(pet, { shadow = true } = {}) {
 
   // eyes
   const face = drawFace(look); disposables.push(face);
-  const faceMat = new THREE.MeshLambertMaterial({ map: face, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: 0.18 }); disposables.push(faceMat);
+  const faceMat = new THREE.MeshLambertMaterial({ map: face, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: 0.12 }); faceMat.defines = { ROUGH: '0.10' }; /* eyes are wet: they mirror the sky */ disposables.push(faceMat);
   const eyeYaw = sp === 'bird' ? 0.52 : 0.46, eyePitch = sp === 'bunny' ? 0.05 : 0.02, eyeW = 0.30, eyeH = 0.35;
   const eyeGeo = s => patch((u, v) => headPoint(s * eyeYaw + u * eyeW, eyePitch + v * eyeH, 0.006, hR));
   const eL = new THREE.Mesh(eyeGeo(-1), faceMat), eR = new THREE.Mesh(eyeGeo(1), faceMat); eL.renderOrder = eR.renderOrder = 2; head.add(eL, eR); disposables.push(eL.geometry, eR.geometry);
 
   // muzzle, nose and mouth
   let mouth = null, beakLow = null;
-  const light = coatPlain(look.pattern === 'tuxedo' ? '#ffffff' : sp === 'fox' ? '#fff7ee' : shade(look.fur, sp === 'cat' ? 0.5 : 0.6));
+  const light = coatMaterial({ ...look, species: 'cat', pattern: 'solid' }, 'limb', [1, 1, 1], { fur: look.pattern === 'tuxedo' ? '#ffffff' : sp === 'fox' ? '#fff7ee' : shade(look.fur, sp === 'cat' ? 0.5 : 0.6) }); light.userData.bare = true;
   const muz = (r, p) => { add(head, G.sph(1, 24, 18).scale(...r), light, p); mouth = new THREE.Mesh(patch((u, v) => { const a = u * 0.62, b = -0.34 + v * 0.6; const d = new THREE.Vector3(Math.sin(a) * Math.cos(b) * r[0], Math.sin(b) * r[1], Math.cos(a) * Math.cos(b) * r[2]); return d.multiplyScalar(1.012).add(new THREE.Vector3(...p)); }), faceMat); };
   const noseC = look.dark && sp !== 'fox' ? '#ff9db0' : { cat: '#ff8fa3', bunny: '#ff8fa3', dog: '#3a2a35', bear: '#4a3038', fox: '#2f2230' }[sp];
   if (sp === 'bird') {
@@ -263,7 +263,7 @@ export function buildPet(pet, { shadow = true } = {}) {
       const f = new Builder().add(G.cap(0.028, 0.05), '#f08a24', { p: [0, -0.03, 0] }); [-0.45, 0, 0.45].forEach(t => f.add(G.cap(0.032, 0.09), '#f08a24', { p: [Math.sin(t) * 0.075, -0.057, 0.05 + Math.cos(t) * 0.05], r: [Math.PI / 2, 0, -t] }));
       add(shin, new Builder().add(G.cap(0.028, 0.12), '#f08a24', { p: [0, -0.115, 0] }).build(), mat()); add(foot, f.build(), mat());
     } else {
-      add(a, G.cap(0.098, 0.24, 8, 16).translate(0, -0.15, 0), coatMaterial(look, 'limb', [0.12, 0.42, 0.12]));
+      const armM = coatMaterial(look, 'limb', [0.12, 0.42, 0.12]); armM.userData.cut = cuts.arm; add(a, G.cap(0.098, 0.24, 8, 16).translate(0, -0.15, 0), armM);
       const wide = sp === 'bunny' ? 1.18 : sp === 'bear' ? 1.12 : 1, legM = coatMaterial(look, 'limb', [0.14, 0.32, 0.14]);
       add(shin, G.cap(0.115 * wide, 0.1, 8, 16).translate(0, -0.09, 0), legM);
       add(foot, G.sph(1, 18, 12).scale(0.125 * wide, 0.095, 0.185 * wide), coatMaterial({ ...look, pattern: look.pattern === 'tuxedo' ? 'tuxedo' : 'solid' }, 'limb', [0.3, 0.09, 0.3], { fur: look.pattern === 'tuxedo' || sp === 'fox' ? look.tip : look.fur }), [0, 0, 0.055]);
