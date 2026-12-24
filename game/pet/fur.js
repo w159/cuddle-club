@@ -1,6 +1,6 @@
 // Real fur. The skin is drawn again and again, each time a little further out, and of every layer only the hairs are left. From close by it
 // is fur, with dark roots, light tips and the sun shining through its edge. From afar the layers are too fine to see and are left out.
-import { THREE, U, told, rng, clamp, NOISE } from '../gfx/core.js';
+import { THREE, covered, U, told, rng, clamp, NOISE } from '../gfx/core.js';
 
 // ---------- the hairs, seen from above: r how long each one is, g how light, b which way it curls ----------
 let hairs = null; const N = 256, C = 26;
@@ -17,7 +17,7 @@ vec4 hairAt( vec3 p, vec3 n ) { vec3 a = abs( n ); vec2 q = a.y > a.x && a.y > a
 
 // layers on top of a part: geo and coat are the part's own. o.eye: where the eyes are, so that no hair hangs over them
 export function furOn(geo, coat, kind, sp, { bend = null, BEND = '', eye = null, cut } = {}) {
-  const long = (LONG[sp] || LONG.cat)[kind] || 0.02, m = new THREE.MeshLambertMaterial({ side: THREE.FrontSide }); m.defines = { CC_RIM: '', CC_THIN: '', ROUGH: '0.62' }; m.alphaToCoverage = true;
+  const long = (LONG[sp] || LONG.cat)[kind] || 0.02, m = new THREE.MeshLambertMaterial({ side: THREE.FrontSide }); m.defines = { CC_RIM: '', CC_THIN: '', ROUGH: '0.62' }; covered(m);
   const n = { value: 12 }, u = { ...coat.userData.u, tHair: { value: hairMap() }, uLong: { value: long }, uLayers: n, uEyeAt: { value: new THREE.Vector4(...(eye || [0, 0, 0, 0])) }, uCut: cut || { value: 1 }, uWind: U.wind };
   m.onBeforeCompile = s => { told(s); Object.assign(s.uniforms, u);
     s.vertexShader = `uniform vec3 uNorm; uniform vec4 uEyeAt; uniform float uLong, uLayers, uCut, uTime, uWind; varying vec3 vO, vF, vFn; varying float vL;\n${bend ? BEND : ''}\n` + s.vertexShader
