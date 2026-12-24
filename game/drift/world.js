@@ -9,6 +9,7 @@ import { signPost, beam } from '../world/things.js';
 import { NightSky, Halos } from './sky.js';
 import { HOUSE, cloudBoat, pearl, gear } from './things.js';
 import { PLACES, SIZE } from '../world/layout.js';
+import { Grass, fullness } from '../world/grass.js';
 import { ISLES, Ground, edge, surf, isle, at, SPOTS, RAILS, DRAFTS, PUFFS, GEARS, BELL, LAMPS, BOXES, PEARLS } from './layout.js';
 
 const PI = Math.PI, TAU = PI * 2, LIGHTHOUSE = [PLACES.lighthouse[0] / SIZE * 58, 0.4, PLACES.lighthouse[1] / SIZE * 58];
@@ -32,7 +33,16 @@ function paint(i, L) {
   if (i.id === 'tower') { ring(0, 0, 8.6, 1.9); ring(0, 0, 12.4, 1.1); stones([[7, 6], [10, 10]], 1.6); stones([[-3, 8], [-6, 14.5]], 1.2); stones([[9, -5], [13, -9]], 1.2); }
   if (i.id === 'cove') { for (let n = 0; n < 500; n++) { const a = R() * TAU, d = Math.sqrt(R()) * 11; dot(Math.cos(a) * d, 3 + Math.sin(a) * d, 0.5 + R() * 0.8, css('#ffe6cf', '#fff6ec', R()), 0.35); } for (let n = 1; n < 9; n++) { g.strokeStyle = '#eab8d8'; g.globalAlpha = 0.5; g.lineWidth = 0.13 * k; g.beginPath(); g.arc(X(0), X(-4), (5 + n * 1.35) * k, 0.15, PI - 0.15); g.stroke(); g.globalAlpha = 1; } stones([[0, 2], [4, 9], [8, 15.5]], 1.2); }
   if (i.id === 'cradle') { ring(0, -7, 3, 1.1); stones([[0, -4], [3, 1], [4.5, 5]], 1.1); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; i.paper = { d: g.getImageData(0, 0, N, N).data, N, k }; return t;
+}
+// what the blades of grass have to know (world/grass.js): height and slope of the isles, where it is green and in which colour. Read from the painted ground
+const LAND = 232, bright = i => { const L = LOOK[lookOf(i)]; return lum(L.g[1]) * 0.45 + lum(L.path) * 0.55; };
+function meadows(T) {
+  const N = 512, h = v => THREE.DataUtils.toHalfFloat(v), a = new Uint16Array(N * N * 4), b = new Uint8Array(N * N * 4), n = {}, c = new THREE.Color(); for (const i of ISLES) { if (i.id === 'cove' || !i.paper) continue; const top = bright(i), { d, N: M, k } = i.paper, R = i.R * 1.16, at = v => Math.round((v + LAND / 2) / LAND * (N - 1)), L = LOOK[lookOf(i)], base = col(L.g[0]).lerp(col(L.g[1]), 0.5);
+    for (let z = at(i.z - R); z <= at(i.z + R); z++) for (let x = at(i.x - R); x <= at(i.x + R); x++) { if (x < 0 || z < 0 || x >= N || z >= N) continue; const X = x / (N - 1) * LAND - LAND / 2, Z = z / (N - 1) * LAND - LAND / 2, r = Math.hypot(X - i.x, Z - i.z), e = edge(i, Math.atan2(X - i.x, Z - i.z)); if (r > e + 1) continue; const o = (z * N + x) * 4, p = (Math.max(0, Math.min(M - 1, Math.round(M / 2 + (Z - i.z) * k))) * M + Math.max(0, Math.min(M - 1, Math.round(M / 2 + (X - i.x) * k)))) * 4;
+      c.setRGB(d[p] / 255, d[p + 1] / 255, d[p + 2] / 255, THREE.SRGBColorSpace); const path = c.r * 0.30 + c.g * 0.59 + c.b * 0.11 > top * 0.96 || (i.id === 'garden' && c.b > c.g * 1.02), q = Math.min(r, e * 0.98) / Math.max(r, 1e-3), x1 = i.x + (X - i.x) * q, z1 = i.z + (Z - i.z) * q; T.normal(x1, z1, n);
+      a[o] = h(surf(i, x1, z1)); a[o + 1] = h(n.x); a[o + 2] = h(n.z); a[o + 3] = h(path ? 0 : clamp((e - r - 0.5) * 1.4) * clamp((n.y - 0.75) * 10)); c.lerp(base, path ? 1 : 0.35); c.convertLinearToSRGB(); b[o] = c.r * 255; b[o + 1] = c.g * 255; b[o + 2] = c.b * 255; b[o + 3] = 255; } i.paper = null; }
+  const picture = new THREE.DataTexture(a, N, N, THREE.RGBAFormat, THREE.HalfFloatType), tint = new THREE.DataTexture(b, N, N, THREE.RGBAFormat); picture.userData = { full: fullness(a, N, LAND) }; tint.colorSpace = THREE.SRGBColorSpace; [picture, tint].forEach(t => { t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }); return { picture, tint, size: LAND, dots: N };
 }
 // one isle: ground on top, a soft lip, then rock that narrows to a point in the clouds
 function isleMesh(i) {
@@ -52,7 +62,7 @@ const sideMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.
 export class DriftWorld {
   constructor(tier = 2) {
     this.scene = new THREE.Scene(); this.T = new Ground(); this.solids = new Solids(); this.spots = []; this.time = 0; this.sky = new NightSky(this.scene); this.halos = new Halos(this.scene); this.T.isDrift = true; this.nodes = {}; this.movers = []; this.fogColor = this.sky.haze;
-    ISLES.forEach(i => { const g = isleMesh(i); this.scene.add(g); if (!i.big) this.solids.cyl(i.x, i.z, i.R * 0.8, i.under, i.under + 1.2, { roof: 1 }); }); this.houses(); this.plants(tier); this.melts(); /* houses and plants only: what moves is not where it was */ this.trails(); this.winds(); this.climb(); this.finds();
+    ISLES.forEach(i => { const g = isleMesh(i); this.scene.add(g); if (!i.big) this.solids.cyl(i.x, i.z, i.R * 0.8, i.under, i.under + 1.2, { roof: 1 }); }); this.blades = new Grass(this.scene, this.T, meadows(this.T)); this.houses(); this.plants(tier); this.melts(); /* houses and plants only: what moves is not where it was */ this.trails(); this.winds(); this.climb(); this.finds();
   }
   ground(x, z) { return this.T.height(x, z); }
   lift(p) { for (const d of DRAFTS) { const k = Math.hypot(p.x - d[0], p.z - d[1]); if (k < d[2] + 0.6 && p.y < d[3]) return 7.5 * smooth(d[3], d[3] - 4, p.y) + 0.6; } return 0; }
@@ -94,7 +104,7 @@ export class DriftWorld {
   finds() { this.pearls = PEARLS.map(p => { const o = pearl(); o.position.set(p.x, p.y, p.z); this.scene.add(o); return { ...p, o, got: false, halo: this.halos.add(p.x, p.y, p.z, 2.6, '#c8b0ff', 0.55) }; }); }
   // body: whoever stands on something that moves is carried along
   update(dt, focus, cam, body) {
-    this.time += dt; const t = this.time; this.sky.update(focus, cam); U.player.value.copy(focus); this.melting(cam.position, focus);
+    this.time += dt; const t = this.time; this.sky.update(focus, cam); U.player.value.copy(focus); this.blades.update(cam.position.x, cam.position.z); this.melting(cam.position, focus);
     for (const q of this.gears) { if (q.spin) { q.o.rotation.y += q.spin * dt; if (body && body.on === q.s) { q.s.vx = (body.p.z - q.z) * q.spin; q.s.vz = -(body.p.x - q.x) * q.spin; } } if (q.up) { const k = 0.5 - 0.5 * Math.cos(clamp((((t * 0.19 + q.ph) % 1) * 1.25 - 0.125) * 2 > 1 ? 2 - (((t * 0.19 + q.ph) % 1) * 1.25 - 0.125) * 2 : (((t * 0.19 + q.ph) % 1) * 1.25 - 0.125) * 2) * PI), y = q.y + q.up * k; q.s.vy = (y + 0.1 - q.s.y1) / Math.max(dt, 1e-3); q.s.y0 = y - 0.35; q.s.y1 = y + 0.1; q.o.position.y = y; } }
     for (const q of this.puffs) { q.t += dt; const k = q.t < 0.9 ? 1 + Math.sin(q.t * 16) * 0.22 * (1 - q.t / 0.9) : 1; q.o.scale.set(q.r * (2 - k), q.r * 0.8 * k, q.r * (2 - k)); }
     for (const p of this.pearls) if (!p.got) { p.o.position.y = p.y + Math.sin(t * 1.8 + p.x) * 0.14; p.halo.y = p.o.position.y; p.o.userData.ring.rotation.set(t * 1.1 + p.x, t * 0.8, 0); }

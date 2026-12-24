@@ -6,11 +6,13 @@ import { SIZE, GRID, PLACES } from './layout.js';
 import { MEADOW, noise } from './terrain.js';
 
 const TILE = 8, PI = Math.PI;
+// asks a picture of the land how much grows on the tile round x, z
+export const fullness = (d, N, S) => (x, z) => { let s = 0; for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) { const a = Math.round((x + (i / 4 - 0.5) * TILE + S / 2) / S * (N - 1)), b = Math.round((z + (j / 4 - 0.5) * TILE + S / 2) / S * (N - 1)); if (a >= 0 && b >= 0 && a < N && b < N) s += THREE.DataUtils.fromHalfFloat(d[(b * N + a) * 4 + 3]); } return s; };
 // height of the ground, how it leans, and how well grass grows there
 export function landPicture(T) {
   const N = GRID + 1, d = new Uint16Array(N * N * 4), h = v => THREE.DataUtils.toHalfFloat(v), [cx, cz] = PLACES.clubhouse;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, x = i * SIZE / GRID - SIZE / 2, z = j * SIZE / GRID - SIZE / 2, y = T.h[k], m = c => T.mask[k * 4 + c] / 255; let g = clamp((y - 0.95) * 3) * clamp((T.n[k * 3 + 1] - 0.80) * 14) * clamp(1.5 - m(0) * 3.4) * clamp(1.5 - m(1) * 3.2) * clamp(1.4 - m(2) * 3) * clamp(1.6 - m(3) * 3); g *= clamp((Math.hypot(x - cx, z - cz) - 4.3) * 2) * (1 - T.wood[k] * clamp((noise(x * 0.16, z * 0.16) - 0.28) * 2.4) * 0.8); d.set([h(y), h(T.n[k * 3]), h(T.n[k * 3 + 2]), h(g)], k * 4); }
-  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; t.userData = { full: (x, z) => { let s = 0; for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) { const a = Math.round((x + (i / 4 - 0.5) * TILE + SIZE / 2) / SIZE * GRID), b = Math.round((z + (j / 4 - 0.5) * TILE + SIZE / 2) / SIZE * GRID); if (a >= 0 && b >= 0 && a < N && b < N) s += THREE.DataUtils.fromHalfFloat(d[(b * N + a) * 4 + 3]); } return s; } };
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; t.userData = { full: fullness(d, N, SIZE) };
   return t;
 }
 // a bundle of blades for one tile. The first ones are seen from afar, the rest only close by
@@ -20,19 +22,27 @@ function bundle(n, seg) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * v * 3).fill(1), 3)); g.setAttribute('aB', new THREE.BufferAttribute(a, 4)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 8.5); return g;
 }
 export class Grass {
-  constructor(scene, T) {
-    this.scene = scene; this.land = landPicture(T); this.tiles = []; this.far = 0; this.many = 0;
+  // land: another place may bring its own { picture, tint (the colour of the ground, as a texture), size in metres, dots along a side }
+  constructor(scene, T, land = null) {
+    this.scene = scene; const S = land ? land.size : SIZE, M = land ? land.dots - 1 : GRID; this.land = land ? land.picture : landPicture(T); this.tiles = []; this.far = 0; this.many = 0;
     this.u = { tLand: { value: this.land }, uMany: { value: new THREE.Vector4(1, 1, 1, 1) } };
-    const m = this.mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.defines = { CC_THIN: '', ROUGH: '0.62' };
+    const m = this.mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.defines = { CC_THIN: '', ROUGH: '0.62' }; if (land) { m.defines.CC_TINT = ''; this.u.tTint = { value: land.tint }; }
     m.onBeforeCompile = s => { told(s); Object.assign(s.uniforms, this.u, { uWind: U.wind, uPlayer: U.player });
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-        attribute vec4 aB; varying vec3 vC; varying float vT; uniform sampler2D tLand, tTile; uniform vec4 uMany; uniform float uTime, uWind, uSnow; uniform vec3 uPlayer; ${MEADOW}`)
-        .replace('#include <beginnormal_vertex>', `vec3 org = ( modelMatrix * vec4( position, 1.0 ) ).xyz; vec2 w = org.xz; vec4 ld = texture2D( tLand, ( w / ${SIZE}.0 + 0.5 ) * ( ${GRID}.0 / ${GRID + 1}.0 ) + 0.5 / ${GRID + 1}.0 );
+        attribute vec4 aB; varying vec3 vC; varying float vT; uniform sampler2D tLand, tTile; uniform vec4 uMany; uniform float uTime, uWind, uSnow; uniform vec3 uPlayer; ${MEADOW}
+        #ifdef CC_TINT
+        uniform sampler2D tTint;
+        #endif`)
+        .replace('#include <beginnormal_vertex>', `vec3 org = ( modelMatrix * vec4( position, 1.0 ) ).xyz; vec2 w = org.xz, luv = ( w / ${S}.0 + 0.5 ) * ( ${M}.0 / ${M + 1}.0 ) + 0.5 / ${M + 1}.0; vec4 ld = texture2D( tLand, luv );
         float dist = distance( w, cameraPosition.xz ), rnd = aB.z, r2 = fract( rnd * 57.31 ), r3 = fract( rnd * 191.7 ), t = aB.x; vec3 gN = normalize( vec3( ld.g, sqrt( max( 0.05, 1.0 - ld.g * ld.g - ld.b * ld.b ) ), ld.b ) );
         float n1 = texture2D( tTile, w / 13.0 + 0.31 ).a, n3 = texture2D( tTile, w / 61.0 + 0.13 ).a, n2 = texture2D( tTile, w / 5.0 + 0.7 ).a;
         // how many stand here: thinner with distance, and each one shrinks away softly
         float keep = mix( 1.0, uMany.y, smoothstep( uMany.z * 0.35, uMany.z, dist ) ), grow = smoothstep( 0.0, 0.12, keep * ( 1.0 + 0.12 ) - aB.w * uMany.x ) * smoothstep( r3 * 0.55, r3 * 0.55 + 0.4, ld.a ) * ( 1.0 - smoothstep( uMany.w * ( 0.70 + 0.2 * r2 ), uMany.w * ( 0.80 + 0.2 * r2 ), dist ) );
+        #ifdef CC_TINT
+        float cold = 0.0;
+        #else
         float cold = uSnow * ( 1.0 - smoothstep( 30.0, 44.0, w.x ) ) * ( 1.0 - smoothstep( 40.0, 56.0, w.y ) );
+        #endif
         float tall = ( 0.13 + 0.17 * r2 * r2 + 0.16 * smoothstep( 0.42, 0.72, n2 ) ) * ( 0.55 + 0.45 * ld.a ) * ( 1.0 - 0.5 * cold ) * grow, wide = ( 0.0085 + 0.004 * r3 ) * ( 1.0 + dist * 0.075 );
         float yaw = rnd * 6.2832; vec2 dir = vec2( cos( yaw ), sin( yaw ) ), side = vec2( - dir.y, dir.x );
         // gusts run over the land from the west
@@ -42,12 +52,15 @@ export class Grass {
         float up = bow > 0.01 ? s0 / bow : t, out1 = bow > 0.01 ? ( 1.0 - c0 ) / bow : 0.0; vec3 along = vec3( lean.x * s0, c0, lean.y * s0 ), face = normalize( cross( vec3( side.x, 0.0, side.y ), along ) );
         vec3 blade = vec3( lean.x * out1, up, lean.y * out1 ) * tall + vec3( side.x, 0.0, side.y ) * aB.y * wide * ( 1.0 - t * t * 0.75 );
         vec3 objectNormal = normalize( mix( face * sign( face.y + 0.001 ) + vec3( side.x, 0.0, side.y ) * aB.y * 0.7, gN * 1.5, 0.62 + 0.25 * smoothstep( 6.0, 26.0, dist ) ) ); objectNormal = transpose( mat3( modelMatrix ) ) * objectNormal;
-        vC = meadow( n1, n3, 1.0 - smoothstep( 0.0, 1.0, ld.a ) * 0.8 ) * ( 0.75 + 0.6 * r2 ); vC = mix( vC, vec3( 0.36, 0.30, 0.10 ) * ( 0.6 + 0.5 * r2 ), step( 0.90, r3 ) * 0.75 ); vC = mix( vC, vec3( 0.66, 0.70, 0.75 ), cold * smoothstep( 0.25, 0.9, t ) * 0.8 ); vT = t;`)
+        vC = meadow( n1, n3, 1.0 - smoothstep( 0.0, 1.0, ld.a ) * 0.8 ) * ( 0.75 + 0.6 * r2 ); vC = mix( vC, vec3( 0.36, 0.30, 0.10 ) * ( 0.6 + 0.5 * r2 ), step( 0.90, r3 ) * 0.75 ); vC = mix( vC, vec3( 0.66, 0.70, 0.75 ), cold * smoothstep( 0.25, 0.9, t ) * 0.8 ); vT = t;
+        #ifdef CC_TINT
+          vC = texture2D( tTint, luv ).rgb * ( 0.62 + 0.55 * r2 );
+        #endif`)
         .replace('#include <begin_vertex>', `vec3 transformed = ( inverse( modelMatrix ) * vec4( vec3( w.x, ld.r - 0.02, w.y ) + blade, 1.0 ) ).xyz; if ( grow <= 0.001 ) transformed = vec3( 0.0, - 1e3, 0.0 );`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying float vT;').replace('#include <color_fragment>', 'diffuseColor.rgb = vC * mix( 0.75, 1.45, vT ); through = diffuseColor.rgb * vec3( 1.25, 1.35, 0.55 ); occ = mix( 0.42, 1.0, smoothstep( 0.0, 0.7, vT ) );').replace('#include <normal_fragment_maps>', 'normal = normalize( vNormal );');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying float vT;').replace('#include <color_fragment>', `diffuseColor.rgb = vC * mix( 0.75, 1.45, vT ); through = diffuseColor.rgb${land ? '' : ' * vec3( 1.25, 1.35, 0.55 )'}; occ = mix( 0.42, 1.0, smoothstep( 0.0, 0.7, vT ) );`).replace('#include <normal_fragment_maps>', 'normal = normalize( vNormal );');
     };
-    m.customProgramCacheKey = () => 'grass'; this.group = new THREE.Group(); scene.add(this.group);
-    for (let x = -SIZE / 2 + TILE / 2; x < SIZE / 2; x += TILE) for (let z = -SIZE / 2 + TILE / 2; z < SIZE / 2; z += TILE) if (this.land.userData.full(x, z) > 0.3) this.tiles.push({ x, z, y: T.height(x, z), turn: Math.floor(noise(x * 3.7, z * 3.1) * 16) % 4, o: null });
+    m.customProgramCacheKey = () => land ? 'grass2' : 'grass'; this.group = new THREE.Group(); scene.add(this.group);
+    for (let x = -S / 2 + TILE / 2; x < S / 2; x += TILE) for (let z = -S / 2 + TILE / 2; z < S / 2; z += TILE) if (this.land.userData.full(x, z) > 0.3) this.tiles.push({ x, z, y: Math.max(...[[0, 0], [-3, -3], [3, -3], [-3, 3], [3, 3]].map(([a, b]) => T.height(x + a, z + b))), turn: Math.floor(noise(x * 3.7, z * 3.1) * 16) % 4, o: null });
   }
   // many: blades on a square metre close by. far: how far they reach, 0 for none
   set(many, far) {
