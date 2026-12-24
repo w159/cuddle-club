@@ -1,5 +1,5 @@
 // Start-up: load the save, build the island behind the title, then hand over to the game. Also the frame loop and the quality control.
-import { THREE, U, NO_ISLE, ROOM, wear, expose, smooth } from './gfx/core.js';
+import { THREE, U, bare, NO_ISLE, ROOM, wear, expose, smooth } from './gfx/core.js';
 import { A, Beat } from './app.js';
 import { load, S, KEY, save, bus, cur, track, badge, kids, halfDone } from './save.js';
 import { keepOld } from './data/before.js';
@@ -9,6 +9,7 @@ import { Title, flyIn, logo, hello } from './opening.js';
 import { FX } from './play/fx.js';
 import { warm } from './gfx/thumbs.js';
 import { loadMatter } from './gfx/matter.js';
+import { handDrawn } from './gfx/chip.js';
 import { $, el, root, btn, icon, curtain } from './ui/kit.js';
 import { wake, suspend, resume, sfx, playSong, speak, refreshMusic, quiet } from './audio.js';
 import { loadIndex, loadPack } from './voice.js';
@@ -36,7 +37,7 @@ function watch(dt) { acc += dt; frames++; if (dt > beat.beat * 1.5) late++; if (
   held = 0; drop = null; if (A.tier === 0 && mid > 2) { A.half = true; return; } low = f < 52 && A.tier > 0 ? low + 1 : 0; const slow = low > 1 || (low && f < 18); if (slow) { drop = [A.tier, low > 1 ? Math.max(f, before) : f]; low = 0; skip = 1; } before = f; // one slow moment, or the first seconds after loading, is not a slow device
   if (slow) { applyTier(Math.max(A.tier - (f < 25 ? 2 : 1), Math.min(1, A.tier - 1))); /* never past the simple picture to the plainest in one go: a few bad seconds would take the shadows and the grass for the rest of the day */ calm = 0; A.capped = A.tier; } else if (f > 57) { calm++; const top = matchMedia('(pointer: coarse)').matches ? 2 : TIERS.length - 1, still = !(A.game && A.game.body && A.game.body.speed > 0.3); if (still && calm > 5 && A.tier < (A.capped ?? top)) { applyTier(A.tier + 1); calm = 0; } else if (still && calm > 14 && A.tier < top && again < 3) { again++; A.capped = A.tier + 1; applyTier(A.capped); calm = 0; } } } // a few slow seconds can come from outside the game, so after half a minute at full speed the finer picture gets another chance, three times at most
 export function setQuality(q) { S.settings.quality = q; save(); A.capped = undefined; applyTier({ low: 1, high: 4 }[q] ?? guess()); }
-const guess = () => { const g = A.renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); if (e && /swiftshader|llvmpipe|software|basic render/i.test(String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)))) return 0; // no graphics chip
+const guess = () => { if (handDrawn(A.renderer)) return 0; // no graphics chip
   const w = innerWidth * innerHeight * Math.min(2, devicePixelRatio || 1) ** 2; return w > 5e6 || matchMedia('(pointer: coarse)').matches ? 2 : 3; }; // a phone or a tablet stays simple: every change of fineness is a skip, and it needs its strength for an even picture
 let drawn = 0;
 function resize() { const w = window.innerWidth, h = window.innerHeight; if (!A.renderer) return; if (A.tier !== undefined && A.renderer.getPixelRatio() !== fine(TIERS[A.tier])) A.renderer.setPixelRatio(fine(TIERS[A.tier])); A.renderer.setSize(w, h, false); A.redraw = true; /* a new size wipes the picture, so the next frame is always drawn */ if (A.game) { if (A.game.rig) A.game.rig.aspect(w / h); A.game.fx.px.value = A.game.W.glow.px.value = h * A.renderer.getPixelRatio() * 1.05; } if (A.stage && A.stage.resize) A.stage.resize(w, h); }
@@ -63,7 +64,7 @@ async function start() {
   if (halfDone()) await import('./data/backup.js').then(m => m.recover()).catch(e => console.warn('Cuddle Club: a restore that broke off could not be taken back yet', e));
   keepOld(KEY); load(); document.documentElement.lang = 'en'; A.canvas = $('#gl'); await step(8); let r; try { r = new THREE.WebGLRenderer({ canvas: A.canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#boot .msg').textContent = 'This device cannot draw the 3D island. Try the newest Safari or Chrome.'; return; }
   A.renderer = r; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.debug.checkShaderErrors = !!A.debug; if (document.fonts && document.fonts.load) { try { await Promise.race([document.fonts.load('700 40px Fredoka'), new Promise(q => setTimeout(q, 1500))]); } catch (e) { /* falls back to a system font */ } }
-  await step(22); const tex = loadMatter(k => { bar.style.width = 22 + k * 30 + '%'; }); await step(24); await tex; U.fine.value = guess() ? 1 : 0; const g = A.game = new Game(2); await step(80); applyTier(S.settings.quality === 'auto' ? guess() : { low: 1, high: 4 }[S.settings.quality]); window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 250)); screens(g);
+  if (!guess()) bare(); await step(22); const tex = loadMatter(k => { bar.style.width = 22 + k * 30 + '%'; }); await step(24); await tex; U.fine.value = guess() ? 1 : 0; const g = A.game = new Game(2); await step(80); applyTier(S.settings.quality === 'auto' ? guess() : { low: 1, high: 4 }[S.settings.quality]); window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 250)); screens(g);
   const old = !S.isNew && S.pets.length, open = new Title(g, old);
   wear(g.W.sky.air); expose(r, g.W.sky.eye); g.W.sky.clouds.draw(r, 0, true); r.compile(g.scene, g.cam); takeIn(); await step(96); A.ready = true; last = performance.now(); requestAnimationFrame(frame); await step(100); boot.classList.add('gone'); setTimeout(() => boot.remove(), 600); setTimeout(() => { if (A.tier > 0) warm(FRIENDS.map(f => f.pet)); }, 1500); /* not without a graphics chip: there it would hold up the music */
   let chosen = false; try { chosen = !!sessionStorage.getItem('cuddle-club-chosen'); sessionStorage.removeItem('cuddle-club-chosen'); } catch (e) { /* asks */ } const many = kids().length > 1, again = old || many, me = () => hello([S.settings.childName || kids()[0]]);

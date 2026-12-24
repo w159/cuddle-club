@@ -95,6 +95,7 @@ The second island is a stage (`A.stage`), like the clubhouse. `Drift` in `game/d
 | `gfx/air.js` | Works out how air scatters sunlight: the sky as a small picture, the color of the sun, and the soft light from all sides |
 | `gfx/light.js` | The one shader for all solid things. It takes the place of three.js's Lambert shader, so every `MeshLambertMaterial` follows it without knowing. Also the haze, the water over things, the film curve, and `U`, what all shaders know |
 | `gfx/matter.js` | Loads `game/tex` into one stack of textures and lays them on things. If a picture is missing, plain color stands in |
+| `gfx/chip.js` | Finds out whether there is a graphics chip. Without one the game starts with the plainest picture and shorter shaders (`BARE`) |
 | `pet/fur.js` | Layers of hair over a part of a pet, fewer with distance |
 
 - The air of the scene being drawn is set by `wear()`. A stage may bring its own as `skyAir`, and `wide` for how far the eye is open. Without them it has the light of a room.

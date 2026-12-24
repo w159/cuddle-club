@@ -1,9 +1,10 @@
 // Shared tools: materials, wind, colour helpers and a geometry builder. How light falls on things is in light.js.
 import * as THREE from '../vendor/three.js';
 
-import { U, told, NO_ISLE, wear, expose, Air, ROOM } from './light.js';
+import { BARE, U, told, NO_ISLE, wear, expose, Air, ROOM } from './light.js';
 import { flow, guess, KIND } from './matter.js';
 export { KIND };
+export { BARE, bare } from './light.js';
 export { U, told, told as onIsle, NO_ISLE, wear, expose, Air, ROOM };
 
 export const NOISE = /* glsl */`
@@ -39,7 +40,7 @@ export function rng(seed) {
 export function mat(opts = {}) {
   const { leaf = false, matter = true, rough, metal = 0, sway = 0, push = 0, rim = true, glow = 0, flat = false, fade = false, snow = false, ...rest } = opts;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...rest });
-  m.defines = { ...(m.defines || {}) }; if (matter) m.defines.CC_MATTER = ''; if (leaf) { m.defines.CC_LEAF = m.defines.CC_THIN = ''; m.side = THREE.DoubleSide; m.alphaToCoverage = true; } if (rough !== undefined) m.defines.ROUGH = rough.toFixed(2); if (metal) m.defines.METAL = metal.toFixed(2); if (rim) m.defines.CC_RIM = ''; if (snow) m.defines.CC_SNOW = ''; if (snow === 'tips') m.defines.CC_TIPS = 'smoothstep( 0.30, 0.95, vColor.g )';
+  m.defines = { ...(m.defines || {}) }; if (matter) m.defines.CC_MATTER = ''; if (leaf) { m.defines.CC_LEAF = m.defines.CC_THIN = ''; m.side = THREE.DoubleSide; m.alphaToCoverage = !BARE.on; } if (rough !== undefined) m.defines.ROUGH = rough.toFixed(2); if (metal) m.defines.METAL = metal.toFixed(2); if (rim) m.defines.CC_RIM = ''; if (snow) m.defines.CC_SNOW = ''; if (snow === 'tips') m.defines.CC_TIPS = 'smoothstep( 0.30, 0.95, vColor.g )';
   if (sway || push || glow || flat || fade) {
     m.onBeforeCompile = s => { told(s);
       s.uniforms.uTime = U.time; s.uniforms.uWind = U.wind; s.uniforms.uPlayer = U.player; s.uniforms.uNight = U.night; s.uniforms.uEye = U.eye;

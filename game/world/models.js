@@ -1,5 +1,5 @@
 // Every static model on the island, built from primitives with painted vertex colours.
-import { THREE, G, Builder, col, shade, rng, lerp, clamp, starShape, heartShape } from '../gfx/core.js';
+import { THREE, BARE, G, Builder, col, shade, rng, lerp, clamp, starShape, heartShape } from '../gfx/core.js';
 
 const PI = Math.PI;
 // A cluster of soft balls shaded as one volume: used for trees, bushes and clouds of leaves.
@@ -24,12 +24,13 @@ const _a = new THREE.Vector3();
 // behind. The light falls on them as on one round crown. leaf: which sprig, see SPRIG, size: metres across one sprig
 export const SPRIG = { broad: [0, 0, 0.25, 0.5], blossom: [0.25, 0, 0.25, 0.5], pine: [0.5, 0, 0.25, 0.5], bush: [0.75, 0, 0.25, 0.5], palm: [0, 0.5, 0.5, 0.5], fern: [0.5, 0.5, 0.25, 0.5], long: [0.75, 0.5, 0.25, 0.5] };
 export function crown(balls, dark, lite, { leaf = 'broad', size = 1.1, many = 1, squash = 0.9, seed = 3, soft = 0.5, core = 0.70 } = {}) {
+  const bald = BARE.on && core; if (bald) core = 1.02; // drawn by hand: only the leafy round shapes, no sprigs
   const R = rng(seed * 7 + 1), A = col(dark), B = col(lite), t = new THREE.Color(), n = new THREE.Vector3(), c = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), v = new THREE.Vector3(), o = new THREE.Vector3(), F = SPRIG[leaf], pos = [], nor = [], cl = [], ma = [], ix = []; let y0 = 1e9, y1 = -1e9;
   balls.forEach(b => { y0 = Math.min(y0, b[1] - b[3]); y1 = Math.max(y1, b[1] + b[3]); c.add(v.set(b[0], b[1], b[2])); }); c.multiplyScalar(1 / balls.length);
   const tint = (p, up, dim, vary) => { const h = clamp((p.y - y0) / (y1 - y0)); t.copy(A).lerp(B, clamp(h * 0.62 + up * 0.32 + 0.06)).multiplyScalar(dim); t.r *= 1 + vary * 0.16; t.b *= 1 - vary * 0.1; cl.push(t.r, t.g, t.b); };
   // the core wears leaves too, only darker, so no gap between the sprigs looks into nothing
-  if (core) balls.forEach(b => { const g = new THREE.IcosahedronGeometry(b[3] * core, 2), p = g.attributes.position, tri = q => Math.abs(q - 2 * Math.round(q / 2)), k = 1 / Math.min(size, b[3] * 1.25); for (let i = 0; i < p.count; i += 3) { const m = [0, 1, 2].map(j => { v.fromBufferAttribute(p, i + j); return v.clone(); }), c1 = m[0].clone().add(m[1]).add(m[2]), ax = Math.abs(c1.y) > Math.max(Math.abs(c1.x), Math.abs(c1.z)) ? ['x', 'z'] : Math.abs(c1.x) > Math.abs(c1.z) ? ['z', 'y'] : ['x', 'y']; m.forEach(q => { n.copy(q).normalize(); const u = 0.30 + 0.40 * tri(q[ax[0]] * k * 1.6), w = 0.30 + 0.40 * tri(q[ax[1]] * k * 1.6); q.y *= squash; q.x += b[0]; q.y += b[1]; q.z += b[2]; ix.push(pos.length / 3); pos.push(q.x, q.y, q.z); nor.push(n.x, n.y, n.z); tint(q, n.y, 0.50, 0); ma.push(F[0] + u * F[2], F[1] + w * F[3], -1); }); } });
-  balls.forEach((b, bi) => { const s = Math.min(size * 0.88, b[3] * 1.1), m = Math.max(6, Math.round(many * 21 * (b[3] / s) ** 2)); for (let i = 0; i < m; i++) {
+  if (core) balls.forEach(b => { const g = new THREE.IcosahedronGeometry(b[3] * core, 2), p = g.attributes.position, tri = q => Math.abs(q - 2 * Math.round(q / 2)), k = 1 / Math.min(size, b[3] * 1.25); for (let i = 0; i < p.count; i += 3) { const m = [0, 1, 2].map(j => { v.fromBufferAttribute(p, i + j); return v.clone(); }), c1 = m[0].clone().add(m[1]).add(m[2]), ax = Math.abs(c1.y) > Math.max(Math.abs(c1.x), Math.abs(c1.z)) ? ['x', 'z'] : Math.abs(c1.x) > Math.abs(c1.z) ? ['z', 'y'] : ['x', 'y']; m.forEach(q => { n.copy(q).normalize(); const u = 0.30 + 0.40 * tri(q[ax[0]] * k * 1.6), w = 0.30 + 0.40 * tri(q[ax[1]] * k * 1.6); q.y *= squash; q.x += b[0]; q.y += b[1]; q.z += b[2]; ix.push(pos.length / 3); pos.push(q.x, q.y, q.z); nor.push(n.x, n.y, n.z); tint(q, n.y, bald ? 0.92 : 0.50, 0); ma.push(F[0] + u * F[2], F[1] + w * F[3], -1); }); } });
+  if (!bald) balls.forEach((b, bi) => { const s = Math.min(size * 0.88, b[3] * 1.1), m = Math.max(6, Math.round(many * 21 * (b[3] / s) ** 2)); for (let i = 0; i < m; i++) {
     const h = 1 - 2 * (i + 0.5) / m, a = i * 2.39996 + bi, q = Math.sqrt(1 - h * h); n.set(Math.cos(a) * q, h, Math.sin(a) * q); const deep = (i % 5 < 2 ? 0.72 : 0.84) + R() * 0.26; o.set(b[0] + n.x * b[3] * deep, b[1] + n.y * b[3] * deep * squash, b[2] + n.z * b[3] * deep); if (balls.some(k => k !== b && Math.hypot(o.x - k[0], (o.y - k[1]) / squash, o.z - k[2]) < k[3] * 0.62)) continue;
     // the sprig leans out of the crown, two in five sideways, so the outline of the tree is leaves too and not cards seen from their edge
     const wild = i % 5 < 2 ? 3.4 : 1.1; v.set(n.x + (R() - 0.5) * wild, n.y + (R() - 0.5) * wild + 0.15, n.z + (R() - 0.5) * wild).normalize(); x.set(R() - 0.5, R() - 0.5, R() - 0.5).cross(v).normalize(); y.crossVectors(v, x); const k0 = pos.length / 3, w = s * (0.85 + R() * 0.35) / 2, vary = R() * 2 - 1, dim = 0.9 + R() * 0.24;
@@ -77,6 +78,7 @@ export const MODELS = {
 };
 // the branches of a fir: rings of twigs that hang a little, shorter toward the top. snow lies on the upper side of each
 function firs(b, dark, lite, snow) {
+  if (BARE.on) { for (let i = 0; i < 4; i++) { const r = 1.5 - i * 0.32, o = { p: [0, 1.15 + i * 0.95, 0], r: [0, i * 0.6, 0], k: 'gloss' }; b.add(skirt(r, 1.4, 9 + i), [dark, lite], o); if (snow) b.add(skirt(r * 0.74, 1.02, 9 + i), '#e9eff6', { ...o, p: [0, 1.53 + i * 0.95, 0] }); } return; }
   const R = rng(snow ? 5 : 8), A = col(dark), B = col(lite), W = col('#e9eff6'), t = new THREE.Color(), N = 15; for (let ring = 0; ring < N; ring++) { const f = ring / (N - 1), y = 0.62 + f * 3.72, L = 1.42 * Math.pow(1 - f, 0.80) + 0.26, m = Math.round(10 - f * 5); for (let i = 0; i < m; i++) { const a = i / m * PI * 2 + ring * 1.17 + R() * 0.45, l = L * (0.80 + R() * 0.32), dim = 0.8 + R() * 0.34, tip = -0.12 + 1.05 * f * f + (R() - 0.5) * 0.16; for (let q = 0; q < (snow && i % 3 ? 2 : 1); q++)
     b.add(bough(l * (q ? 0.86 : 1), l * 0.86, f), (x, y1, z) => { const k = Math.min(1, Math.hypot(x, z) / l); return q ? t.copy(W) : t.copy(A).lerp(B, k * 0.7 + f * 0.25).multiplyScalar(dim * (0.42 + 0.58 * k)); }, { p: [0, y + q * 0.045, 0], r: [(R() - 0.5) * 0.5, a, tip], leaf: SPRIG.pine }); } }
 }

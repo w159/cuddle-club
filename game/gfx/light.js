@@ -108,6 +108,13 @@ uniform vec3 diffuse, emissive; uniform float opacity;
 #include <shadowmap_pars_fragment>
 #include <clipping_planes_pars_fragment>
 varying vec3 vWorld, vViewPosition; uniform sampler2D tIsle, tTile; uniform float uLamp, uBulb, uSnow, uIsleS, uCover, uSea, uTime, uFine;
+#ifdef CC_BARE
+#define FINE false
+#define SHINY ( rough < 0.45 )
+#else
+#define SHINY true
+#define FINE ( uFine > 0.5 )
+#endif
 ${AIR} ${SOFT}
 #include <matter_pars>
 #ifndef ROUGH
@@ -178,7 +185,7 @@ void main() {
   #if NUM_HEMI_LIGHTS > 0
     soft = getHemisphereLightIrradiance( hemisphereLights[ 0 ], normal ); mir = getHemisphereLightRadiance( hemisphereLights[ 0 ], reflect( - V, normal ), rough ) * ( 1.0 + 2.2 * smoothstep( 0.55, 0.85, R.y ) * ( 1.0 - rough ) );
   #else
-    soft = softLight( wN ); vec3 dull = softLight( R ) * RECIPROCAL_PI; mir = rough > 0.82 ? dull : mix( mix( uBack, airSky( vec3( R.x, max( R.y, 0.0 ), R.z ) ), smoothstep( - 0.12 - rough * 0.4, 0.05 + rough * 0.4, R.y ) ), dull, smoothstep( 0.25, 0.82, rough ) );
+    soft = softLight( wN ); vec3 dull = softLight( R ) * RECIPROCAL_PI; mir = ! SHINY || rough > 0.82 ? dull : mix( mix( uBack, airSky( vec3( R.x, max( R.y, 0.0 ), R.z ) ), smoothstep( - 0.12 - rough * 0.4, 0.05 + rough * 0.4, R.y ) ), dull, smoothstep( 0.25, 0.82, rough ) );
   #endif
   float hide = clamp( pow( nv + occ, 1.0 + 3.0 * ( 1.0 - rough ) ) - 1.0 + occ, 0.0, 1.0 );
   sum += dif * RECIPROCAL_PI * soft * occ * ( 1.0 + occ * 0.0 ) + mir * ( F0 * gm.x + gm.y ) * hide;
@@ -221,6 +228,8 @@ if ( vWorld.y < uSea ) { float deep = uSea - vWorld.y, way = deep * ( 1.0 + 0.75
   sum *= t * ( 0.82 + 1.5 * net * smoothstep( 0.02, 0.5, deep ) * exp( - deep * 0.35 ) * clamp( uSunDir.y, 0.0, 1.0 ) ); }`;
 CH.matter_pars = ''; CH.matter_fragment = '';
 THREE.ShaderLib.lambert.fragmentShader = LIT;
+// a device with no graphics chip works every dot out by hand: what things are made of is then left out of the shaders altogether, and trees have fewer leaves. Said once, before the first material is used
+export const BARE = { on: false }; export const bare = () => { BARE.on = true; THREE.ShaderLib.lambert.fragmentShader = '#define CC_BARE\n' + LIT; };
 
 // what every such material has to be told. Materials with a shader patch of their own call this first
 export function told(s) { Object.assign(s.uniforms, airUniforms(), { tIsle: U.isle, uIsleS: U.isleS, uLamp: U.lamp, uBulb: U.bulb, uSnow: U.snow, uCover: U.cover, uSea: U.sea, tTile: U.tile, uTime: U.time, tMat: U.mat, tMatN: U.matN, tLeaf: U.leaf, uFine: U.fine }); }

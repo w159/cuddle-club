@@ -112,6 +112,7 @@ const FILES = [
   'game/ui/studio.js',
   'game/vendor/three.js',
   'game/gfx/air.js',
+  'game/gfx/chip.js',
   'game/gfx/light.js',
   'game/gfx/matter.js',
   'game/world/clouds.js',

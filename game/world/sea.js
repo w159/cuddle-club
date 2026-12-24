@@ -1,7 +1,7 @@
 // The sea, the river and the ponds: one sheet of water. It mirrors the sky and its clouds more the flatter you look at it, lets you see
 // the ground through it where it is shallow (gfx/light.js takes the red out of what lies below), and breaks into foam at the shore.
 import { THREE, U, NOISE } from '../gfx/core.js';
-import { AIR, SOFT, airUniforms } from '../gfx/light.js';
+import { BARE, AIR, SOFT, airUniforms } from '../gfx/light.js';
 import { SIZE, GRID, POND } from './layout.js';
 import { CLOUDY } from './sky.js';
 import { WAVES } from '../physics/waves.js'; // the water that is drawn and the water that carries a swimmer are one
@@ -34,7 +34,7 @@ export function sea(T, sky) {
         // rings round whoever swims
         float pd = length( w - uPlayer.xz ), swim = step( uPlayer.y, 0.35 ) * step( -3.0, uPlayer.y ) * step( 0.2, dep ); n += ( w - uPlayer.xz ) / max( pd, 0.05 ) * sin( pd * 7.0 - uTime * 7.5 ) * 0.22 * smoothstep( 3.4, 0.4, pd ) * swim;
         vec3 N = normalize( vec3( n.x, 1.0, n.y ) ); float nv = max( dot( N, V ), 0.02 ), F = 0.02 + 0.98 * pow( 1.0 - nv, 5.0 ); float blur = clamp( dist / 260.0, 0.0, 1.0 ); F = mix( F, min( F, 0.55 ), blur ); // far off, countless little slopes keep the sea from being a mirror
-        vec3 R = reflect( - V, N ); R.y = abs( R.y ) + 0.02; R = normalize( mix( R, vec3( R.x, R.y + 0.22, R.z ), blur ) ); vec3 sky = cloudy( airSky( R ), R );
+        vec3 R = reflect( - V, N ); R.y = abs( R.y ) + 0.02; R = normalize( mix( R, vec3( R.x, R.y + 0.22, R.z ), blur ) ); vec3 sky = ${BARE.on ? 'airSky( R )' : 'cloudy( airSky( R ), R )'};
         // the sun on the water: a mirror for each little slope
         vec3 H = normalize( uSunDir + V ); float nh = max( dot( N, H ), 0.0 ), a = mix( 0.045, 0.13, blur ), a2 = a * a, k = nh * nh * ( a2 - 1.0 ) + 1.0; float glint = a2 / ( 3.14159 * k * k ) * 0.25 * ( 0.02 + 0.98 * pow( 1.0 - max( dot( V, H ), 0.0 ), 5.0 ) ) / max( nv, 0.15 ); vec3 sun = cCloudSun / 0.30; float under = 1.0 - 0.55 * smoothstep( 0.50, 0.68, texture2D( tTile, w / 190.0 + vec2( uTime * 0.0042, uTime * 0.0016 ) ).a );
         // light that went in and came back out: green over sand, deep blue further out, brighter where a wave is thin against the sun

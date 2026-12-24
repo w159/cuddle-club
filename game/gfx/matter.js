@@ -1,7 +1,7 @@
 // What things are made of. Fifteen kinds of matter, each a colour picture and a picture of its surface (made by tools/textures/make.py).
 // All of them sit in one pile of pictures on the graphics chip, so a whole house of wood, stone and cloth is still drawn in one go.
 import * as THREE from '../vendor/three.js';
-import { U } from './light.js';
+import { U, BARE } from './light.js';
 
 export const LAYER = ['grass', 'litter', 'dirt', 'sand', 'rock', 'redrock', 'snow', 'wood', 'bark', 'stone', 'plaster', 'paint', 'cloth', 'metal', 'clay'], SIDE = 512;
 export const KIND = { ...Object.fromEntries(LAYER.map((n, i) => [n, i + 1])), gloss: 16, gold: 17 }; // 0 is a smooth thing with no pattern, gloss is glazed or wet, gold is polished metal
@@ -25,7 +25,9 @@ CH.matter_fragment = /* glsl */`
 if ( vKind < - 0.5 ) { // a sprig of leaves, cut out of its picture. Far away the gaps close, as they do for the eye
   #ifdef CC_LEAF
   vec4 lf = texture2D( tLeaf, vMu ); vec2 du = fwidth( vMu ) * vec2( 2048.0, 1024.0 ); float a = lf.a * ( 1.0 + 0.32 * max( 0.0, log2( max( du.x, du.y ) ) ) );
+  #ifndef CC_BARE
   { vec2 jx = dFdx( vMu ) * vec2( 2.0, 1.0 ), jy = dFdy( vMu ) * vec2( 2.0, 1.0 ); float on = 2.0 * abs( jx.x * jy.y - jx.y * jy.x ) / max( dot( jx, jx ) + dot( jy, jy ), 1e-12 ); if ( vMu.y < 0.5 && ( vMu.x < 0.5 || vMu.x > 0.75 ) ) a *= smoothstep( 0.16, 0.55, on ); } // a card seen from its edge would be a streak: a real twig is round
+  #endif
   #ifdef ALPHA_TO_COVERAGE
     a = ( a - 0.42 ) / max( fwidth( a ), 1e-3 ) + 0.5; if ( a <= 0.0 ) discard; diffuseColor.a = min( a, 1.0 );
   #else
@@ -34,7 +36,7 @@ if ( vKind < - 0.5 ) { // a sprig of leaves, cut out of its picture. Far away th
   vec3 c = lf.rgb / max( lf.a, 0.02 ); diffuseColor.rgb *= c * c * 3.0; normal = normalize( vNormal ); rough = 0.58; through = diffuseColor.rgb * mix( vec3( 1.0 ), vec3( 1.3, 1.35, 0.45 ), step( diffuseColor.r, diffuseColor.g ) );
   #endif
 } else { float gray = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ); diffuseColor.rgb = mix( vec3( gray ), diffuseColor.rgb, 0.90 ) * 0.93; // no paint is as pure and bright as light on a screen
-  int k = int( vKind + 0.5 ) - 1; if ( k > 14 ) { rough = k == 15 ? 0.24 : 0.30; metal = k == 16 ? 1.0 : 0.0; } else if ( k >= 0 && uFine > 0.5 ) { vec3 how = HOW[ k ]; vec3 q = vec3( vMu * how.x, float( k ) ); vec3 c = texture( tMat, q ).rgb; diffuseColor.rgb *= mix( vec3( 1.0 ), c * c * 3.0, how.z ); vec4 s = texture( tMatN, q ); float near = smoothstep( 46.0, 14.0, vViewPosition.z );
+  int k = int( vKind + 0.5 ) - 1; if ( k > 14 ) { rough = k == 15 ? 0.24 : 0.30; metal = k == 16 ? 1.0 : 0.0; } else if ( k >= 0 && FINE ) { vec3 how = HOW[ k ]; vec3 q = vec3( vMu * how.x, float( k ) ); vec3 c = texture( tMat, q ).rgb; diffuseColor.rgb *= mix( vec3( 1.0 ), c * c * 3.0, how.z ); vec4 s = texture( tMatN, q ); float near = smoothstep( 46.0, 14.0, vViewPosition.z );
     if ( near > 0.0 ) normal = bumpBy( normal, ( s.xy * 2.0 - 1.0 ) * how.y * near, vMu ); rough = s.z; occ *= s.w; if ( k == ${KIND.metal - 1} ) { metal = 0.92; rough = clamp( rough, 0.24, 1.0 ); } }
   }
 #endif
@@ -71,6 +73,7 @@ U.leaf.value = new THREE.DataTexture(new Uint8Array([147, 147, 147, 255]), 1, 1,
 let done = null;
 export function loadMatter(on = () => {}) {
   return done = done || (async () => {
+    if (BARE.on) { await leaves().catch(() => {}); on(0.5); return; } // the shaders have no use for the rest
     const S = SIDE, one = S * S * 4, A = new Uint8Array(one * LAYER.length), B = new Uint8Array(one * LAYER.length); let n = 0, bad = 0;
     await Promise.all([leaves().catch(() => { bad++; }), ...LAYER.map(async (name, l) => { const at = l * one, [f0, f1] = [new URL(`../tex/${name}.webp`, import.meta.url), new URL(`../tex/${name}-n.webp`, import.meta.url)];
       try { A.set(await pixels(f0, S), at); } catch (e) { bad++; const p = PLAIN[name] || [147, 147, 147]; for (let i = at; i < at + one; i += 4) { A[i] = p[0]; A[i + 1] = p[1]; A[i + 2] = p[2]; } } on(++n / LAYER.length / 2);

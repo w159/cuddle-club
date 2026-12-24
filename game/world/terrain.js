@@ -158,7 +158,7 @@ function groundMaterial(maskTex) {
       over( A, B, t, vec4( 1.0, 0.97, 0.92, ${L('sand')} ), EDGE( mk.g, 0.10 ) );
       over( A, B, t, vec4( mix( mix( vec3( 1.02, 0.98, 0.90 ), vec3( 1.05, 0.66, 0.42 ), smoothstep( 0.3, 0.7, mk.a ) ), vec3( 1.3, 1.25, 1.15 ), mk.g * 0.7 ), ${L('dirt')} ), path );
       float drift = max( EDGE( mk.b, 0.12 ), win * smoothstep( 0.40, 0.62, 0.80 + ( n3 - 0.5 ) * 1.0 + ( n2 - 0.5 ) * 0.4 - mk.r * 1.0 - foot * 0.25 ) ); over( A, B, t, vec4( 1.0, 1.0, 1.0, ${L('snow')} ), drift );
-      if ( uFine < 0.5 ) { // no graphics chip: only the colours
+      if ( ! FINE ) { // no graphics chip: only the colours
         #define FLAT( k ) ( k < 0.5 ? vec3( 0.16, 0.203, 0.050 ) : k < 1.5 ? vec3( 0.18, 0.127, 0.037 ) : k < 2.5 ? vec3( 0.374, 0.276, 0.163 ) : k < 3.5 ? vec3( 0.75, 0.60, 0.37 ) : vec3( 0.87, 0.90, 0.94 ) )
         float cl = smoothstep( 0.22, 0.26, 1.0 - N.y - mk.b * 0.10 ); vec3 rk = mix( vec3( 0.25, 0.23, 0.20 ), vec3( 0.478, 0.185, 0.076 ), smoothstep( 0.3, 0.6, mk.a ) ); diffuseColor.rgb = mix( mix( FLAT( A.a ) * A.rgb, FLAT( B.a ) * B.rgb, t ), rk, cl ) * ( 0.85 + 0.3 * n2 ); rough = 0.95; } else {
       Lay a = lay( A.a, w, dx, dy, dist ); a.c.rgb *= A.rgb; vec3 g = a.c.rgb, sl = a.s.xyz; float hol = a.c.a;
