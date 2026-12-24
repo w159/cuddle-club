@@ -10,14 +10,15 @@ const TIERS = [0, 1, 2, 3, 4], RUN = [['green', 0, 20, 3.1], ['woods', -40, 5, -
 
 export default async function look({ OLD, ROOT, swap, openGame, play, go, A, bad, log, notes, SAVE, browser, engine, out }) {
   const whole = [['before', OLD], ['after', ROOT]].filter(([, d]) => fs.existsSync(d)), light = process.env.LOOK ? process.env.LOOK.split(',') : null, send = async (name, f) => { const p = await browser.newPage(), b = await p.evaluate(async u => { const i = new Image(); await new Promise(r => { i.onload = r; i.src = u; }); const c = document.createElement('canvas'); c.width = Math.min(1640, i.width); c.height = Math.round(i.height * c.width / i.width); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.86).split(',')[1]; }, 'data:image/png;base64,' + fs.readFileSync(f).toString('base64')); await p.close(); for (let k = 0, j = 0; k < b.length; k += 6000, j++) console.log('PIC', name, j, b.slice(k, k + 6000)); };
+  const visit = async (p, when, places, pre = '') => { for (const [name, hour, ...at] of places) {
+      if (light && !light.includes(name)) continue; if (Array.isArray(at[0])) await A(p, (A, S, [from, to]) => { A.game.player.body.teleport(to[0], to[2]); A.game.rig.cut(from, to, { snap: true, fov: 45 }); }, at); else { await A(p, A => A.game.rig.free()); await go(p, ...at); }
+      await A(p, async (A, S, hour) => { for (const e of [document.querySelector('#hud'), ...document.querySelectorAll('.caller, .toast, .hint')]) if (e) e.style.visibility = 'hidden'; const end = performance.now() + 2600; await new Promise(r => { const f = () => { A.game.clock = hour; performance.now() < end ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); }); }, hour);
+      const f = `${out}/${engine}-look-${pre}${name}-${when}.png`; await p.screenshot({ path: f }); await send(`${pre}${name}-${when}`, f);
+    } };
   for (const [when, dir] of whole) {
     swap(dir); const starts = []; for (let i = 0; i < 3; i++) { const t = Date.now(), q = await openGame('ipad-land', { save: SAVE() }); await q.waitForSelector('.title .play', { timeout: 60000 }); starts.push(Date.now() - t); await q.ctx.close(); } log(when, 'milliseconds until the Play button shows, three times:', starts.join(' '));
     const p = await openGame('ipad-land', { save: SAVE({ settings: { quality: 'high', music: false } }) }); await play(p); await p.waitForTimeout(1500);
-    for (const [name, hour, ...at] of PLACES) {
-      if (light && !light.includes(name)) continue; if (Array.isArray(at[0])) await A(p, (A, S, [from, to]) => { A.game.player.body.teleport(to[0], to[2]); A.game.rig.cut(from, to, { snap: true, fov: 45 }); }, at); else { await A(p, A => A.game.rig.free()); await go(p, ...at); }
-      await A(p, async (A, S, hour) => { for (const e of [document.querySelector('#hud'), ...document.querySelectorAll('.caller, .toast, .hint')]) if (e) e.style.visibility = 'hidden'; const end = performance.now() + 2600; await new Promise(r => { const f = () => { A.game.clock = hour; performance.now() < end ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); }); }, hour);
-      const f = `${out}/${engine}-look-${name}-${when}.png`; await p.screenshot({ path: f }); await send(`${name}-${when}`, f);
-    }
+    await visit(p, when, PLACES);
     const res = notes[`look ${when}`] = {}; await A(p, A => { A.game.rig.free(); A.game.clock = 0.2; });
     for (const n of TIERS) { const had = await p.evaluate(n => import('./game/main.js').then(m => { const f = m.fineness; if (f) f(n); return !!f; }), n); if (!had) { bad(`look ${when}`, 'the steps of fineness cannot be set'); break; } res[n] = {};
       for (const [name, ...at] of RUN) { await go(p, ...at); await p.waitForTimeout(900); res[n][name] = await A(p, async A => { const k = t => dispatchEvent(new KeyboardEvent(t, { key: 'w', code: 'KeyW', bubbles: true })), l = []; k('keydown'); let a = performance.now(); const end = a + 3500; await new Promise(r => { const f = () => { const n = performance.now(); l.push(n - a); a = n; n < end ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); }); k('keyup'); l.sort((x, y) => x - y);
@@ -29,6 +30,8 @@ export default async function look({ OLD, ROOT, swap, openGame, play, go, A, bad
       const T = Date.now(); await A(p, async (A, S) => { const D = (await import('./game/drift/state.js')).D(); D.seen.intro = 1; S.stars = Array.from({ length: 50 }, (_, i) => 'e-x' + i); const m = await import('./game/drift/drift.js'); await m.sail(A.game); }).catch(e => bad(`look ${when}`, e)); log(when, 'the Drift opens after', Date.now() - T, 'ms');
       if (!await A(p, A => { const D = A.stage; if (!D || !D.rig) return false; D.mode = 'play'; D.body.teleport(0, 76); D.body.yaw = Math.PI; if (D.rig.free) D.rig.free(); D.rig.snap(D.body); return true; })) bad(`look ${when}`, 'the Drift did not open'); await p.waitForTimeout(2500); const f = `${out}/${engine}-look-drift-${when}.png`; await p.screenshot({ path: f }); await send(`drift-${when}`, f); }
     await p.ctx.close();
+    // the same on a computer
+    if (!light || light.includes('desktop')) { const q = await openGame('desktop', { save: SAVE({ settings: { quality: 'high', music: false } }) }); await play(q); await q.waitForTimeout(1500); await visit(q, when, PLACES.filter(l => ['plaza', 'woods', 'evening', 'coast'].includes(l[0])), 'computer-'); await q.ctx.close(); }
   }
   swap(ROOT);
 }
