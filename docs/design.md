@@ -8,13 +8,17 @@ You are your pet. You run, jump, swim, glide and dash around a 3D island as the 
 
 The first version was a set of cards you tapped. This one is a place you move through with your own hands. Everything the first game had is still here, but as something you walk up to and do.
 
-## The look: made by hand
+## The look: a real place, with toys living in it
 
-Star Island is a toy world somebody built with care: felt, wood, paper, stitches, lanterns. New places, windows and things follow these rules.
+Asked for on Dec 23, 2026: the graphics follow the real world in light, materials, textures and shadows. The pets, the friends, the buildings and where everything stands are the same as before. What changed is what they are made of and how light falls on them. New places and things follow these rules.
 
-- **Light:** warm sun, cool shade. After dark every place has a warm light of its own. Lamps are honey (`#ffc27a`), magic things teal (`#6fe3d4`). Add a lamp to `LIGHTS` in `game/world/glow.js`, never a real three.js light.
-- **Shapes:** round and puffy, no hard facets, no thin spikes. Things touch the ground with a soft dark foot, which the light map draws by itself.
-- **Colors:** ink `#22345a`, paper `#fffaf0`, honey `#ffc53d`, coral `#ff6f59`, leaf `#35c081`, sky `#38a9f5`, grape `#8f6bf2`, rose `#ff5c8a`.
+- **Light:** it comes from where it would come from. The sky is worked out from real air, and the sun, the shadows, the soft light in the shade, the haze over the hills and the mirror in the water all follow from that one sky (`game/world/sky.js`). After dark there is moonlight, and every place has a warm light of its own. Lamps are honey (`#ffc27a`), magic things teal (`#6fe3d4`). Add a lamp to `LIGHTS` in `game/world/glow.js`, never a real three.js light.
+- **Matter:** everything is made of something: wood has grain, cloth has a weave, gold mirrors the sky. Give `Builder` a kind from `game/gfx/matter.js`. Without one the color decides. Plain colors are for magic things only.
+- **Living things:** pets have fur, trees have leaves, meadows have blades of grass, and all of them move in the same wind.
+- **Colors:** nature keeps to the colors of nature. Strong colors belong to the pets, their clothes, the buildings, hearts and stars, so a child sees at once what to run to.
+- **Shapes:** pets, houses and toys stay round and friendly, with no thin spikes. Things touch the ground with a soft dark foot, which the light map draws by itself.
+- **Night is never black.** A child must always see where to go.
+- **Interface colors:** ink `#22345a`, paper `#fffaf0`, honey `#ffc53d`, coral `#ff6f59`, leaf `#35c081`, sky `#38a9f5`, grape `#8f6bf2`, rose `#ff5c8a`.
 - **Windows and buttons:** `game/ui/look.css` dresses `.panel`, `.btn`, `.card`, `.tab`, `.hb`, `.pill` and `.talk`. Use those classes and do not restyle them.
 - **Motion:** things settle with one small overshoot in 0.2 to 0.35 seconds. Nothing blinks for attention. With reduced motion there are only cross-fades.
 - **Sound:** every touch answers, and every place has its own quiet background (`game/ambience.js`).
@@ -162,9 +166,11 @@ A real paint program at child size. The bucket fills up to the lines like the ol
 
 ## Art
 
-Toy-like and soft: round shapes, big heads, thick simple forms, clean color with no outlines in the world. The interface uses one icon set drawn for this game with a dark outline, on cream panels with chunky buttons. One typeface, Fredoka. No emoji. Nothing is copied from another game, and all models, pictures, music and sound effects are made by code in this repository. See `licenses.md`.
+The world looks real, the friends stay toys: round shapes, big heads, simple forms, now with fur and cloth. The interface uses one icon set drawn for this game with a dark outline, on cream panels with chunky buttons. One typeface, Fredoka. No emoji. Nothing is copied from another game or taken from a photograph, and all models, textures, pictures, music and sound effects are made by code in this repository. See `licenses.md`.
 
-Light moves through a slow day and night. At night windows, lamps and the lighthouse glow.
+Light moves through a slow day and night. At night windows, lamps and the lighthouse glow. The Drift keeps its own violet night, drawn by the same rules of light.
+
+A slower device gets a simpler picture, never a stuttering one: fewer blades of grass, fewer layers of fur, a coarser picture.
 
 ## Sound
 

@@ -45,6 +45,7 @@ The game lives on one device only. **Save a copy** in the parent corner puts all
 | `game/opening.js`, `game/ambience.js` | Title, greeting and good night; the quiet sounds of each place |
 | `game/world/` | Ground, plants, buildings, sky, lights, seasons, animals |
 | `game/drift/` | The second island, for children with all 50 stars |
+| `game/gfx/`, `game/tex/` | How light falls on things, what they are made of, and the textures |
 | `game/pet/` | The pets, their movements and clothes |
 | `game/play/` | Walking, camera, friends, stars, garden, toys, the activities and the friends' chats |
 | `game/ai/` | What the friends can say, the safety rules, and the link to the server |
@@ -55,6 +56,7 @@ The game lives on one device only. **Save a copy** in the parent corner puts all
 | `game/ui/` | Panels, buttons, icons, dressing room, mailbox, parent corner |
 | `game/data/` | Words, clothes, furniture, letters, photos and recordings, the copy of the whole game |
 | `game/voice/` | The recorded voices |
+| `tools/textures/` | How the textures are made |
 | `tools/voice/` | How the voices are made |
 | `tools/letters/` | How a new letter gets into the game |
 | `docs/design.md` | What the game is and why |

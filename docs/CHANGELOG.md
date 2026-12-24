@@ -1,5 +1,15 @@
 # Changelog
 
+## Branch feature/real-graphics: a world that looks real
+
+- Light: a sky worked out from real air, a sun that crosses it, moonlight, clouds with depth, haze over the hills, and shadows over the whole island instead of only round the pet.
+- The ground is turf, soil, sand, layered rock and snow, with flagstones round the clubhouse. The shore is wet and mirrors the sky.
+- Meadows of real blades that bow to gusts and step aside for the pet. Trees, bushes, firs, palms and ferns have leaves that let the sun through.
+- The sea has depth: you see the sand under it, it mirrors the clouds, and it breaks into foam. The fountain follows the same rules.
+- Every pet has fur, and clothes are of cloth and metal. Pets, friends and places are the same as before.
+- Wood, stone, bark, cloth and metal in the clubhouse, the dressing room and on the Drift.
+- All textures are made by code. Five steps of picture quality, as before, so an older device gets a simpler picture.
+
 ## v19, branch feature/second-island: a second island, the Drift
 
 - When all 50 Star Lights are home, a cloud boat waits at the end of the pier. It sails to the Drift: isles that float over a sea of clouds, where it is always night. A child who already has 50 finds the boat there at the next visit. Nothing changes for a child who is still collecting.

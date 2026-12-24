@@ -17,7 +17,7 @@ Plain JavaScript modules, no build step, one library (three.js, kept in the repo
 
 Paint Studio covers the screen, so it sets `A.hold` and nothing is drawn behind it.
 
-`watch()` in `main.js` measures the frame rate every 2 seconds and moves between five quality tiers (pixel density, shadow size, grass distance). A parent can fix the tier.
+`watch()` in `main.js` measures the frame rate every 2 seconds and moves between five quality tiers (`TIERS`: pixel density, shadow size, how much grass and how far, layers of fur). The plainest one, for a device with no graphics chip, also has no shadows and no textures. A parent can fix the tier.
 
 ## Movement and camera, the rules
 
@@ -48,11 +48,14 @@ Sources: Unity's `ThirdPersonController` (`SprintSpeed` 5.335, `SpeedChangeRate`
 | Module | Job |
 |---|---|
 | `world/layout.js` | Every position: regions, paths, buildings, the sled track |
-| `world/terrain.js` | Height and ground color at any point, and the ground mesh |
+| `world/terrain.js` | Height at any point, the mask that says what lies where, the ground mesh, and the shader that lays turf, soil, sand, rock, snow and flagstones |
+| `world/grass.js` | Blades of grass round the eye. They find their height and color in a picture of the land, on the graphics chip |
+| `world/sky.js`, `world/clouds.js` | Time of day, sun and moon, the two shadow maps, the sky, and the clouds, which are marched into a panorama a little in every picture |
+| `world/sea.js` | Sea, river and ponds. The swell comes from `physics/waves.js`, the same that carries a swimmer |
 | `world/props.js` | Scatters plants, puts up buildings, collects the solid shapes |
 | `world/collide.js` | Solid boxes and cylinders in a grid |
 | `world/world.js` | Joins these. `spot()` adds something you can use when near; `nearest()` finds it |
-| `world/glow.js` | The light map: one 1024 x 1024 picture of the island with lamplight, shade, ground height and magic light. Every material reads it (`CC_WORLD` in `gfx/core.js`), so a hundred lamps cost the same as one. Also the painter's tile for the ground |
+| `world/glow.js` | The light map: one 1024 x 1024 picture of the island with lamplight, shade, ground height and magic light. Every material reads it, so a hundred lamps cost the same as one. Also `paintTile()`, soft noise and the shapes of the flagstones |
 | `world/strings.js` | Strings of small lights, one mesh for all beads |
 | `world/season.js` | Snow (`U.snow`) and the Christmas tree by date. `?day=12-25` shows another day |
 | `world/water.js`, `world/life.js` | The fountain; birds, butterflies, gulls, crabs, fireflies |
@@ -63,7 +66,7 @@ Sources: Unity's `ThirdPersonController` (`SprintSpeed` 5.335, `SpeedChangeRate`
 
 Trees and buildings between the camera and the pet are drawn as a dot pattern that melts away (`fade` in `gfx/core.js`).
 
-All models are built by `Builder` in `gfx/core.js` from simple shapes with colors in the vertices. Plants are instanced by area, so parts off the screen cost nothing.
+All models are built by `Builder` in `gfx/core.js` from simple shapes with colors in the vertices, and in `aMat` what each corner is made of and where the pattern lies. Leaves are cards cut out of `tex/leaves.webp` (`crown()` in `world/models.js`). Plants are instanced by area, so parts off the screen cost nothing.
 
 ## The Drift
 
@@ -86,6 +89,18 @@ The second island is a stage (`A.stage`), like the clubhouse. `Drift` in `game/d
 - `tests/drift.mjs` climbs the tower with the real `Body`, at today's speed, slower and quicker, and solves hundreds of mirror puzzles. `tests/play-drift.mjs` plays the whole story in a browser with `tests/drift-bot.mjs` holding the stick. The `drift` workflow runs it, and fails on any problem.
 
 ## Light and stages
+
+| Module | Job |
+|---|---|
+| `gfx/air.js` | Works out how air scatters sunlight: the sky as a small picture, the color of the sun, and the soft light from all sides |
+| `gfx/light.js` | The one shader for all solid things. It takes the place of three.js's Lambert shader, so every `MeshLambertMaterial` follows it without knowing. Also the haze, the water over things, the film curve, and `U`, what all shaders know |
+| `gfx/matter.js` | Loads `game/tex` into one stack of textures and lays them on things. If a picture is missing, plain color stands in |
+| `pet/fur.js` | Layers of hair over a part of a pet, fewer with distance |
+
+- The air of the scene being drawn is set by `wear()`. A stage may bring its own as `skyAir`, and `wide` for how far the eye is open. Without them it has the light of a room.
+- Shaders of our own that work with light use the text `AIR`. They go through the film curve. Others give the color that is shown.
+- Textures are made by `tools/textures/make.py` and `leaves.py`. Run them again after a change and commit the pictures.
+- `tests/play-look.mjs` takes pictures of the same places in the live game and in this one, and measures what a picture costs on every tier.
 
 `U.isle` is the light map in use and `U.lamp` says how strongly the lamps shine. The island follows its own night. A stage may bring its own map: set `isle`, `isleSize` (metres) and `lamp` on it, as `home/home.js` does. Without them a stage has no lamplight.
 
