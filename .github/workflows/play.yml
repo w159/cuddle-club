@@ -85,7 +85,7 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: cuts }
           - { os: ubuntu-latest, browser: webkit, part: cuts }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.part == 'film' && 50 || 25 }}
+    timeout-minutes: ${{ (matrix.part == 'film' || matrix.part == 'acts') && 50 || 25 }}
     steps: &steps
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
