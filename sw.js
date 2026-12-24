@@ -1,6 +1,6 @@
 // Offline support: keeps the whole game on the device and answers from there first.
 // BUMP THE VERSION ON EVERY RELEASE, or installed copies keep playing the old files. `npm test` checks the list below.
-const CACHE = 'cuddle-club-v19';
+const CACHE = 'cuddle-club-v22';
 // The recorded voices are bigger than the rest of the game together, so they have a cache of their own: they are fetched once the
 // child is playing, and stay when the game gets a new version. Change this name only when a file changes that devices already have:
 // it makes them fetch every file again. New recordings go in a file of their own, which is simply added.
@@ -82,6 +82,8 @@ const FILES = [
   'game/play/fx.js',
   'game/play/garden.js',
   'game/play/input.js',
+  'game/play/loose.js',
+  'game/play/routes.js',
   'game/play/player.js',
   'game/play/stars.js',
   'game/play/toys.js',
@@ -119,8 +121,6 @@ const FILES = [
   'game/world/grass.js',
   'game/world/sea.js',
   'game/pet/fur.js',
-  'game/physics/waves.js',
-  'game/physics/laws.js',
   'game/tex/bark-n.webp',
   'game/tex/bark.webp',
   'game/tex/clay-n.webp',
@@ -156,9 +156,15 @@ const FILES = [
   'game/voice/index.json',
   'game/world/buildings.js',
   'game/world/collide.js',
+  'game/physics/laws.js',
+  'game/physics/waves.js',
+  'game/physics/wind.js',
+  'game/physics/touch.js',
+  'game/physics/engine.js',
   'game/world/decor.js',
   'game/world/glow.js',
   'game/world/layout.js',
+  'game/world/litter.js',
   'game/world/life.js',
   'game/world/mapimg.js',
   'game/world/models.js',

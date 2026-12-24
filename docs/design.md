@@ -153,7 +153,7 @@ Each child has one game that is theirs alone. Briar has the call and answer that
 | Garden | Six beds on the green you walk to, dig, plant and water |
 | Room decor | A 3D clubhouse you walk around in; place, turn and move 36 pieces of furniture, 8 room looks |
 | Stickers | Badges |
-| Park | A real playground: swings, slide, trampoline, bubbles, a ball |
+| Park | A real playground: swings, slide, seesaw, trampoline, bubbles, a ball. All over both islands lie things to push, throw, stack and float |
 | Learning games | Folded into the activities above |
 | Paint Studio | Rebuilt: see below |
 | Daddy's letters, Briar Briar, hug, album, voice | The mailbox by the clubhouse door. His words are unchanged. What he sends from his phone comes in there too, and with a parent's leave a child sends hearts and paintings back. Briar Briar is only for Briar; Jude has Paper planes. |

@@ -67,7 +67,6 @@ export function dress(scene, T) {
   ISLETS.forEach(([x, z], i) => { const y = T.height(x, z); batch.add('palm', SWAY.palm, x + 1.4, y - 0.05, z, i, 1.1, { depth: DEPTH.tree }); solids.cyl(x + 1.4, z, 0.24, y - 1, y + 3, { tree: 'palm', s: 1 }); });
   [[-20, 74, 0.4], [10, 82, -0.5], [28, 66, 0.9]].forEach(([x, z, a]) => { const y = T.height(x, z); batch.add('umbrella', matBig, x, y - 0.03, z, a, 1); solids.cyl(x, z, 0.12, y - 1, y + 2.4); });
   scatter(40, 2, 74, 44, (x, z) => { const y = T.height(x, z); if (y < 0.25 || y > 2.4 || T.maskAt(x, z, 1) < 0.6) return false; batch.add(R() < 0.6 ? 'shell' : 'starfish', matStill, x, y, z, R() * 6.28, 0.8 + R() * 0.7, { shadow: false }); });
-  batch.add('boat', matStill, -13.2, 0.0, 90, 0.35, 1);
   // ---- canyon ----
   scatter(26, 72, 2, 40, (x, z) => { if (T.maskAt(x, z, 3) < 0.7 || !ok(x, z, 1.6)) return false; const y = T.height(x, z), s = 0.75 + R() * 0.65; batch.add('cactus', matBig, x, y - 0.05, z, R() * 6.28, s); taken.push([x, z, 1]); solids.cyl(x, z, 0.42 * s, y - 1, y + 1.9 * s, { cactus: true }); });
   scatter(34, 72, 2, 44, (x, z) => { if (T.maskAt(x, z, 3) < 0.6 || !ok(x, z, 1)) return false; const y = T.height(x, z), s = 0.4 + R() * 0.9; batch.add('rockRed', matBig, x, y - 0.12, z, R() * 6.28, s); if (s > 0.5) { solids.cyl(x, z, 0.85 * s, y - 1, y + 0.75 * s); taken.push([x, z, s]); } });

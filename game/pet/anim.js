@@ -1,4 +1,5 @@
 // Procedural animation for a pet: every pose is a small function that writes joint targets, blended by springs.
+import { beatHop } from '../physics/laws.js';
 import { clamp, damp, lerp, THREE } from '../gfx/core.js';
 import { HIP, ANKLE } from './model.js';
 
@@ -20,10 +21,10 @@ const POSES = {
   sleep(t, o) { sit(o); o.headX = 0.3 + S(t * 1.5) * 0.05; o.headZ = 0.26; o.armLx = o.armRx = -0.9; o.armLz = 0.25; o.armRz = -0.25; o.squash = S(t * 1.5) * 0.035; o.tailY = 0.6; },
   carry(t, o, k, a) { if (k > 0.02) gait(a, o, k); else POSES.idle(t, o); o.armLx = o.armRx = -2.95; o.armLz = 0.12; o.armRz = -0.12; },
   hang(t, o) { o.armLz = -2.95; o.armRz = 2.95; o.legLx = S(t * 3) * 0.2; o.legRx = -S(t * 3) * 0.2; o.headX = -0.1; },
-  dance1(t, o) { const b = t * PI * 2; o.hipsY = Math.abs(S(b)) * 0.09; o.hipsZ = S(b) * 0.16; o.headZ = -S(b) * 0.2; o.armLz = -1.6 - S(b) * 0.9; o.armRz = 1.6 - S(b) * 0.9; o.legLx = Math.max(0, S(b)) * 0.5; o.legRx = Math.max(0, -S(b)) * 0.5; o.tailY = S(b) * 0.7; },
-  dance2(t, o) { const b = t * PI * 2; o.yaw = S(b * 0.5) * 0.9; o.hipsY = Math.abs(S(b)) * 0.13; o.armLx = -1.5 - S(b) * 0.8; o.armRx = -1.5 + S(b) * 0.8; o.headX = S(b * 2) * 0.12; o.tailY = S(b) * 0.6; },
-  dance3(t, o) { const b = t * PI * 2; o.yaw = (t % 2) * PI; o.hipsY = Math.abs(S(b)) * 0.1; o.armLz = -2.7; o.armRz = 2.7; o.headX = -0.15; },
-  cheer(t, o) { const b = t * 9; o.hipsY = Math.abs(S(b)) * 0.2; o.armLz = -2.6 + S(b * 2) * 0.25; o.armRz = 2.6 - S(b * 2) * 0.25; o.headX = -0.18; o.legLx = 0.2; o.legRx = -0.2; o.tailY = S(b) * 0.6; },
+  dance1(t, o) { const b = t * PI * 2; o.hipsY = beatHop(b, 0.65) * 0.09; o.hipsZ = S(b) * 0.16; o.headZ = -S(b) * 0.2; o.armLz = -1.6 - S(b) * 0.9; o.armRz = 1.6 - S(b) * 0.9; o.legLx = Math.max(0, S(b)) * 0.5; o.legRx = Math.max(0, -S(b)) * 0.5; o.tailY = S(b) * 0.7; },
+  dance2(t, o) { const b = t * PI * 2; o.yaw = S(b * 0.5) * 0.9; o.hipsY = beatHop(b, 0.8) * 0.13; o.armLx = -1.5 - S(b) * 0.8; o.armRx = -1.5 + S(b) * 0.8; o.headX = S(b * 2) * 0.12; o.tailY = S(b) * 0.6; },
+  dance3(t, o) { const b = t * PI * 2; o.yaw = (t % 2) * PI; o.hipsY = beatHop(b, 0.7) * 0.1; o.armLz = -2.7; o.armRz = 2.7; o.headX = -0.15; },
+  cheer(t, o) { const b = t * 9; o.hipsY = beatHop(b, 0.72) * 0.2; o.armLz = -2.6 + S(b * 2) * 0.25; o.armRz = 2.6 - S(b * 2) * 0.25; o.headX = -0.18; o.legLx = 0.2; o.legRx = -0.2; o.tailY = S(b) * 0.6; },
   wave(t, o) { POSES.idle(t, o); o.armRz = 2.45 + S(t * 11) * 0.4; o.headZ = 0.12; },
   hug(t, o) { POSES.idle(t, o); o.armLx = o.armRx = -1.55; o.armLz = 0.45; o.armRz = -0.45; o.headZ = 0.16; o.headX = 0.1; },
   eat(t, o) { POSES.idle(t, o); o.armLx = o.armRx = -1.95; o.armLz = 0.4; o.armRz = -0.4; o.headX = 0.1 + S(t * 14) * 0.05; },

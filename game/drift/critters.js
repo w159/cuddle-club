@@ -1,4 +1,5 @@
 // The friends who live in the Drift. None of them is a pet: each has a body of its own, and moves in its own way.
+import { beatHop } from '../physics/laws.js';
 import { THREE, G, Builder, mat, mesh, col, shade, dampAngle, clamp, damp, rng, wet, told } from '../gfx/core.js';
 import { puff } from '../world/models.js';
 import { matStill, matGlow } from '../world/props.js';
@@ -56,7 +57,7 @@ export class Critter {
   get p() { return this.g.position; }
   at(x, y, z, yaw) { this.g.position.set(x, y, z); if (yaw !== undefined) this.yaw = this.g.rotation.y = yaw; return this; }
   faceTo(x, z, dt, k = 5) { this.yaw = dampAngle(this.yaw, Math.atan2(x - this.p.x, z - this.p.z), k, dt); }
-  update(dt) { this.t += dt; this.g.rotation.y = this.yaw; if (this.joy > 0) this.joy -= dt; const hop = this.joy > 0 ? Math.abs(S(this.t * 8)) * 0.22 : 0; this.g.position.y += hop - (this.hop || 0); this.hop = hop; this.anim.talking -= dt; this.m.tick(this.t, dt, { talking: this.anim.talking, joy: this.joy > 0, speed: this.speed, fly: this.fly, dance: this.dance }); }
+  update(dt) { this.t += dt; this.g.rotation.y = this.yaw; if (this.joy > 0) this.joy -= dt; const hop = this.joy > 0 ? beatHop(this.t * 8, 0.68) * 0.22 : 0; this.g.position.y += hop - (this.hop || 0); this.hop = hop; this.anim.talking -= dt; this.m.tick(this.t, dt, { talking: this.anim.talking, joy: this.joy > 0, speed: this.speed, fly: this.fly, dance: this.dance }); }
   say() {}
   remove() { this.scene.remove(this.g); this.g.traverse(o => o.geometry && o.geometry !== ball && o.geometry.dispose()); }
 }
@@ -68,7 +69,7 @@ export class Fluffle {
   constructor(scene, c = 'white') { fl = fl || { wool: puff([[0, 0.55, 0, 0.42], [0.26, 0.5, 0.1, 0.27], [-0.26, 0.5, 0.1, 0.27], [0.18, 0.52, -0.26, 0.27], [-0.18, 0.52, -0.26, 0.27], [0, 0.82, -0.02, 0.28], [0, 0.6, -0.46, 0.15]], '#b8b8e8', '#ffffff', { seed: 7 }), skin: (() => { const b = new Builder(); b.add(G.sph(0.22, 18, 12), ['#5a4a8c', '#8f7fc8'], { p: [0, 0.6, 0.42], s: [0.95, 1, 0.9] }); [-1, 1].forEach(s => { b.add(G.sph(0.09, 10, 8), '#8f7fc8', { p: [s * 0.24, 0.66, 0.34], s: [1.5, 0.6, 0.7], r: [0, 0, s * -0.35] }); b.add(G.sph(0.052, 10, 8), '#ffffff', { p: [s * 0.085, 0.64, 0.595], s: [1, 1.2, 0.5] }); b.add(G.sph(0.034, 8, 6), '#1c1436', { p: [s * 0.08, 0.635, 0.62], s: [1, 1.2, 0.5] }); b.add(G.sph(0.035, 8, 5), '#ff9fc8', { p: [s * 0.14, 0.55, 0.59], s: [1.2, 0.7, 0.4] }); }); b.add(G.sph(0.03, 8, 6), '#ff9fc8', { p: [0, 0.57, 0.625], s: [1.2, 0.8, 0.6] }); return b.build(); })(), leg: new Builder().add(G.cap(0.055, 0.14, 4, 8), ['#4a3a78', '#7f6fb8'], { p: [0, -0.1, 0] }).build(), top: new Builder().put(puff([[0, 0, 0, 0.15], [0.1, -0.02, 0.02, 0.1], [-0.1, -0.02, 0.02, 0.1]], '#c8c8f0', '#ffffff', { seed: 2 })).build() };
     const g = this.g = new THREE.Group(), b = this.b = new THREE.Group(); this.c = c; const m = mat({ color: TINT[c] }); g.add(b); const w = mesh(fl.wool, m), s = mesh(fl.skin, matStill), t = mesh(fl.top, m); t.position.set(0, 0.84, 0.36); b.add(w, s, t); this.legs = [[-0.17, 0.17], [0.17, 0.17], [-0.17, -0.2], [0.17, -0.2]].map(([x, z]) => { const l = mesh(fl.leg, matStill); l.position.set(x, 0.24, z); g.add(l); return l; }); scene.add(g); this.scene = scene; this.t = Math.random() * 9; this.v = new THREE.Vector3(); this.yaw = Math.random() * TAU; this.wait = Math.random() * 3; this.home = null; }
   get p() { return this.g.position; }
-  update(dt) { const sp = Math.hypot(this.v.x, this.v.z); this.t += dt * (1 + sp * 1.4); this.g.rotation.y = this.yaw; const k = Math.min(1, sp / 3); this.b.position.y = Math.abs(S(this.t * 5)) * 0.16 * k; this.b.rotation.z = S(this.t * 5) * 0.09 * k; this.b.scale.y = 1 + S(this.t * 2) * 0.02; this.legs.forEach((l, i) => { l.rotation.x = S(this.t * 5 + (i % 3 ? PI : 0)) * 0.8 * k; }); }
+  update(dt) { const sp = Math.hypot(this.v.x, this.v.z); this.t += dt * (1 + sp * 1.4); this.g.rotation.y = this.yaw; const k = Math.min(1, sp / 3); this.b.position.y = beatHop(this.t * 5, 0.7) * 0.16 * k; this.b.rotation.z = S(this.t * 5) * 0.09 * k; this.b.scale.y = 1 + S(this.t * 2) * 0.02; this.legs.forEach((l, i) => { l.rotation.x = S(this.t * 5 + (i % 3 ? PI : 0)) * 0.8 * k; }); }
   remove() { this.scene.remove(this.g); }
 }
 

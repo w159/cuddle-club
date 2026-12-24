@@ -43,6 +43,43 @@ Sources: Unity's `ThirdPersonController` (`SprintSpeed` 5.335, `SpeedChangeRate`
 
 `tests/unit.mjs` holds these to numbers, at 30, 60, 120 and uneven frames. `node tests/play.mjs webkit smooth` runs the same way through an older copy of the game (`OLD_GAME`, or the folder `old`) and this one, and prints every picture: its time, its cost, where the pet and the view were.
 
+## Physics
+
+`game/physics/` is an engine of our own, with no library in it. Everything that moves asks the same laws. One unit is 0.3924 m, so gravity of 25 units/s2 is the real 9.81 m/s2 and a pet is a plush animal 57 cm tall that weighs 14 kg.
+
+| Module | Job |
+|---|---|
+| `physics/laws.js` | Gravity, the densities of air and water, drag, rolling resistance, the speed for a height, the grip and bounce of each material (`MAT`) |
+| `physics/engine.js` | Rigid bodies made of balls and boxes: mass, inertia, spin, contact, friction, restitution, stacks, hinges, ropes, sleep. Steps of 1/120 s, solved with impulses that are kept from step to step |
+| `physics/touch.js` | Where two shapes touch, and how deep |
+| `physics/waves.js`, `physics/wind.js` | The height of the sea at any place and time, and one breeze for everything light |
+| `play/loose.js` | The things a child can push, kick, lift, throw, stack, float and hang. `KIND` holds the size, weight and material of each |
+| `world/litter.js` | Where they lie. `find()` looks for a level, empty place, and `L.keep` keeps the races and the football clear |
+
+Rules:
+
+1. A force is worked out from the state at the start of a step, and pushes come in pairs: a pet that throws a pumpkin is pushed back.
+2. The pet moves itself (`play/body.js`), so it is not a tumbling body, but its weight, its falls and its pushes are the engine's.
+3. Things that lie still fall asleep and cost nothing. A thing far from the pet is not worked out at all.
+4. Things that nobody looks at for a while go back to where they belong, so a child cannot lose them or block a path with them.
+5. Where a law would spoil a game, the help is a force with a name in the code, never a jump in place or speed:
+
+| Help | What it is in the engine |
+|---|---|
+| A short hop when the button is let go early | the pet pulls itself down (`TUCK`) |
+| Second and third jump, steering in the air | a puff of air of its own |
+| Glider | a wing that carries more than its size could |
+| Warm wind in Canyon Glide | blows where the next ring is |
+| Mushrooms, trampolines, clouds, sled ramps | wound springs that add speed (`springUp`) |
+| Cookies in Cookie Count | small parachutes |
+| Trails of moonlight, boost strips, the post box | a pull along the way |
+| Swing | the pet pumps by itself |
+| Star Kick | the foot helps the ball to the open corner |
+| Sled | the pet paddles when it would stop |
+| Bubbles in the Drift | lift the pet back after a fall |
+
+`tests/physics.mjs` holds the engine to the formulas (fall, bounce, slope, pendulum, momentum, spin, float, drag). `tests/loose.mjs` plays with the things. `node tests/play.mjs chromium loose` does it in a browser and films it, beside the game before when a copy of that is in `old/`. `node tests/play.mjs webkit cost` measures a picture on every step of fineness, before and now. On a Mac in Safari's engine at iPad size the engine adds about half a thousandth of a second to a picture (moving: 0.6 before, 1.1 now), and all five steps stay at about 60 pictures a second.
+
 ## The island
 
 | Module | Job |

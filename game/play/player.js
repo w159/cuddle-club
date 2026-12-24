@@ -7,6 +7,7 @@ import { sfx, loop } from '../audio.js';
 import { S, cur, track } from '../save.js';
 import { A } from '../app.js';
 import { matStill } from '../world/props.js';
+import { springUp } from '../physics/laws.js';
 
 const DUST = { grass: '#cfe8a8', sand: '#f7e2b4', snow: '#ffffff', rock: '#e8c9a8', wood: '#ead2b0' };
 const TRAIL = { stars: { shape: 'star', color: ['#ffd84d', '#fff2b0', '#ffc53d'], size: 0.26, spin: 3 }, bubbles: { shape: 'bubble', color: ['#ffffff', '#d3f3ff'], size: 0.3, grav: -1.2 }, petals: { shape: 'petal', color: ['#ffb0c8', '#ff8fb0', '#fff0f5'], size: 0.24, spin: 3, grav: 0.8 }, flames: { shape: 'flame', color: ['#ff6f59', '#ffc53d', '#ff9a3d'], size: 0.36, up: true, grav: -1.6 }, rainbow: { shape: 'puff', color: ['#ff5c6f', '#ffc53d', '#35c081', '#38a9f5', '#8f6bf2'], size: 0.38, grow: 0.4 }, notes: { shape: 'note', color: ['#8f6bf2', '#38a9f5', '#ff5c8a'], size: 0.32, up: true, grav: -0.8 } };
@@ -15,7 +16,7 @@ export class Player {
     this.world = world; this.fx = fx; this.body = new Body(world, x, z); this.actor = new Actor(cur(), scene); this.p = this.body.p; this.trailT = 0; this.glideT = 0; this.dashT = 0; this.dashWait = 0; this.held = null; this.busy = null; this.still = 0; this.puff = 0; this.kit = {}; this.foot = 0; this.wasSp = 0; this.lastYaw = 0; this.late = 0;
     const b = this.body; b.ev = {
       jump: n => { n > 1 ? sfx.jump2() : sfx.jump(); this.actor.anim.boing(0.32); fx.dust(b.p.x, b.p.y, b.p.z, DUST[b.surface], 4); if (n > 1) { fx.burst(b.p.x, b.p.y, b.p.z, 8, { shape: 'ring', color: '#fff', size: 0.3, speed: 1.5, flat: true, life: 0.4 }); this.actor.anim.play('roll', 0.42); } },
-      land: d => { const v = Math.abs(d.v); if (v > 3) { sfx.land(); this.actor.anim.boing(-Math.min(0.55, v * 0.032)); fx.dust(b.p.x, b.p.y, b.p.z, DUST[b.surface], Math.min(10, 3 + v)); } if (d.on && d.on.bounce) { b.launch(d.on.bounce); b.jumps = 0; sfx.boing(d.on.pitch || 1); this.actor.anim.boing(0.6); if (d.on.hit) d.on.hit(); } if (this.onLand) this.onLand(d); },
+      land: d => { const v = Math.abs(d.v); if (v > 3) { sfx.land(); this.actor.anim.boing(-Math.min(0.55, v * 0.032)); fx.dust(b.p.x, b.p.y, b.p.z, DUST[b.surface], Math.min(10, 3 + v)); } if (d.on && d.on.bounce) { b.launch(springUp(d.on.bounce, v)); /* a spring that is wound up: it gives what it holds, and more back to whoever falls on it from higher */ b.jumps = 0; sfx.boing(d.on.pitch || 1); this.actor.anim.boing(0.6); if (d.on.hit) d.on.hit(); } if (this.onLand) this.onLand(d); },
       splash: k => { sfx.splash(k); fx.splash(b.p.x, b.p.z, k); track('splash'); }, glide: () => { sfx.glide(); if (this.gm) this.gm.visible = true; this.pop = 0; }, glideEnd: () => { if (this.gm) this.gm.visible = false; loop('wind', 0); },
       bump: o => { if (o.tree && b.speed > 4.6) this.bonk(o); },
     }; this.gear();
