@@ -22,7 +22,7 @@ export const U = {
   haze: { value: new THREE.Vector4(0, 0, 0, 0) }, // how much red, green and blue the air takes away in each metre, and how high it lies
   cover: num(0), // how dark the shade of the clouds is that drifts over the land
   sea: num(-1000), // how high the water stands here
-  mat: num(null), matN: num(null), leaf: num(null), fine: num(1), // the pictures of matter (gfx/matter.js), and whether there is strength for the small things
+  mat: num(null), matN: num(null), leaf: num(null), fine: num(1), fur: num(14), // the pictures of matter (gfx/matter.js), and whether there is strength for the small things
 };
 
 // ---------- one sky with its light: the island's, the Drift's, a room's ----------

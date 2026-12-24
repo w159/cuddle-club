@@ -1,4 +1,5 @@
 // The 3D pets: six species built from soft shapes, coloured by a procedural coat shader.
+import { furOn, hairMap, HAIR } from './fur.js';
 import { THREE, U, G, NOISE, Builder, col, shade, lum, mesh, mat, clamp, onIsle } from '../gfx/core.js';
 
 export const SPECIES = ['cat', 'dog', 'bunny', 'bird', 'bear', 'fox'];
@@ -68,8 +69,10 @@ vec3 coat( vec3 p ) {
   } else if ( uKind == 4 ) {
     if ( uSp == 5 ) c = mix( c, uTip, aa( 0.62 - p.y + wob ) );
   }
-  return c * ( 0.965 + 0.07 * fbm( p.xy * 26.0 + p.z * 19.0 ) );
-}`;
+  return c;
+}
+// no animal is as bright as paint: colours come a little nearer to each other, dark ones keep some light
+vec3 furTone( vec3 c ) { float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); return mix( vec3( l ), c, 0.88 ) * 0.80 + 0.010; }`;
 
 export function coatMaterial(look, kind, norm, { bend = null, fur } = {}) {
   const m = new THREE.MeshLambertMaterial();
@@ -79,13 +82,13 @@ export function coatMaterial(look, kind, norm, { bend = null, fur } = {}) {
     uPat: { value: PAT[look.pattern] || 0 }, uKind: { value: KIND[kind] }, uSp: { value: SPECIES.indexOf(look.species) },
     uNorm: { value: new THREE.Vector3(...norm) }, uBend: bend || { value: new THREE.Vector3(0, 0, 1) },
   };
-  m.userData.u = u;
+  m.userData.u = u; m.userData.frag = COAT_FRAG; m.userData.kind = kind; m.userData.bend = bend; m.defines.ROUGH = '0.70'; u.tHair = { value: hairMap() };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u); onIsle(s);
-    s.vertexShader = 'uniform vec3 uNorm; varying vec3 vO;\n' + (bend ? BEND + '\n' : '') + s.vertexShader
+    s.vertexShader = 'uniform vec3 uNorm; varying vec3 vO, vF, vFn;\n' + (bend ? BEND + '\n' : '') + s.vertexShader
       .replace('#include <beginnormal_vertex>', bend ? '#include <beginnormal_vertex>\n vec3 bp = position; bendIt( bp, objectNormal );' : '#include <beginnormal_vertex>')
-      .replace('#include <begin_vertex>', `${bend ? 'vec3 transformed = bp;' : '#include <begin_vertex>'}\n vO = position / uNorm;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COAT_FRAG).replace('#include <color_fragment>', 'diffuseColor.rgb = coat( vO );');
+      .replace('#include <begin_vertex>', `${bend ? 'vec3 transformed = bp;' : '#include <begin_vertex>'}\n vO = position / uNorm; vF = position; vFn = normal;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COAT_FRAG + HAIR).replace('#include <color_fragment>', 'vec4 hr = hairAt( vF, vFn ); diffuseColor.rgb = furTone( coat( vO + ( hr.gbr - 0.5 ) * 0.03 ) ) * ( 0.62 + 0.30 * hr.r + 0.22 * hr.g ); occ = 0.72 + 0.28 * hr.r;');
   };
   m.customProgramCacheKey = () => 'coat' + (bend ? 'b' : '');
   if (bend) { const d = m.userData.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = s => { s.uniforms.uBend = bend; s.vertexShader = BEND + '\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position, bn = vec3( 0.0, 1.0, 0.0 ); bendIt( transformed, bn );'); }; d.customProgramCacheKey = () => 'bend'; } // a bent tail throws a bent shadow
@@ -184,9 +187,9 @@ const gloss = c => { const m = new THREE.MeshPhongMaterial({ color: c, shininess
 // Returns { root, j (joints), setFace(eyeL, eyeR, mouth), bends, look, anchors, dispose }
 export const HIP = 0.27, ANKLE = 0.178; // how high the legs begin, and how long they are down to the ankle
 export function buildPet(pet, { shadow = true } = {}) {
-  const look = lookOf(pet), sp = look.species, baby = pet.age === 'baby', root = new THREE.Group(), j = {}, disposables = [];
+  const look = lookOf(pet), sp = look.species, baby = pet.age === 'baby', root = new THREE.Group(), j = {}, disposables = [], cuts = { head: { value: 1 }, body: { value: 1 }, limb: { value: 1 } }; // cuts: how much of the fur is left under clothes
   const bends = { tail: { value: new THREE.Vector3(0, 0, 1) }, earL: { value: new THREE.Vector3(0, 0, 1) }, earR: { value: new THREE.Vector3(0, 0, 1) } };
-  const add = (parent, geo, m, p = [0, 0, 0], r = [0, 0, 0]) => { const o = mesh(geo, m, shadow); o.position.set(...p); o.rotation.set(...r); parent.add(o); disposables.push(geo, m); if (m.userData.depth) { o.customDepthMaterial = m.userData.depth; disposables.push(m.userData.depth); } return o; };
+  const add = (parent, geo, m, p = [0, 0, 0], r = [0, 0, 0]) => { const o = mesh(geo, m, shadow); o.position.set(...p); o.rotation.set(...r); parent.add(o); disposables.push(geo, m); if (m.userData.depth) { o.customDepthMaterial = m.userData.depth; disposables.push(m.userData.depth); } if (m.userData.u && !m.userData.bare) { const f = furOn(geo, m, m.userData.kind, sp, { bend: m.userData.bend, BEND, eye: m.userData.kind === 'head' ? [sp === 'bird' ? 0.52 : 0.46, sp === 'bunny' ? 0.05 : 0.02, 0.33, 0.37] : null, cut: m.userData.kind === 'head' ? cuts.head : m.userData.kind === 'body' ? cuts.body : m.userData.kind === 'limb' ? cuts.limb : undefined }); o.add(f); disposables.push(f.material, f); } return o; };
   const joint = (name, parent, p) => { const g = new THREE.Group(); g.position.set(...p); parent.add(g); j[name] = g; return g; };
   const hR = HEAD.r.slice(), bR = BODY.r.slice();
   if (sp === 'bird') { bR[0] = 0.37; bR[1] = 0.36; bR[2] = 0.33; }
@@ -236,7 +239,7 @@ export function buildPet(pet, { shadow = true } = {}) {
       const e = joint(n, head, headPoint(s * 0.55, 1.02, -0.06, hR).toArray()); e.rotation.set(-0.10, 0, -s * 0.16); e.userData.rest = e.rotation.clone();
       const L = 0.72; bends[n].value.set(-0.25, 0, L);
       add(e, leafGeo(0.125, L, 0.06), coatMaterial(look, 'ear', [0.125, L, 0.06], { bend: bends[n], fur: furEar(s) }));
-      add(e, leafGeo(0.07, L * 0.82, 0.024), coatMaterial({ ...look, pattern: 'solid' }, 'limb', [1, 1, 1], { bend: bends[n], fur: PINK }), [0, 0.03, 0.045]);
+      const pink = coatMaterial({ ...look, pattern: 'solid' }, 'limb', [1, 1, 1], { bend: bends[n], fur: PINK }); pink.userData.bare = true; add(e, leafGeo(0.07, L * 0.82, 0.024), pink, [0, 0.03, 0.045]);
     } else if (sp === 'bear') {
       const e = joint(n, head, headPoint(s * 0.92, 0.74, -0.02, hR).toArray()); e.rotation.set(0, s * 0.3, -s * 0.5); e.userData.rest = e.rotation.clone();
       add(e, G.sph(1, 22, 16).scale(0.165, 0.165, 0.09), coatMaterial(look, 'ear', [0.2, 0.2, 0.2], { fur: furEar(s) }), [0, 0.06, 0]);
@@ -280,7 +283,7 @@ export function buildPet(pet, { shadow = true } = {}) {
   setFace('open', 'open', 'smile');
   if (baby) { root.scale.setScalar(0.8); neck.scale.setScalar(1.13); }
   const size = baby ? 0.8 : 1;
-  return { root, j, bends, look, setFace, hR, bR, size, baby, species: sp, dispose: () => disposables.forEach(d => d.dispose()) };
+  return { root, j, bends, look, setFace, hR, bR, size, baby, species: sp, cuts, dispose: () => disposables.forEach(d => d.dispose()) };
 }
 
 const plainCache = new Map();

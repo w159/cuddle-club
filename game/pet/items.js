@@ -95,6 +95,7 @@ export function dressPet(P, pet) {
   ['hat', 'face', 'neck', 'body'].forEach(slot => { const f = SETS[slot][pet[slot]]; if (!f) return; const [g, m, extra, more] = f(k), par = slot === 'hat' || slot === 'face' ? P.j.skull : P.j.hips; put(par, g, m || cloth); if (extra) put(par, extra[0], extra[1], extra[2]);
     if (more && more.arm && P.species !== 'bird') { put(P.j.armL, more.arm, more.armMat || cloth); put(P.j.armR, more.arm.clone(), more.armMat || cloth); }
     if (more && more.wing) { P.wings = [-1, 1].map(s => { const h = new THREE.Group(); h.position.set(more.wingAt[0] * s, more.wingAt[1], more.wingAt[2]); const o = mesh(more.wing.clone(), wingMat); o.scale.set(s, 1, 1); h.add(o); P.j.hips.add(h); P.worn.push(h); return h; }); } });
+  P.cuts.head.value = /^(none|undefined|bow|flower|headphones|bunnyears|tiara|unicorn)$/.test(String(pet.hat)) ? 1 : 0.35; P.cuts.body.value = /^(sweater|jersey|overalls|hoodie|dress|armor)$/.test(pet.body) ? 0.3 : 1; // fur lies flat under a hat and under clothes
   ['earL', 'earR', 'tuft'].forEach(e => { if (P.j[e]) P.j[e].visible = !(HIDE_EARS[pet.hat] || (e === 'tuft' && !['none', 'bow', 'flower', undefined].includes(pet.hat))); });
 }
 const wingMat = mat({ side: THREE.DoubleSide, transparent: true, opacity: 0.86 });

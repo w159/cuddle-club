@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.js';
 import { U } from './light.js';
 
 export const LAYER = ['grass', 'litter', 'dirt', 'sand', 'rock', 'redrock', 'snow', 'wood', 'bark', 'stone', 'plaster', 'paint', 'cloth', 'metal', 'clay', 'straw'], SIDE = 512;
-export const KIND = Object.fromEntries(LAYER.map((n, i) => [n, i + 1])); // 0 is a smooth thing with no pattern
+export const KIND = { ...Object.fromEntries(LAYER.map((n, i) => [n, i + 1])), gloss: 17, gold: 18 }; // 0 is a smooth thing with no pattern, gloss is glazed or wet, gold is polished metal
 // one picture covers so many metres; how deep its surface goes; how much of its own colour shows
 const HOW = { wood: [1.5, 0.8, 0.75], bark: [1.7, 1.1, 0.8], stone: [1.9, 0.9, 0.9], plaster: [2.4, 0.7, 0.8], paint: [2.1, 0.6, 0.8], cloth: [0.62, 0.9, 0.8], metal: [1.6, 0.5, 0.6], clay: [1.8, 0.8, 0.9], straw: [1.3, 1.1, 0.8] };
 const vec = n => { const h = HOW[n] || [2.6, 1, 1]; return `vec3( ${(1 / h[0]).toFixed(4)}, ${h[1].toFixed(2)}, ${h[2].toFixed(2)} )`; };
@@ -33,7 +33,7 @@ if ( vKind < - 0.5 ) { // a sprig of leaves, cut out of its picture. Far away th
   vec3 c = lf.rgb / max( lf.a, 0.02 ); diffuseColor.rgb *= c * c * 3.0; normal = normalize( vNormal ); rough = 0.58; through = diffuseColor.rgb * mix( vec3( 1.0 ), vec3( 1.3, 1.35, 0.45 ), step( diffuseColor.r, diffuseColor.g ) );
   #endif
 } else { float gray = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ); diffuseColor.rgb = mix( vec3( gray ), diffuseColor.rgb, 0.90 ) * 0.93; // no paint is as pure and bright as light on a screen
-  int k = int( vKind + 0.5 ) - 1; if ( k >= 0 && uFine > 0.5 ) { vec3 how = HOW[ k ]; vec3 q = vec3( vMu * how.x, float( k ) ); vec3 c = texture( tMat, q ).rgb; diffuseColor.rgb *= mix( vec3( 1.0 ), c * c * 3.0, how.z ); vec4 s = texture( tMatN, q ); float near = smoothstep( 46.0, 14.0, vViewPosition.z );
+  int k = int( vKind + 0.5 ) - 1; if ( k > 15 ) { rough = k == 16 ? 0.24 : 0.30; metal = k == 17 ? 1.0 : 0.0; } else if ( k >= 0 && uFine > 0.5 ) { vec3 how = HOW[ k ]; vec3 q = vec3( vMu * how.x, float( k ) ); vec3 c = texture( tMat, q ).rgb; diffuseColor.rgb *= mix( vec3( 1.0 ), c * c * 3.0, how.z ); vec4 s = texture( tMatN, q ); float near = smoothstep( 46.0, 14.0, vViewPosition.z );
     if ( near > 0.0 ) normal = bumpBy( normal, ( s.xy * 2.0 - 1.0 ) * how.y * near, vMu ); rough = s.z; occ *= s.w; if ( k == ${KIND.metal - 1} ) { metal = 0.92; rough = clamp( rough, 0.24, 1.0 ); } }
   }
 #endif`;
