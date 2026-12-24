@@ -36,6 +36,15 @@ if ( vKind < - 0.5 ) { // a sprig of leaves, cut out of its picture. Far away th
   int k = int( vKind + 0.5 ) - 1; if ( k > 15 ) { rough = k == 16 ? 0.24 : 0.30; metal = k == 17 ? 1.0 : 0.0; } else if ( k >= 0 && uFine > 0.5 ) { vec3 how = HOW[ k ]; vec3 q = vec3( vMu * how.x, float( k ) ); vec3 c = texture( tMat, q ).rgb; diffuseColor.rgb *= mix( vec3( 1.0 ), c * c * 3.0, how.z ); vec4 s = texture( tMatN, q ); float near = smoothstep( 46.0, 14.0, vViewPosition.z );
     if ( near > 0.0 ) normal = bumpBy( normal, ( s.xy * 2.0 - 1.0 ) * how.y * near, vMu ); rough = s.z; occ *= s.w; if ( k == ${KIND.metal - 1} ) { metal = 0.92; rough = clamp( rough, 0.24, 1.0 ); } }
   }
+#endif
+#ifdef CC_LAND
+#ifndef CC_PATH
+#define CC_PATH false
+#endif
+{ // land without patterns of its own: turf on top, rock on the sides, tinted by what is painted there
+  vec3 N = inverseTransformDirection( normal, viewMatrix ), w = vWorld; float steep = smoothstep( 0.72, 0.52, N.y ); bool ax = abs( N.x ) > abs( N.z ); vec2 q = steep > 0.5 ? ( ax ? w.zy : w.xy ) * 0.20 : w.xz * 0.72; float k = steep > 0.5 ? ${KIND.rock - 1}.0 : ( CC_PATH ) ? ${KIND.stone - 1}.0 : CC_LAND;
+  vec3 c = texture( tMat, vec3( q, k ) ).rgb; vec4 s = texture( tMatN, vec3( q, k ) ); c *= c; float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) / ( steep > 0.5 ? 0.20 : k == ${KIND.sand - 1}.0 ? 0.55 : k == ${KIND.stone - 1}.0 ? 0.33 : 0.17 ); diffuseColor.rgb *= mix( 1.0, clamp( l, 0.25, 1.9 ), 0.8 ); vec2 t = s.xy * 2.0 - 1.0; float near = smoothstep( 60.0, 12.0, vViewPosition.z );
+  vec3 b = steep > 0.5 ? ( ax ? vec3( 0.0, t.y, t.x ) : vec3( t.x, t.y, 0.0 ) ) : vec3( t.x, 0.0, t.y ); normal = normalize( ( viewMatrix * vec4( normalize( N + b * near * 0.7 ), 0.0 ) ).xyz ); rough = clamp( s.z, 0.45, 1.0 ); occ *= s.w; }
 #endif`;
 CH.fog_pars_vertex += '\n#ifdef CC_MATTER\nattribute vec3 aMat; varying vec2 vMu; flat varying float vKind;\n#endif\n';
 CH.fog_vertex += '\n#ifdef CC_MATTER\nvMu = aMat.xy; vKind = aMat.z;\n#endif\n';

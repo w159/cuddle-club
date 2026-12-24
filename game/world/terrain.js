@@ -174,7 +174,7 @@ function groundMaterial(maskTex) {
       // the edge of the water: wet sand is dark and mirrors the sky
       float wet = 1.0 - smoothstep( 0.10, 0.62, vW.y - max( uSea, 0.0 ) + ( n1 - 0.5 ) * 0.5 - 0.05 * sin( uTime * 1.3 + w.x * 0.2 ) ); wet *= 1.0 - cliff; g *= 1.0 - 0.52 * wet; sl.z = mix( sl.z, 0.24, wet * 0.9 ); sN *= 1.0 - wet * 0.8;
       // snow glitters: single crystals throw the sun at you, others a step further on
-      if ( drift > 0.4 && cliff < 0.5 ) { float s1 = texture2D( tTile, w * 1.9 ).a * texture2D( tTile, w * 1.7 + cameraPosition.xz * 0.02 ).a; gl = smoothstep( 0.50, 0.62, s1 ) * smoothstep( 26.0, 8.0, dist ) * ( 1.0 - uNight * 0.7 ) * drift; }
+      if ( drift > 0.4 && cliff < 0.5 ) { vec2 cell = floor( w * 34.0 ), o = fract( w * 34.0 ) - 0.5; float s1 = fract( sin( dot( cell, vec2( 127.1, 311.7 ) ) ) * 43758.5 ), s2 = fract( s1 * 91.7 + dot( cameraPosition, vec3( 0.21, 0.17, 0.23 ) ) ); gl = step( 0.93, s1 ) * smoothstep( 0.10, 0.0, abs( s2 - 0.5 ) ) * smoothstep( 0.45, 0.1, length( o ) ) * 2.2 * smoothstep( 16.0, 4.0, dist ) * ( 1.0 - uNight * 0.7 ) * drift; }
       diffuseColor.rgb = g; rough = clamp( sl.z, 0.2, 1.0 ); occ *= mix( 1.0, hol, 0.9 ); totalEmissiveRadiance += vec3( 0.9, 0.95, 1.0 ) * gl * 1.4;
       normal = normalize( ( viewMatrix * vec4( normalize( N + sN * 0.95 * smoothstep( 70.0, 12.0, dist ) ), 0.0 ) ).xyz ); }`);
   };

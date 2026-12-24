@@ -1,10 +1,10 @@
 // Shared tools: materials, wind, colour helpers and a geometry builder. How light falls on things is in light.js.
 import * as THREE from '../vendor/three.js';
 
-import { U, told, NO_ISLE, wear, Air, ROOM } from './light.js';
+import { U, told, NO_ISLE, wear, expose, Air, ROOM } from './light.js';
 import { flow, guess, KIND } from './matter.js';
 export { KIND };
-export { U, told, told as onIsle, NO_ISLE, wear, Air, ROOM };
+export { U, told, told as onIsle, NO_ISLE, wear, expose, Air, ROOM };
 
 export const NOISE = /* glsl */`
 float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
@@ -62,6 +62,8 @@ export function mat(opts = {}) {
   }
   return m;
 }
+// glass, glaze, noses and pearls: smooth things that mirror the sky
+export const wet = ({ shininess, specular, vertexColors = false, ...o }) => mat({ matter: false, rim: false, rough: shininess > 90 ? 0.12 : 0.2, vertexColors, ...o });
 const swayVertex = (vs, sway, push, leaf) => 'uniform float uTime; uniform float uWind; uniform vec3 uPlayer;\n' + vs.replace('#include <begin_vertex>', `
   vec3 transformed = vec3( position );
   {
@@ -137,7 +139,7 @@ export class Builder {
     g.applyMatrix4(_m.compose(_p.set(...p), _q.setFromEuler(_e.set(...r)), _s));
     this.parts.push(g); return this;
   }
-  build() { const g = THREE.mergeGeometries(this.parts, false); g.computeBoundingSphere(); g.computeBoundingBox(); return g; }
+  build() { this.parts.forEach(g => { if (!g.attributes.aMat) g.setAttribute('aMat', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)); }); const g = THREE.mergeGeometries(this.parts, false); g.computeBoundingSphere(); g.computeBoundingBox(); return g; }
 }
 
 // short names for primitives

@@ -1,6 +1,6 @@
 // The 3D pets: six species built from soft shapes, coloured by a procedural coat shader.
 import { furOn, hairMap, HAIR } from './fur.js';
-import { THREE, U, G, NOISE, Builder, col, shade, lum, mesh, mat, clamp, onIsle } from '../gfx/core.js';
+import { THREE, U, G, NOISE, Builder, col, shade, lum, mesh, mat, clamp, onIsle, wet } from '../gfx/core.js';
 
 export const SPECIES = ['cat', 'dog', 'bunny', 'bird', 'bear', 'fox'];
 const PAT = { solid: 0, stripes: 1, spots: 2, patches: 3, tuxedo: 4 };
@@ -182,7 +182,7 @@ export function lookOf(pet) {
   return { species, fur, fur2: hex(pet.fur2, '#fbf7f2'), pattern, eyes: hex(pet.eyes, '#4caf50'), dark: lum(fur) < 0.07,
     light: pattern === 'tuxedo' ? '#ffffff' : fox ? '#fff7ee' : '#' + shade(fur, 0.62).getHexString(), tip: pattern === 'tuxedo' ? '#ffffff' : fox ? '#553a4a' : fur };
 }
-const gloss = c => { const m = new THREE.MeshPhongMaterial({ color: c, shininess: 90, specular: '#777777' }); return m; };
+const gloss = c => { const m = wet({ color: c, shininess: 90, specular: '#777777' }); return m; };
 
 // Returns { root, j (joints), setFace(eyeL, eyeR, mouth), bends, look, anchors, dispose }
 export const HIP = 0.27, ANKLE = 0.178; // how high the legs begin, and how long they are down to the ankle

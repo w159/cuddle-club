@@ -13,6 +13,7 @@ export const U = {
   time: num(0), wind: num(1), eye: V3(), player: V3(0, -100, 0), skyTint: { value: new THREE.Color('#cfeaff') },
   night: num(0),
   lamp: num(0), // how strongly the lamps shine: 0 by day and inside
+  bulb: num(1), // the light of things that glow, against how wide the eye is open
   isle: num(null), // the light map of the island being drawn, see world/glow.js
   isleS: num(264), // how many metres that map is wide
   tile: num(null), // soft noise that repeats
@@ -39,8 +40,11 @@ export const ROOM = new Air(); ROOM.dream(h => { const k = 0.35 + 0.5 * h; retur
 // every picture is drawn in the air of the scene it belongs to
 export function wear(a = ROOM) { U.air.value = a.tex; U.sh.value = a.sh; U.sunDir.value = a.dir; U.sunAz.value = a.az; U.sunTint.value = a.tint; U.back.value = a.back; U.haze.value = a.haze; U.cover.value = a.cover; U.sea.value = a.sea; }
 
+export function expose(r, eye) { r.toneMappingExposure = eye; U.bulb.value = 1 / eye; }
+
 // ---------- pieces for any shader ----------
 export const AIR = /* glsl */`
+#define LIGHT_OF_DAY
 uniform sampler2D tAir; uniform vec3 uSunDir, uSunTint, uBack; uniform vec2 uSunAz; uniform vec4 uHaze;
 float hazeGlow( float nu ) { const float g = 0.76; float k = 1.0 + g * g - 2.0 * g * nu; return ( 1.0 - g * g ) / ( 12.566 * k * sqrt( k ) ); }
 vec3 airSky( vec3 d ) { // the light that comes from a direction of the sky, clouds and the sun's own disc left out
@@ -72,8 +76,9 @@ vec3 film( vec3 c ) { // a curve with a soft foot and shoulder on each colour, a
   float w = max( b.r, max( b.g, b.b ) ); b = mix( b, vec3( m ), smoothstep( 0.8, 2.2, w ) ); return saturate( mix( a, b, 0.42 ) );
 }
 vec3 LinearToneMapping( vec3 c ) { return film( c ); } vec3 ReinhardToneMapping( vec3 c ) { return film( c ); } vec3 CineonToneMapping( vec3 c ) { return film( c ); } vec3 ACESFilmicToneMapping( vec3 c ) { return film( c ); } vec3 AgXToneMapping( vec3 c ) { return film( c ); } vec3 NeutralToneMapping( vec3 c ) { return film( c ); } vec3 CustomToneMapping( vec3 c ) { return film( c ); }`;
-// small shaders of our own only name the second of these two steps, so it does both
-const enc = CH.colorspace_fragment, tone = CH.tonemapping_fragment; CH.tonemapping_fragment = ''; CH.colorspace_fragment = tone + '\n' + enc; CH.fog_fragment = '';
+// small shaders of our own only name the second of these two steps, so it does both. Those that work with real light (they use AIR) go
+// through the film; sparks, halos and signs are colours already
+const enc = CH.colorspace_fragment, tone = CH.tonemapping_fragment; CH.tonemapping_fragment = ''; CH.colorspace_fragment = `#if defined( LAMBERT ) || defined( LIGHT_OF_DAY )\n${tone}\n#endif\n${enc}`; CH.fog_fragment = '';
 
 // ---------- the one shader for solid things ----------
 CH.fog_pars_vertex += '\n#ifdef LAMBERT\nvarying vec3 vWorld;\n#endif\n';
@@ -102,7 +107,7 @@ uniform vec3 diffuse, emissive; uniform float opacity;
 #include <normal_pars_fragment>
 #include <shadowmap_pars_fragment>
 #include <clipping_planes_pars_fragment>
-varying vec3 vWorld, vViewPosition; uniform sampler2D tIsle, tTile; uniform float uLamp, uSnow, uIsleS, uCover, uSea, uTime, uFine;
+varying vec3 vWorld, vViewPosition; uniform sampler2D tIsle, tTile; uniform float uLamp, uBulb, uSnow, uIsleS, uCover, uSea, uTime, uFine;
 ${AIR} ${SOFT}
 #include <matter_pars>
 #ifndef ROUGH
@@ -185,8 +190,8 @@ void main() {
   #else
     vec3 teal = vec3( 0.12, 0.86, 0.76 );
   #endif
-  sum += dif * ( vec3( 1.0, 0.50, 0.17 ) * isl.r * 1.5 + teal * isl.a * 0.55 ) * uLamp * ( 1.0 - smoothstep( 1.8, 6.0, up ) ) * ( 0.72 + 0.28 * dot( normal, normalize( vec3( 0.0, 0.55, 0.85 ) ) ) ) * occ;
-  sum += totalEmissiveRadiance;
+  sum += dif * ( vec3( 1.0, 0.50, 0.17 ) * isl.r * 0.62 + teal * isl.a * 0.30 ) * uLamp * ( 1.0 - smoothstep( 1.8, 6.0, up ) ) * ( 0.72 + 0.28 * dot( normal, normalize( vec3( 0.0, 0.55, 0.85 ) ) ) ) * occ;
+  sum += totalEmissiveRadiance * uBulb; // a lamp looks as bright to a wide open eye as to a narrow one, so it is told in what the picture shows
   #include <water_fragment>
   sum = inAir( sum, vWorld, cameraPosition );
   gl_FragColor = vec4( sum, diffuseColor.a );
@@ -217,7 +222,7 @@ CH.matter_pars = ''; CH.matter_fragment = '';
 THREE.ShaderLib.lambert.fragmentShader = LIT;
 
 // what every such material has to be told. Materials with a shader patch of their own call this first
-export function told(s) { Object.assign(s.uniforms, airUniforms(), { tIsle: U.isle, uIsleS: U.isleS, uLamp: U.lamp, uSnow: U.snow, uCover: U.cover, uSea: U.sea, tTile: U.tile, uTime: U.time, tMat: U.mat, tMatN: U.matN, tLeaf: U.leaf, uFine: U.fine }); }
+export function told(s) { Object.assign(s.uniforms, airUniforms(), { tIsle: U.isle, uIsleS: U.isleS, uLamp: U.lamp, uBulb: U.bulb, uSnow: U.snow, uCover: U.cover, uSea: U.sea, tTile: U.tile, uTime: U.time, tMat: U.mat, tMatN: U.matN, tLeaf: U.leaf, uFine: U.fine }); }
 THREE.MeshLambertMaterial.prototype.onBeforeCompile = told;
 // a blank light map, for rooms and pictures that are not on the island
 export const NO_ISLE = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); NO_ISLE.needsUpdate = true; U.isle.value = NO_ISLE; U.tile.value = NO_ISLE; wear(ROOM);

@@ -1,10 +1,10 @@
 // Clothes and accessories in 3D. Each maker gets a kit with the pet's sizes and outfit colour and returns parts to attach.
-import { THREE, G, Builder, mat, col, shade, mesh, starShape, heartShape, clamp } from '../gfx/core.js';
+import { THREE, G, Builder, mat, col, shade, mesh, starShape, heartShape, clamp, wet } from '../gfx/core.js';
 import { headPoint, BODY } from './model.js';
 import { blossom } from '../world/models.js';
 
 const PI = Math.PI, GOLD = ['#f0a81c', '#ffe07a'];
-const cloth = mat(), shiny = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 80, specular: '#666666' }), glass = new THREE.MeshPhongMaterial({ color: '#bfe8ff', transparent: true, opacity: 0.26, shininess: 120, specular: '#ffffff', depthWrite: false }), lens = new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.72, shininess: 120, specular: '#ffffff' });
+const cloth = mat(), shiny = wet({ vertexColors: true, shininess: 80, specular: '#666666' }), glass = wet({ color: '#bfe8ff', transparent: true, opacity: 0.26, shininess: 120, specular: '#ffffff', depthWrite: false }), lens = wet({ vertexColors: true, transparent: true, opacity: 0.72, shininess: 120, specular: '#ffffff' });
 const bow = (b, x, y, z, s, c, r = [0, 0, 0]) => { const q = new Builder(); [-1, 1].forEach(k => q.add(G.sph(1, 14, 10), [shade(c, -0.15), shade(c, 0.15)], { p: [k * 0.62, 0, 0], s: [0.55, 0.42, 0.22], r: [0, 0, k * 0.25] })); q.add(G.sph(0.24, 10, 8), shade(c, -0.2)); b.put(q.build(), { p: [x, y, z], s, r }); };
 const onHead = (hR, yaw, pitch, lift = 0) => headPoint(yaw, pitch, lift, hR).toArray();
 // a shell that hugs the head: rows from pitch a to b
