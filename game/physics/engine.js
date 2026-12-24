@@ -113,7 +113,7 @@ export class Engine {
   solve(round) {
     for (const j of this.joints) this.jointSolve(j);
     for (let i = 0; i < this.n; i++) {
-      const c = this.hits[i], { a, b } = c; let dv = 0, p, d;
+      const c = this.hits[i]; let dv = 0, p, d;
       // rubbing: never more than the grip times how hard the two are pressed together
       const top = c.mu * c.pn; if (top > 0 || c.j1 || c.j2) { rel(c); const v1 = rv.x * c.sx + rv.y * c.sy + rv.z * c.sz, v2 = rv.x * c.qx + rv.y * c.qy + rv.z * c.qz; let n1 = c.j1 - v1 * c.k1, n2 = c.j2 - v2 * c.k2; const l = sqrt(n1 * n1 + n2 * n2); if (l > top) { n1 *= top / l; n2 *= top / l; } const d1 = n1 - c.j1, d2 = n2 - c.j2; c.j1 = n1; c.j2 = n2; give(c, c.sx * d1 + c.qx * d2, c.sy * d1 + c.qy * d2, c.sz * d1 + c.qz * d2); }
       if (c.roll && c.pn > 0) this.rolls(c); dv = relN(c); p = c.pn; d = (c.to - dv) * c.kn; c.pn = Math.max(0, p + d); d = c.pn - p; give(c, c.nx * d, c.ny * d, c.nz * d);
@@ -161,7 +161,7 @@ export class Engine {
   under(x, z, feet, r, step) { let best = null, top = -1e9; for (const b of this.bodies) { if (b.kind !== 2 || b.off || b.away || b.fixed) continue; const dx = x - b.p.x, dz = z - b.p.z; if (abs(dx) > b.R0 + r || abs(dz) > b.R0 + r || b.p.y - b.R0 > feet + step) continue; const up = topOf(b, x, z); if (up !== null && up <= feet + step && up > top) { top = up; best = b; } } this.top = top; return best; }
 }
 let ids = 0;
-const rv = V(), W1 = V(), o1 = V();
+const rv = V(), W1 = V();
 const matOf = o => o.mat ? (typeof o.mat === 'string' ? (o.mat = MAT[o.mat]) : o.mat) : o.bounce ? MAT.spring : o.tree || o.surface === 'wood' ? MAT.wood : o.surface === 'snow' ? MAT.cloud : MAT.stone;
 function quad(J, x, y, z) { return x * (J[0] * x + J[1] * y + J[2] * z) + y * (J[1] * x + J[3] * y + J[4] * z) + z * (J[2] * x + J[4] * y + J[5] * z); }
 function turnK(b, rx, ry, rz, nx, ny, nz) { if (!b.lx) return 0; return quad(b.J, ry * nz - rz * ny, rz * nx - rx * nz, rx * ny - ry * nx); }
