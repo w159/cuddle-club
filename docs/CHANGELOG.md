@@ -1,5 +1,13 @@
 # Changelog
 
+## Next, branch feature/real-physics: one set of real laws for everything that moves
+
+- A physics engine of our own replaces about 40 separate made-up movements. Pets, balls, sleds, swings, falling cookies, honey jars, bells, parcels, tumbleweeds, confetti, petals and snow all fall, bounce, roll, slide, float and drift by the same laws, at true weights and sizes.
+- About 125 things to play with on both islands and in the clubhouse: crates and hay to stack, skittles, dominoes, a seesaw, rafts, buoys, a tyre on a rope, beach balls, snowballs that grow, ice blocks, pumpkins, balloons, building blocks. Push, kick, lift, throw and stack them. They go home by themselves.
+- Water has moving waves with real lift. Pets, rafts and the little boat ride on them.
+- Swimming, running, jumping and the camera are as quick as before. Every game can still be won with the same medals.
+- Fixed on the way: a cookie could carry a negative number, a ball in Star Kick could start against a tree, and the glider leaned out of its turns.
+
 ## v19, branch feature/second-island: a second island, the Drift
 
 - When all 50 Star Lights are home, a cloud boat waits at the end of the pier. It sails to the Drift: isles that float over a sea of clouds, where it is always night. A child who already has 50 finds the boat there at the next visit. Nothing changes for a child who is still collecting.
