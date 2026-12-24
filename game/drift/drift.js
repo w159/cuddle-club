@@ -1,6 +1,6 @@
 // The Drift while you play. It is a stage like the clubhouse: main.js draws it in place of the island. It answers to the same names as
 // game.js (player, rig, hud, fx, W, act ...), so the talk boxes, the photo mode and the activity runner work here as they are.
-import { THREE, U, Builder, G, clamp, lerp, damp, mesh, smooth, wet } from '../gfx/core.js';
+import { THREE, BARE, U, Builder, G, clamp, lerp, damp, mesh, smooth, wet } from '../gfx/core.js';
 import { Game } from '../game.js';
 import { FX } from '../play/fx.js';
 import { Player } from '../play/player.js';
@@ -40,7 +40,7 @@ export class Drift {
  
   get walk() { return true; } // the stick and the buttons work here
   resize(w, h) { if (A.stage === this && !this.here) this.shown(); this.rig.aspect(w / h); this.W.halos.px.value = h * A.renderer.getPixelRatio(); this.tier(); }
-  tier() { const t = A.tier ?? 2, sun = this.W.sky.sun, far = this.W.sky.farSun; sun.castShadow = far.castShadow = t > 0; far.shadow.needsUpdate = true; (this.W.grass || []).forEach(o => { o.visible = t > 0; }); this.W.blades.set(...(A.blades || [0, 0])); }
+  tier() { const t = A.tier ?? 2, sun = this.W.sky.sun, far = this.W.sky.farSun; sun.castShadow = far.castShadow = !BARE.on; far.shadow.needsUpdate = true; (this.W.grass || []).forEach(o => { o.visible = t > 0; }); this.W.blades.set(...(A.blades || [0, 0])); }
   shown() { this.here = true; const h = this.hud; h.h.classList.add('indrift'); this.keepMap = A.mapImg; A.mapImg = this.map; if (!this.pills) { this.pills = el(`<div class="dpills"><div class="pill" id="d-song" aria-label="Parts of the song">${icon('note')}<span></span></div><div class="pill" id="d-pearl" aria-label="Moon pearls">${icon('pearl')}<span></span></div></div>`); } $('.pills', h.h).prepend(this.pills); this.count(); U.night.value = 1; this.tier(); if (this.mode !== 'cut') { h.show(true); } this.home.syncInput(); this.song(); loadIndex().then(ix => { if (ix && Object.values(ix).some(l => l[0] === 'drift')) loadPack('drift'); }); }
   close() { this.here = false; this.hud.h.classList.remove('indrift'); if (this.pills) this.pills.remove(); A.mapImg = this.keepMap || A.mapImg; if (this.leave) { const f = this.leave; this.leave = null; f(); } loop('wind', 0); this.hud.setAct(null); this.hud.setGoal(); }
   count() { if (!this.pills) return; const d = D(), a = $('#d-song', this.pills), b = $('#d-pearl', this.pills); $('span', a).innerHTML = d.done ? 'Whole!' : `${d.songs.length}<small> / 5</small>`; $('span', b).innerHTML = `${d.pearls.length}<small> / ${PEARLS.length}</small>`; }

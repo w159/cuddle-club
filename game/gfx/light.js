@@ -23,7 +23,7 @@ export const U = {
   haze: { value: new THREE.Vector4(0, 0, 0, 0) }, // how much red, green and blue the air takes away in each metre, and how high it lies
   cover: num(0), // how dark the shade of the clouds is that drifts over the land
   sea: num(-1000), // how high the water stands here
-  mat: num(null), matN: num(null), leaf: num(null), fine: num(1), fur: num(14), // the pictures of matter (gfx/matter.js), and whether there is strength for the small things
+  mat: num(null), matN: num(null), leaf: num(null), fine: num(1), shade: num(1), fur: num(14), // the pictures of matter (gfx/matter.js), and whether there is strength for the small things
 };
 
 // ---------- one sky with its light: the island's, the Drift's, a room's ----------
@@ -107,7 +107,7 @@ uniform vec3 diffuse, emissive; uniform float opacity;
 #include <normal_pars_fragment>
 #include <shadowmap_pars_fragment>
 #include <clipping_planes_pars_fragment>
-varying vec3 vWorld, vViewPosition; uniform sampler2D tIsle, tTile; uniform float uLamp, uBulb, uSnow, uIsleS, uCover, uSea, uTime, uFine;
+varying vec3 vWorld, vViewPosition; uniform sampler2D tIsle, tTile; uniform float uLamp, uBulb, uSnow, uIsleS, uCover, uSea, uTime, uFine, uShade;
 #ifdef CC_BARE
 #define FINE false
 #define SHINY ( rough < 0.45 )
@@ -134,7 +134,7 @@ float shadeAt( sampler2DShadow m, vec2 size, float bias, float wide, vec4 q ) {
 float sunSeen() { // how much of the sun this spot sees: the fine map round the pet, the wide one for the rest of the land, and the clouds
   float s = 1.0;
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-    if ( receiveShadow ) {
+    if ( receiveShadow && uShade > 0.5 ) {
       DirectionalLightShadow a = directionalLightShadows[ 0 ]; vec3 c = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w; vec2 e = abs( c.xy - 0.5 ) * 2.0; float out0 = smoothstep( 0.86, 0.98, max( e.x, e.y ) );
       if ( out0 < 1.0 ) s = shadeAt( directionalShadowMap[ 0 ], a.shadowMapSize, a.shadowBias, a.shadowRadius, vDirectionalShadowCoord[ 0 ] );
       #if NUM_DIR_LIGHT_SHADOWS > 1
@@ -252,7 +252,7 @@ export const BARE = { on: false, soft: [] }; // soft: materials with see-through
 export const bare = () => { BARE.on = true; BARE.soft.forEach(m => { m.alphaToCoverage = false; }); THREE.ShaderLib.lambert.fragmentShader = '#define CC_BARE\n' + LIT; };
 
 // what every such material has to be told. Materials with a shader patch of their own call this first
-export function told(s) { Object.assign(s.uniforms, airUniforms(), { tIsle: U.isle, uIsleS: U.isleS, uLamp: U.lamp, uBulb: U.bulb, uSnow: U.snow, uCover: U.cover, uSea: U.sea, tTile: U.tile, uTime: U.time, tMat: U.mat, tMatN: U.matN, tLeaf: U.leaf, uFine: U.fine }); }
+export function told(s) { Object.assign(s.uniforms, airUniforms(), { tIsle: U.isle, uIsleS: U.isleS, uLamp: U.lamp, uBulb: U.bulb, uSnow: U.snow, uCover: U.cover, uSea: U.sea, tTile: U.tile, uTime: U.time, tMat: U.mat, tMatN: U.matN, tLeaf: U.leaf, uFine: U.fine, uShade: U.shade }); }
 THREE.MeshLambertMaterial.prototype.onBeforeCompile = told;
 // a blank light map, for rooms and pictures that are not on the island
 export const NO_ISLE = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); NO_ISLE.needsUpdate = true; U.isle.value = NO_ISLE; U.tile.value = NO_ISLE; wear(ROOM);
