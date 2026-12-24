@@ -10,6 +10,7 @@ import { fountainWater } from './water.js';
 import { Life } from './life.js';
 import { PLACES, ZONES, MESAS, ISLETS } from './layout.js';
 import { Solids } from './collide.js';
+import { height as swell } from '../physics/waves.js';
 
 // columns of rising wind: x, z, radius, top height
 export const DRAFTS = [[52, 10, 2.6, 13], [76, 8, 2.8, 17], [93, 9, 2.6, 26], [66, -8, 2.4, 20], [-5, -24, 2.4, 17], [-70, 26, 2.4, 11], [-20, 60, 2.6, 13], [14, 94, 2.6, 12], [30, 24, 2.4, 13], [-34, -34, 2.6, 24]];
@@ -26,6 +27,7 @@ export class World {
     this.spots = []; this.far = [0, 26, 40][quality] ?? 40; this.time = 0; this.drafts(); this.melts();
   }
   ground(x, z) { return this.T.height(x, z); }
+  water(x, z) { const h = this.T.height(x, z); return h < 0 ? swell(x, z, U.time.value, -h) : 0; } // how high the water stands there now
   blocks(x, y, z) { if (this.T.height(x, z) > y - 0.25) return true; const l = this.solids.near(x, z); for (const o of l) { if (o.off || o.ghost || o.tree || o.R < 0.9 || y > o.y1 || y < o.y0 || (o.y1 - o.y0) < 1.2) continue; if (Solids.side(o, x, z, _t) < 0.2) return true; } return false; }
   lift(p) { for (const d of DRAFTS) { const k = Math.hypot(p.x - d[0], p.z - d[1]); if (k < d[2] + 0.6 && p.y < d[3]) return 6.5 * smooth(d[3], d[3] - 4, p.y) + 0.6; } return 0; }
   drafts() { // swirling ribbons show where the wind lifts

@@ -7,6 +7,7 @@ import { GRAV, AIR, MAT } from '../physics/laws.js';
 import { height as wave } from '../physics/waves.js';
 import { windAt } from '../physics/wind.js';
 import { PET } from './body.js';
+import { MODELS } from '../world/models.js';
 import { sfx } from '../audio.js';
 
 const PI = Math.PI, still = mat(), V3 = THREE.Vector3;
@@ -17,9 +18,9 @@ export const KIND = {
   crate: { shape: 'box', hx: 0.45, hy: 0.45, hz: 0.45, mat: 'wood', mass: 5, lift: 1, stack: 1, say: 'crate', look: () => planks(new Builder(), 0.45, 0.45, 0.45) },
   hay: { shape: 'box', hx: 0.72, hy: 0.42, hz: 0.46, mat: 'straw', mass: 4, lift: 1, stack: 1, say: 'hay', look: () => { const b = new Builder().add(G.rbox(1.44, 0.84, 0.92, 0.1, 3), (x, y, z) => col('#e8b84a').lerp(col('#ffe08f'), 0.5 + 0.5 * Math.sin(x * 23 + y * 31) * Math.sin(z * 27 + y * 9))); [-0.38, 0.38].forEach(x => b.add(G.rbox(0.05, 0.87, 0.95, 0.02, 1), '#c2542f', { p: [x, 0, 0] })); return b; } },
   block: { shape: 'box', hx: 0.27, hy: 0.27, hz: 0.27, mat: 'wood', mass: 0.6, lift: 1, stack: 1, say: 'block', tones: ['#ff6f59', '#ffc53d', '#35c081', '#38a9f5', '#8f6bf2', '#ff8fb0'], look: () => new Builder().add(G.rbox(0.54, 0.54, 0.54, 0.06, 2), ['#e8e4ee', '#ffffff']).add(G.rbox(0.36, 0.36, 0.56, 0.05, 1), '#fff8e8').add(G.rbox(0.56, 0.36, 0.36, 0.05, 1), '#fff8e8') },
-  pin: { shape: 'box', hx: 0.15, hy: 0.5, hz: 0.15, mat: 'wood', mass: 1.3, look: () => new Builder().add(G.lathe([[0, -0.5], [0.14, -0.5], [0.19, -0.3], [0.2, -0.12], [0.12, 0.14], [0.09, 0.24], [0.13, 0.36], [0.1, 0.47], [0, 0.5]], 22), ['#e9e6f0', '#ffffff']).add(G.tor(0.105, 0.025, 6, 20), '#ff4f5e', { p: [0, 0.19, 0], r: [PI / 2, 0, 0] }).add(G.tor(0.097, 0.022, 6, 20), '#ff4f5e', { p: [0, 0.27, 0], r: [PI / 2, 0, 0] }) },
+  pin: { shape: 'box', hx: 0.115, hy: 0.4, hz: 0.115, mat: 'wood', mass: 0.6, size: 0.8, look: () => new Builder().add(G.lathe([[0, -0.5], [0.14, -0.5], [0.19, -0.3], [0.2, -0.12], [0.12, 0.14], [0.09, 0.24], [0.13, 0.36], [0.1, 0.47], [0, 0.5]], 22), ['#e9e6f0', '#ffffff']).add(G.tor(0.105, 0.025, 6, 20), '#ff4f5e', { p: [0, 0.19, 0], r: [PI / 2, 0, 0] }).add(G.tor(0.097, 0.022, 6, 20), '#ff4f5e', { p: [0, 0.27, 0], r: [PI / 2, 0, 0] }) },
   domino: { shape: 'box', hx: 0.11, hy: 0.78, hz: 0.42, mat: 'wood', mass: 3, tones: ['#ff8a6b', '#ffd05e', '#6fd6a0', '#6cc0f5', '#b59af5'], look: () => { const b = new Builder().add(G.rbox(0.22, 1.56, 0.84, 0.05, 2), '#ffffff'); [[0.42, 0.18], [0.42, -0.18], [-0.4, 0]].forEach(([y, z]) => [-1, 1].forEach(e => b.add(G.sph(0.075, 10, 6), '#33416b', { p: [e * 0.105, y, z], s: [0.3, 1, 1] }))); return b; } },
-  bowl: { shape: 'ball', r: 0.4, mat: 'stone', mass: 6, lift: 1, say: 'ball', look: () => new Builder().add(G.sph(0.4, 30, 20), (x, y, z) => col('#2f4fae').lerp(col('#8fb8ff'), clamp(0.5 + 0.5 * Math.sin(x * 9 + Math.sin(y * 8) * 2) * Math.sin(z * 8)))).add(G.sph(0.06, 8, 6), '#141c3f', { p: [0.07, 0.37, 0.05], s: [1, 0.4, 1] }).add(G.sph(0.06, 8, 6), '#141c3f', { p: [-0.08, 0.37, 0.04], s: [1, 0.4, 1] }).add(G.sph(0.06, 8, 6), '#141c3f', { p: [0, 0.37, -0.09], s: [1, 0.4, 1] }) },
+  bowl: { shape: 'ball', r: 0.46, mat: 'glass', mass: 5, size: 1.15, lift: 1, say: 'ball', look: () => new Builder().add(G.sph(0.4, 30, 20), (x, y, z) => col('#2f4fae').lerp(col('#8fb8ff'), clamp(0.5 + 0.5 * Math.sin(x * 9 + Math.sin(y * 8) * 2) * Math.sin(z * 8)))).add(G.sph(0.06, 8, 6), '#141c3f', { p: [0.07, 0.37, 0.05], s: [1, 0.4, 1] }).add(G.sph(0.06, 8, 6), '#141c3f', { p: [-0.08, 0.37, 0.04], s: [1, 0.4, 1] }).add(G.sph(0.06, 8, 6), '#141c3f', { p: [0, 0.37, -0.09], s: [1, 0.4, 1] }) },
   ball: { shape: 'ball', r: 0.42, mat: 'ball', mass: 0.45, hollow: 1 },
   beach: { shape: 'ball', r: 0.52, mat: 'beach', mass: 0.14, hollow: 1, lift: 1, say: 'ball', look: () => gores(0.52, ['#ff5c6f', '#ffffff', '#38a9f5', '#ffffff', '#ffc53d', '#ffffff']) },
   pumpkin: { shape: 'ball', r: 0.42, mat: 'pumpkin', mass: 3.2, lift: 1, say: 'pumpkin', look: () => { const b = new Builder(); for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; b.add(G.sph(0.25, 12, 10), ['#d9601a', '#ffa84a'], { p: [Math.sin(a) * 0.2, 0, Math.cos(a) * 0.2], s: [1, 1.5, 1] }); } b.add(G.cyl(0.04, 0.07, 0.22, 7), ['#5f8a3a', '#9ac25a'], { p: [0.01, 0.44, 0], r: [0.2, 0, 0.15] }); return b; } },
@@ -30,6 +31,7 @@ export const KIND = {
   snowball: { shape: 'ball', r: 0.36, mat: 'snowball', lift: 1, say: 'snowball', most: 1.05, look: () => new Builder().add(G.sph(0.36, 22, 16), ['#cfe0f6', '#ffffff'], { jitter: 0.02 }) },
   ice: { shape: 'box', hx: 0.5, hy: 0.32, hz: 0.5, mat: 'ice', mass: 9, look: () => new Builder().add(G.rbox(1, 0.64, 1, 0.08, 2), ['#7fc4ee', '#e6f7ff']).add(G.rbox(0.62, 0.02, 0.1, 0.01, 1), '#ffffff', { p: [-0.05, 0.325, 0.16], r: [0, 0.6, 0] }) },
   raft: { shape: 'box', hx: 1.35, hy: 0.17, hz: 1.05, mat: 'wood', mass: 34, look: () => { const b = new Builder(); for (let i = 0; i < 6; i++) b.add(G.cyl(0.19, 0.19, 2.7, 10), ['#8f5b3d', '#c98a55'], { p: [0, -0.02, -0.87 + i * 0.35], r: [0, 0, PI / 2] }); [-0.95, 0.95].forEach(x => b.add(G.rbox(0.2, 0.07, 2.1, 0.03, 1), '#e8c98f', { p: [x, 0.17, 0] })); return b; } },
+  boat: { shape: 'box', hx: 0.6, hy: 0.3, hz: 1.4, mat: 'wood', mass: 44, look: () => new Builder().put(MODELS.boat()[0].translate(0, -0.33, 0)) },
   duck: { shape: 'box', hx: 0.3, hy: 0.24, hz: 0.36, mat: 'plastic', mass: 0.7, lift: 1, say: 'duck', look: () => new Builder().add(G.sph(0.34, 18, 12), ['#f5a81c', '#ffe36b'], { p: [0, -0.02, 0], s: [0.9, 0.7, 1.12] }).add(G.sph(0.21, 16, 12), ['#ffc53d', '#ffe98a'], { p: [0, 0.3, 0.17] }).add(G.sph(0.09, 10, 6), '#ff7a3c', { p: [0, 0.27, 0.39], s: [1.2, 0.45, 1] }).add(G.sph(0.035, 8, 6), '#22283c', { p: [0.1, 0.35, 0.33] }).add(G.sph(0.035, 8, 6), '#22283c', { p: [-0.1, 0.35, 0.33] }).add(G.cone(0.1, 0.24, 8), '#ffd24d', { p: [0, 0.14, -0.38], r: [-0.9, 0, 0] }) },
   stone: { shape: 'ball', r: 0.34, mat: 'stone', mass: 12, look: () => new Builder().add(G.ico(0.35, 2), ['#b8593a', '#f0a070'], { flat: true, jitter: 0.05, seed: 3 }) },
   tumble: { shape: 'ball', r: 0.46, mat: 'straw', mass: 0.35, cd: 1.1, look: () => { const b = new Builder(); for (let i = 0; i < 14; i++) b.add(G.tor(0.4 + (i % 4) * 0.03, 0.026, 5, 16), i % 3 ? '#c99a55' : '#a87a3f', { r: [i * 1.1, i * 0.7, i * 0.4] }); return b; } },
@@ -43,7 +45,7 @@ export const KIND = {
   cushion: { shape: 'box', hx: 0.36, hy: 0.14, hz: 0.36, mat: 'cloth', mass: 0.5, lift: 1, stack: 1, say: 'cushion', tones: ['#ff8fb0', '#8fc8ff', '#ffd98a'], look: () => new Builder().add(G.rbox(0.74, 0.3, 0.74, 0.14, 3), ['#e6dce6', '#ffffff']).add(G.sph(0.05, 8, 6), '#ffffff', { p: [0, 0.15, 0], s: [1, 0.4, 1] }) },
 };
 const SOUND = { wood: 'wood', nut: 'wood', stone: 'rock', metal: 'wood', ice: 'rock', snowball: 'snow', straw: 'grass', cloth: 'grass', fruit: 'grass', pumpkin: 'wood', plastic: 'wood', rubber: 'grass' };
-const geos = {}; const geoOf = k => geos[k] || (geos[k] = KIND[k].look().build());
+const geos = {}; const geoOf = k => { if (!geos[k]) { geos[k] = KIND[k].look().build(); const s = KIND[k].size; if (s) geos[k].scale(s, s, s); } return geos[k]; };
 let glowMat = null; const matOf = k => KIND[k].glow ? glowMat || (glowMat = mat({ glow: 0.9, rim: false })) : still;
 
 export class Loose {
@@ -63,6 +65,7 @@ export class Loose {
   hang(kind, x, y, z, long, o = {}) { const k = KIND[kind], up = k.shape === 'ball' ? k.r * 0.95 : k.hy, t = this.add(kind, x, z, { ...o, y: y + (o.up ? 1 : -1) * (long + up), stays: true, tied: true }); const j = this.E.join({ type: 'rope', a: t.b, la: { x: 0, y: o.up ? -up : up, z: 0 }, lb: { x, y, z }, long }); this.ropes.push({ t, j }); this.sets.set('rope', null); return t; }
   // things that belong together: skittles, dominoes. Once they have come to rest on their sides, they are counted and set up again
   group(list, done) { this.groups.push({ list, done, t: 0, over: 0 }); return list; }
+  clear() { this.sets.forEach(o => { if (!o || o.none) return; this.scene.remove(o); o.dispose(); }); this.sets.clear(); } // when the place is closed
   under(x, z, feet, r, step) { const b = this.E.under(x, z, feet, r, step); this.top = this.E.top; return b; }
   // who walks among them: anyone with a place p at the feet and, if it moves itself, a speed v. body: the player's own, which is pushed back
   walker(p, body = null) { const w = { p, body, on: true, b: this.E.add({ shape: 'capsule', r: PET.r, half: PET.h / 2 - PET.r, mass: PET.mass, mat: 'fur', stands: true, keep: true, y: -50 }), last: new V3().copy(p), v: new V3(), dx: 0, dz: 0, vx: 0, vz: 0 }; w.b.data = w; this.walkers.push(w); return w; }
@@ -111,6 +114,8 @@ export class Loose {
     if (gentle) { const x = B.p.x + s * (0.62 + b.R0 * 0.75), z = B.p.z + c * (0.62 + b.R0 * 0.75), feet = B.p.y + 1.9, y = Math.max(this.E.ground.height(x, z, feet), this.W.solids.floor(x, z, feet, 0.3, 0, _h), this.under(x, z, feet, 0.1, 0) ? this.top : -9); this.E.place(b, x, y + up + 0.02, z, B.yaw); sfx.land(); return; }
     const v = Math.min(11, Math.sqrt(2 * 95 / b.mass)); this.E.place(b, B.p.x + s * 0.45, B.p.y + 1.62 + up, B.p.z + c * 0.45, B.yaw); b.pass = this.me && this.me.b; this.E.push(b, b.mass * (B.v.x + s * v * 0.86), b.mass * v * 0.5, b.mass * (B.v.z + c * v * 0.86)); b.w.x = c * 5; b.w.z = -s * 5; B.v.x -= s * v * b.mass / PET.mass; B.v.z -= c * v * b.mass / PET.mass; sfx.whoosh ? sfx.whoosh() : sfx.jump2(); who.actor.anim.play('kick', 0.25); setTimeout(() => { b.pass = null; }, 350);
   }
+  // is one right in front of its nose, nearer than anything else it could use here?
+  facing(who) { const p = who.p, y = who.body.yaw, t = this.near(p, 0.62); return !!t && (t.b.p.x - p.x) * Math.sin(y) + (t.b.p.z - p.z) * Math.cos(y) > 0.2; }
   // what the button offers beside a loose thing, or with one overhead
   offer(who) {
     const H = this.held, B = who.body; if (H && who.held === H.o) { const gentle = H.t.k.stack && B.speed < 1; return { icon: gentle ? 'hand' : 'ball', label: gentle ? 'Put down' : 'Throw', act: () => this.toss(gentle), loose: true }; }

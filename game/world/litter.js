@@ -22,7 +22,7 @@ export function island(L) {
   const T = L.W.T, C = T.curves, G = PLACES.goal; L.keep = (x, z, r) => along(DASH, x, z, r + 2.4) || near(C.sled, x, z, r + 4) || near(C.trail, x, z, r + 1.5) || seg(G, [G[0] + 14, G[1]], x, z) < r + 3.6; // clear of the races and the football
   const y = (x, z) => T.height(x, z), [px, pz] = PLACES.playground, all = (kind, l, o) => l.map(([x, z]) => lay(L, kind, x, z, o));
   // the games with many pieces choose their ground first
-  { const p = find(L, -4.4, 31, 1.5, 0.996, 14); if (p) { const pins = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) pins.push(L.add('pin', p[0] + (i - r / 2) * 0.62, p[1] - 0.8 + r * 0.54, { stand: true })); L.pins = pins; [-0.6, 0.6].forEach(q => lay(L, 'bowl', p[0] + q, p[1] - 7)); } }
+  { const p = find(L, -4.4, 31, 1.5, 0.996, 14); if (p) { const pins = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) pins.push(L.add('pin', p[0] + (i - r / 2) * 0.54, p[1] - 0.8 + r * 0.47, { stand: true })); L.pins = pins; [-0.6, 0.6].forEach(q => lay(L, 'bowl', p[0] + q, p[1] - 7)); } }
   { const D = 15, STEP = 0.86, bend = i => Math.sin(i * 0.42) * 1.1; let at = null; for (let k = 0; k < 400 && !at; k++) { const d = Math.sqrt(k) * 0.9, x = 58 + Math.cos(k * 2.4) * d, z = 12 + Math.sin(k * 2.4) * d, a = (k % 7) * 0.45, c = Math.cos(a), s = Math.sin(a), l = []; for (let i = 0; i < D; i++) { const u = (i - D / 2) * STEP, w = bend(i); l.push([x + u * c + w * s, z - u * s + w * c]); } if (l.every(p => free(L, p[0], p[1], 0.5, 0.9965))) at = l; } if (at) L.line = at.map((p, i) => { const q = at[Math.min(D - 1, i + 1)], o = at[Math.max(0, i - 1)]; return L.add('domino', p[0], p[1], { yaw: -Math.atan2(q[1] - o[1], q[0] - o[0]), stand: true }); }); }
   // the green: crates to pile up, pumpkins by the garden, a ball to run after
   heap(L, 'crate', 9.6, 3.4, 3, 0.25); lay(L, 'crate', -8.5, 18.6, { yaw: 0.5 }, 0.75); lay(L, 'crate', -7.3, 17.9, { yaw: 1.2 }, 0.75); all('pumpkin', [[-19.6, 11], [-19.9, 12.3], [-20.4, 15.8], [-9.2, 14.6]]); lay(L, 'beach', 5.2, 9.4); all('apple', [[-22.2, -2.6], [-20.4, -2.2], [-22.6, -5]]);
@@ -34,6 +34,7 @@ export function island(L) {
   // the water: rafts, ducks, barrels, and buoys on ropes from the sea bed
   L.add('raft', -60, 34, { y: 0.1, yaw: 0.6 }); [[-57.5, 36.4], [-62, 36.6], [-61.6, 31.4]].forEach(([x, z], i) => L.add('duck', x, z, { y: 0.15, yaw: i * 2 })); L.add('raft', 31.6, 14, { y: 0.1, yaw: 0.2 }); L.add('barrel', 30.4, -14, { y: 0.1 }); L.add('barrel', -20, 93, { y: 0.1, yaw: 1 }); L.add('barrel', 11, 97, { y: 0.1 }); L.add('raft', -4, 98.5, { y: 0.1, yaw: 0.4 });
   [[-19, 98], [1, 101], [19, 98]].forEach(([x, z]) => { const g = y(x, z), t = L.add('buoy', x, z, { y: 0.1, stays: true, tied: true }); L.E.join({ type: 'rope', a: t.b, la: { x: 0, y: -0.45, z: 0 }, lb: { x, y: g, z }, long: Math.max(0.6, -g + 0.5) }); });
+  { const t = L.add('boat', -13.2, 90, { y: 0.15, yaw: 0.35 }), y0 = 1.1; L.E.join({ type: 'rope', a: t.b, la: { x: 0.3, y: 0.3, z: 1.2 }, lb: { x: -11.4, y: y0, z: 90.6 }, long: 1.9 }); } // the little boat is tied to the pier and rides on the waves
   // the beach
   all('beach', [[4, 76.4], [-1.5, 65], [30, 66.5]]); all('coconut', [[-24, 74], [-25, 75], [9.5, 75], [31, 76], [-16, 59]]); heap(L, 'crate', -14.6, 77, 2, 0.1); L.add('duck', 2.5, 88, { y: 0.15 });
   // the canyon: bales of hay and round stones
@@ -50,6 +51,13 @@ export function drift(L) {
   put('melon', 'meadow', [[-16, -12], [-14.4, -13.4], [16, -4], [4, 17]]); heap(L, 'hay', ...at('meadow', -5, 16), 2, 0.6, 1.5); put('log', 'meadow', [[17, 4]], { yaw: 0.7 }, 1.15);
   put('melon', 'garden', [[-13, 12], [14, 11], [13, -13]]); put('barrel', 'garden', [[4.4, 18]], { lie: false }); put('stone', 'tower', [[14, 6], [-13, 6]]); put('crate', 'tower', [[12, 12]], { yaw: 0.3 }, 0.75);
   put('beach', 'cove', [[-6, 9], [9, 8]]); put('coconut', 'cove', [[-12, 6], [-11, 7], [12, 4]]); heap(L, 'crate', ...at('cove', 11, -6), 2, 0.2); string('cove', [[-3.6, 1.6], [3.6, 1.6], [-4.2, 1.2], [4.2, 1.2]]); put('melon', 'cradle', [[6, -2], [-5, -3]]);
+}
+// the clubhouse: building blocks, cushions, a ball and the bath duck, wherever the furniture leaves room. Called again when it has been moved
+export function toyroom(L) {
+  L.back(); for (const t of L.list.slice()) L.remove(t); const door = [0, 4.35], used = [], fits = (x, z, r) => Math.hypot(x - door[0], z - door[1]) > r + 1.5 && Math.hypot(x, z - 3.2) > r + 1 && Math.hypot(x + 4.55, z + 3.2) > r + 1 && Math.abs(x) < 5 - r && z < 3.6 - r && z > -4 + r && L.W.solids.all.every(o => Solids.side(o, x, z, _s) > r + 0.1) && used.every(u => Math.hypot(u[0] - x, u[1] - z) > r + u[2] + 0.1);
+  const spot = (x, z, r) => { for (let d = 0; d < 9; d += 0.35) for (let i = 0, n = d ? Math.ceil(d * 6) : 1; i < n; i++) { const a = i / n * 6.283, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (fits(X, Z, r)) { used.push([X, Z, r]); return [X, Z]; } } return null; }, put = (kind, x, z, r, o) => { const p = spot(x, z, r); if (p) L.add(kind, p[0], p[1], o); };
+  { const p = spot(-3.2, 1.9, 0.95); if (p) for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) L.add('block', p[0] + (i - (2 - r) / 2) * 0.58, p[1], { y: 0.275 + r * 0.541 }); }
+  put('beach', 3.2, 2, 0.6); [[-2, -1.6], [1.8, -1], [3.4, 0.4]].forEach(([x, z], i) => put('cushion', x, z, 0.52, { yaw: i })); put('duck', 3.1, -2.2, 0.45, { yaw: -0.6 });
 }
 // a pile that gets one shorter with every layer
 export function heap(L, kind, x, z, n, yaw = 0, wide = 0.96) {
