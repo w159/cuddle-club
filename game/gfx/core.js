@@ -5,8 +5,12 @@ import { BARE, U, told, NO_ISLE, wear, expose, Air, ROOM } from './light.js';
 import { flow, guess, KIND } from './matter.js';
 export { KIND };
 export { BARE, bare } from './light.js';
-// edges of leaves and hair: how solid a dot is decides how many of its samples are drawn. The picture itself stays solid, or the page would shine through it
-export function covered(m) { if (BARE.on) return m; BARE.soft.push(m); m.alphaToCoverage = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; return m; }
+// edges of leaves and hair: how solid a dot is decides how many of its samples are drawn
+export function covered(m) { if (BARE.on) return m; if (BARE.soft) BARE.soft.push(m); m.alphaToCoverage = true; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; return m; }
+// such an edge also leaves holes in the picture through which the page would shine. On the screen they are closed in one go after everything is drawn:
+// that is far cheaper than blending every leaf. A little picture with nothing behind it needs the blending, or it would lose its outline
+export function solid(r) { if (BARE.on || r.getRenderTarget()) return; const gl = r.getContext(), c = r.state.buffers.color; c.setMask(true); c.setClear(0, 0, 0, 1); gl.colorMask(false, false, false, true); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(true, true, true, true); }
+export function blended(o, f) { const l = new Set(); o.traverse(q => { if (q.isMesh) [].concat(q.material).forEach(m => { if (m.alphaToCoverage) l.add(m); }); }); l.forEach(m => { m.blending = THREE.CustomBlending; }); f(); l.forEach(m => { m.blending = THREE.NormalBlending; }); }
 export { U, told, told as onIsle, NO_ISLE, wear, expose, Air, ROOM };
 
 export const NOISE = /* glsl */`

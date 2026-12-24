@@ -248,8 +248,8 @@ if ( vWorld.y < uSea ) { float deep = uSea - vWorld.y, way = deep * ( 1.0 + 0.75
 CH.matter_pars = ''; CH.matter_fragment = '';
 THREE.ShaderLib.lambert.fragmentShader = LIT;
 // a device with no graphics chip works every dot out by hand: what things are made of is then left out of the shaders altogether, and trees have fewer leaves. Said once, before the first material is used
-export const BARE = { on: false, soft: [] }; // soft: materials with see-through edges, made before anybody knew
-export const bare = () => { BARE.on = true; BARE.soft.forEach(m => { m.alphaToCoverage = false; m.blending = THREE.NormalBlending; }); THREE.ShaderLib.lambert.fragmentShader = '#define CC_BARE\n' + LIT; };
+export const BARE = { on: false, soft: [] }; // soft: materials with see-through edges, made before anybody knew. Null once that is settled
+export const bare = () => { BARE.on = true; BARE.soft.forEach(m => { m.alphaToCoverage = false; }); THREE.ShaderLib.lambert.fragmentShader = '#define CC_BARE\n' + LIT; };
 
 // what every such material has to be told. Materials with a shader patch of their own call this first
 export function told(s) { Object.assign(s.uniforms, airUniforms(), { tIsle: U.isle, uIsleS: U.isleS, uLamp: U.lamp, uBulb: U.bulb, uSnow: U.snow, uCover: U.cover, uSea: U.sea, tTile: U.tile, uTime: U.time, tMat: U.mat, tMatN: U.matN, tLeaf: U.leaf, uFine: U.fine }); }

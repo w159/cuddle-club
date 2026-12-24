@@ -1,5 +1,5 @@
 // Little pictures of real models: pet portraits, clothes on a hanger-head, furniture, gliders. Drawn once and kept.
-import { THREE, mesh, U, NO_ISLE, ROOM, wear, expose } from './core.js';
+import { THREE, mesh, U, NO_ISLE, ROOM, wear, expose, blended } from './core.js';
 import { A } from '../app.js';
 import { buildPet } from '../pet/model.js';
 import { dressPet } from '../pet/items.js';
@@ -9,7 +9,7 @@ function setup() { sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#e8
 // the shaders of a portrait are thrown away with the pet it was built from, and building them again stops the game for a moment. So they are kept
 const held = new Set(), hold = () => A.renderer.info.programs.forEach(p => { if (!held.has(p)) { held.add(p); p.usedTimes++; } });
 function inside(o, f) { // with the light and the target that portraits have
-  if (!sc) setup(); const r = A.renderer, isle = U.isle.value, lamp = U.lamp.value, eye = r.toneMappingExposure; U.isle.value = NO_ISLE; U.lamp.value = 0; wear(ROOM); expose(r, 1); sc.add(o); const old = r.getRenderTarget(), ca = r.getClearAlpha(), cc = r.getClearColor(new THREE.Color()); const sh = r.shadowMap.enabled; r.shadowMap.enabled = false; r.setRenderTarget(rt); f(r); hold(); r.setRenderTarget(old); r.setClearColor(cc, ca); r.shadowMap.enabled = sh; sc.remove(o); U.isle.value = isle; U.lamp.value = lamp; expose(r, eye); A.redraw = true;
+  if (!sc) setup(); const r = A.renderer, isle = U.isle.value, lamp = U.lamp.value, eye = r.toneMappingExposure; U.isle.value = NO_ISLE; U.lamp.value = 0; wear(ROOM); expose(r, 1); sc.add(o); const old = r.getRenderTarget(), ca = r.getClearAlpha(), cc = r.getClearColor(new THREE.Color()); const sh = r.shadowMap.enabled; r.shadowMap.enabled = false; r.setRenderTarget(rt); blended(o, () => f(r)); hold(); r.setRenderTarget(old); r.setClearColor(cc, ca); r.shadowMap.enabled = sh; sc.remove(o); U.isle.value = isle; U.lamp.value = lamp; expose(r, eye); A.redraw = true;
 }
 const look = ([from, at, fov = 24]) => r => { cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...from); cam.lookAt(...at); r.setClearColor(0, 0); r.clear(); r.render(sc, cam); };
 export function snap(o, from, at, fov) { const px = new Uint8Array(N * N * 4), draw = look([from, at, fov]); inside(o, r => { draw(r); r.readRenderTargetPixels(rt, 0, 0, N, N, px); }); return picture(px); }
