@@ -92,6 +92,9 @@ jobs:
       - name: Fetch v15, the last game with one save for all children
         if: matrix.part == 'upgrade'
         run: git fetch --depth=1 origin b0727d6b097975b0c8e5de4f29e4b732ddd5d3d5; mkdir -p old; git archive b0727d6b097975b0c8e5de4f29e4b732ddd5d3d5 | tar -x -C old
+      - name: Fetch v19, the last game before the physics engine, to film the same steps in both
+        if: matrix.part == 'loose'
+        run: git fetch --depth=1 origin c7f3746abd7c2dd0bc510cf2fa30221e34531018; mkdir -p old; git archive c7f3746abd7c2dd0bc510cf2fa30221e34531018 | tar -x -C old
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - id: play
         run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
@@ -104,8 +107,10 @@ jobs:
         if: matrix.part == 'film' || matrix.part == 'loose'
         run: |
           sudo apt-get install -y -q ffmpeg > /dev/null
-          ffmpeg -loglevel error -framerate 20.83 -i play-out/frames/%05d.jpg -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart play-out/film.mp4
-          rm -r play-out/frames; ls -la play-out; base64 -w 30000 play-out/film.mp4 | awk '{print "FILM " NR-1 " " $0}'
+          if [ -d play-out/frames-old ]; then both='-framerate 20.83 -i play-out/frames-old/%05d.jpg -filter_complex [1:v]scale=640:-2[a];[0:v]scale=640:-2[b];[a][b]hstack'; fi
+          ffmpeg -loglevel error -framerate 20.83 -i play-out/frames/%05d.jpg ${both:-} -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart play-out/film.mp4
+          if [ -d play-out/frames-old ]; then ffmpeg -loglevel error -framerate 20.83 -i play-out/frames/%05d.jpg -c:v libx264 -crf 26 -preset slow -pix_fmt yuv420p -movflags +faststart play-out/film-now.mp4; fi
+          rm -r play-out/frames*; ls -la play-out; base64 -w 30000 play-out/film.mp4 | awk '{print "FILM " NR-1 " " $0}'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
