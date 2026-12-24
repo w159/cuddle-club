@@ -101,7 +101,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 export class Builder {
   constructor(k) { this.parts = []; this.k = k; }
   // leaf: [x, y, wide, high], the part of the picture of leaves that lies on it
-  // k: what it is made of (a name from gfx/matter.js, '' for smooth). Without it the colour decides
+  // k: what it is made of (a name from gfx/matter.js, '' for smooth). '~cloth' means cloth, but what is brown stays wood. Without it the colour decides
   add(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = 1, flat = false, jitter = 0, seed = 1, k = this.k, leaf = null } = {}) {
     let g = geo; const run = flow(geo, leaf ? 0 : this.parts.length + 1); if (leaf) { const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) { run[i * 2] = leaf[0] + u.getX(i) * leaf[2]; run[i * 2 + 1] = leaf[1] + (1 - u.getY(i)) * leaf[3]; } } if (!geo.attributes.mu) geo.setAttribute('mu', new THREE.BufferAttribute(run, 2)); else geo.attributes.mu.array.set(run);
     if (flat && g.index) g = g.toNonIndexed(); else if (g === geo) g = geo.clone();
@@ -126,7 +126,7 @@ export class Builder {
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     ['uv', 'uv1', 'uv2', 'tangent'].forEach(a => g.attributes[a] && g.deleteAttribute(a));
-    _s.set(...(Array.isArray(s) ? s : [s, s, s])); { const mu = g.attributes.mu, big = leaf ? 1 : (Math.abs(_s.x) + Math.abs(_s.y) + Math.abs(_s.z)) / 3, kind = leaf ? -1 : k === undefined ? KIND[guess(t.setRGB(c[(n - 1) * 3], c[(n - 1) * 3 + 1], c[(n - 1) * 3 + 2]))] || 0 : KIND[k] || 0, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = mu.getX(i) * big; a[i * 3 + 1] = mu.getY(i) * big; a[i * 3 + 2] = kind; } g.setAttribute('aMat', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('mu'); }
+    _s.set(...(Array.isArray(s) ? s : [s, s, s])); { const mu = g.attributes.mu, big = leaf ? 1 : (Math.abs(_s.x) + Math.abs(_s.y) + Math.abs(_s.z)) / 3, of = k === undefined || k[0] === '~' ? guess(t.setRGB(c[(n - 1) * 3], c[(n - 1) * 3 + 1], c[(n - 1) * 3 + 2])) : k, kind = leaf ? -1 : KIND[k && k[0] === '~' && !/wood|metal/.test(of) ? k.slice(1) : of] || 0, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = mu.getX(i) * big; a[i * 3 + 1] = mu.getY(i) * big; a[i * 3 + 2] = kind; } g.setAttribute('aMat', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('mu'); }
     g.applyMatrix4(_m.compose(_p.set(...p), _q.setFromEuler(_e.set(...r)), _s));
     if (flat) { const ix = []; for (let i = 0; i < n; i++) ix.push(i); g.setIndex(ix); }
     this.parts.push(g);

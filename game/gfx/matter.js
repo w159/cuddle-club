@@ -1,12 +1,12 @@
-// What things are made of. Sixteen kinds of matter, each a colour picture and a picture of its surface (made by tools/textures/make.py).
+// What things are made of. Fifteen kinds of matter, each a colour picture and a picture of its surface (made by tools/textures/make.py).
 // All of them sit in one pile of pictures on the graphics chip, so a whole house of wood, stone and cloth is still drawn in one go.
 import * as THREE from '../vendor/three.js';
 import { U } from './light.js';
 
-export const LAYER = ['grass', 'litter', 'dirt', 'sand', 'rock', 'redrock', 'snow', 'wood', 'bark', 'stone', 'plaster', 'paint', 'cloth', 'metal', 'clay', 'straw'], SIDE = 512;
-export const KIND = { ...Object.fromEntries(LAYER.map((n, i) => [n, i + 1])), gloss: 17, gold: 18 }; // 0 is a smooth thing with no pattern, gloss is glazed or wet, gold is polished metal
+export const LAYER = ['grass', 'litter', 'dirt', 'sand', 'rock', 'redrock', 'snow', 'wood', 'bark', 'stone', 'plaster', 'paint', 'cloth', 'metal', 'clay'], SIDE = 512;
+export const KIND = { ...Object.fromEntries(LAYER.map((n, i) => [n, i + 1])), gloss: 16, gold: 17 }; // 0 is a smooth thing with no pattern, gloss is glazed or wet, gold is polished metal
 // one picture covers so many metres; how deep its surface goes; how much of its own colour shows
-const HOW = { wood: [1.5, 0.8, 0.75], bark: [1.7, 1.1, 0.8], stone: [1.9, 0.9, 0.9], plaster: [2.4, 0.7, 0.8], paint: [2.1, 0.6, 0.8], cloth: [0.62, 0.9, 0.8], metal: [1.6, 0.5, 0.6], clay: [1.8, 0.8, 0.9], straw: [1.3, 1.1, 0.8] };
+const HOW = { wood: [1.5, 0.8, 0.75], bark: [1.7, 1.1, 0.8], stone: [1.9, 0.9, 0.9], plaster: [2.4, 0.7, 0.8], paint: [2.1, 0.6, 0.8], cloth: [0.62, 0.9, 0.8], metal: [1.6, 0.5, 0.6], clay: [1.8, 0.8, 0.9] };
 const vec = n => { const h = HOW[n] || [2.6, 1, 1]; return `vec3( ${(1 / h[0]).toFixed(4)}, ${h[1].toFixed(2)}, ${h[2].toFixed(2)} )`; };
 
 const CH = THREE.ShaderChunk;
@@ -33,7 +33,7 @@ if ( vKind < - 0.5 ) { // a sprig of leaves, cut out of its picture. Far away th
   vec3 c = lf.rgb / max( lf.a, 0.02 ); diffuseColor.rgb *= c * c * 3.0; normal = normalize( vNormal ); rough = 0.58; through = diffuseColor.rgb * mix( vec3( 1.0 ), vec3( 1.3, 1.35, 0.45 ), step( diffuseColor.r, diffuseColor.g ) );
   #endif
 } else { float gray = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ); diffuseColor.rgb = mix( vec3( gray ), diffuseColor.rgb, 0.90 ) * 0.93; // no paint is as pure and bright as light on a screen
-  int k = int( vKind + 0.5 ) - 1; if ( k > 15 ) { rough = k == 16 ? 0.24 : 0.30; metal = k == 17 ? 1.0 : 0.0; } else if ( k >= 0 && uFine > 0.5 ) { vec3 how = HOW[ k ]; vec3 q = vec3( vMu * how.x, float( k ) ); vec3 c = texture( tMat, q ).rgb; diffuseColor.rgb *= mix( vec3( 1.0 ), c * c * 3.0, how.z ); vec4 s = texture( tMatN, q ); float near = smoothstep( 46.0, 14.0, vViewPosition.z );
+  int k = int( vKind + 0.5 ) - 1; if ( k > 14 ) { rough = k == 15 ? 0.24 : 0.30; metal = k == 16 ? 1.0 : 0.0; } else if ( k >= 0 && uFine > 0.5 ) { vec3 how = HOW[ k ]; vec3 q = vec3( vMu * how.x, float( k ) ); vec3 c = texture( tMat, q ).rgb; diffuseColor.rgb *= mix( vec3( 1.0 ), c * c * 3.0, how.z ); vec4 s = texture( tMatN, q ); float near = smoothstep( 46.0, 14.0, vViewPosition.z );
     if ( near > 0.0 ) normal = bumpBy( normal, ( s.xy * 2.0 - 1.0 ) * how.y * near, vMu ); rough = s.z; occ *= s.w; if ( k == ${KIND.metal - 1} ) { metal = 0.92; rough = clamp( rough, 0.24, 1.0 ); } }
   }
 #endif
@@ -55,14 +55,15 @@ const pile = (d, srgb) => { const t = new THREE.DataArrayTexture(d, SIDE, SIDE, 
 const PLAIN = { grass: [102, 115, 57], litter: [108, 91, 49], dirt: [156, 134, 103], sand: [221, 198, 155], rock: [129, 123, 115], redrock: [176, 110, 70], snow: [238, 242, 247] };
 const flat = () => { const t = new THREE.DataArrayTexture(new Uint8Array(LAYER.flatMap(n => [...(PLAIN[n] || [147, 147, 147]), 255])), 1, 1, LAYER.length), s = new THREE.DataArrayTexture(new Uint8Array(LAYER.flatMap(n => [128, 128, n === 'metal' ? 90 : n === 'paint' ? 120 : 205, 255])), 1, 1, LAYER.length); [t, s].forEach(q => { q.format = THREE.RGBAFormat; q.needsUpdate = true; }); return [t, s]; };
 [U.mat.value, U.matN.value] = flat();
+const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(`${r.status} ${u}`); return new Blob([await r.arrayBuffer()], { type: 'image/webp' }); };
 const picture = async b => { if (typeof createImageBitmap === 'function') return createImageBitmap(b); const u = URL.createObjectURL(b), i = await new Promise((r, x) => { const e = new Image(); e.onload = () => r(e); e.onerror = x; e.src = u; }); URL.revokeObjectURL(u); return i; };
 async function pixels(url, n) {
-  const i = await picture(await (await fetch(url)).blob());
+  const i = await picture(await get(url));
   const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, n, n); if (i.close) i.close(); return g.getImageData(0, 0, n, n).data;
 }
 // the sprigs of leaves (tools/textures/leaves.py). Colour is kept multiplied by how solid a dot is, so no rim shows round a leaf
 async function leaves() {
-  const W = 2048, H = 1024, b = await (await fetch(new URL('../tex/leaves.webp', import.meta.url))).blob(), i = await picture(b), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, W, H); if (i.close) i.close(); const d = new Uint8Array(g.getImageData(0, 0, W, H).data.buffer); for (let o = 0; o < d.length; o += 4) { const a = d[o + 3]; if (a < 255) { const k = a / 255; d[o] *= k; d[o + 1] *= k; d[o + 2] *= k; } }
+  const W = 2048, H = 1024, b = await get(new URL('../tex/leaves.webp', import.meta.url)), i = await picture(b), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, W, H); if (i.close) i.close(); const d = new Uint8Array(g.getImageData(0, 0, W, H).data.buffer); for (let o = 0; o < d.length; o += 4) { const a = d[o + 3]; if (a < 255) { const k = a / 255; d[o] *= k; d[o + 1] *= k; d[o + 2] *= k; } }
   const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; U.leaf.value = t;
 }
 U.leaf.value = new THREE.DataTexture(new Uint8Array([147, 147, 147, 255]), 1, 1, THREE.RGBAFormat); U.leaf.value.needsUpdate = true;

@@ -16,6 +16,7 @@ jobs:
         include:
           - { browser: webkit, part: 'check,speed,move,driftspeed' }
           - { browser: chromium, part: 'check,speed' }
+          - { browser: webkit, part: 'look' } # pictures of the game on main and of this one, and their price
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
@@ -23,6 +24,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i --no-save playwright@1.63.0 && npx playwright install ${{ matrix.browser }}
+      - name: Fetch the game that is live
+        if: matrix.part == 'look'
+        run: git fetch --depth=1 origin main; mkdir -p old; git archive FETCH_HEAD | tar -x -C old
       - run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
         env: { SHEETS: 1 }
       - uses: actions/upload-artifact@v4

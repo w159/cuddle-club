@@ -36,7 +36,7 @@ def save(name, col, h, rough, bump=1.0, cav=6.0, norm=None):
     ao = np.clip(1 + (h - blur(h, cav * q)) / (h.std() * 2.6 + 1e-6) * 0.55, 0.25, 1); ao = px(ao); col = px(col); rough = px(np.broadcast_to(rough, h.shape).astype(float))
     if norm is not None: lin = col ** 2.0; lin = lin / lin.mean((0, 1)) * (1 / 3.0); col = np.sqrt(np.clip(lin, 0, 1)) if norm else np.sqrt(np.clip(lin.mean(2, keepdims=True).repeat(3, 2), 0, 1))
     os.makedirs(OUT, exist_ok=True); Image.fromarray((np.clip(col, 0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{OUT}/{name}.webp', quality=80, method=6)
-    four = np.block([[nx * 0.5 + 0.5, ny * 0.5 + 0.5], [rough, ao]]); g = (np.clip(four, 0, 1) * 255 + 0.5).astype(np.uint8); Image.fromarray(g).convert('RGB').save(f'{OUT}/{name}-n.webp', quality=78, method=6)
+    four = np.block([[nx * 0.5 + 0.5, ny * 0.5 + 0.5], [rough, ao]]); g = (np.clip(four, 0, 1) * 255 + 0.5).astype(np.uint8); Image.fromarray(g).convert('RGB').save(f'{OUT}/{name}-n.webp', quality=60, method=6)
     print(name, os.path.getsize(f'{OUT}/{name}.webp') // 1024, os.path.getsize(f'{OUT}/{name}-n.webp') // 1024, 'KB', 'mean', (col ** 2).mean((0, 1)).round(3))
 
 def strokes(n, count, length, width, seed, lean=1.0, stiff=0.5, up=(0, 0)):
@@ -84,7 +84,5 @@ def metal():
     n = 1024; s = spec(n, -0.5, 20, sx=30, seed=140); b = spec(n, -1.7, 2, seed=141); d = step(2.0, 3.0, spec(n, -1.0, 12, seed=142)); h = s * 0.4 + b * 0.3 - d * 1.2; c = mix(np.broadcast_to(rgb('#b9b6b0'), (n, n, 3)), rgb('#efece6'), unit(b * 0.6 + s * 0.3)); save('metal', c, h, np.clip(0.30 + 0.12 * unit(b) + 0.08 * unit(s) + 0.25 * d, 0, 1), 0.4, 6, norm=False)
 def clay():
     n = 1024; b = spec(n, -1.7, 2, seed=150); f = spec(n, -0.4, 40, seed=151); r = spec(n, -1.2, 5, sx=14, seed=152); sp = step(2.0, 3.0, spec(n, -0.3, 60, seed=153)); h = b * 1.2 + f * 0.5 + r * 0.9 - sp * 2; c = mix(np.broadcast_to(rgb('#a99a8e'), (n, n, 3)), rgb('#e4d9cd'), unit(b * 0.7 + f * 0.35 + r * 0.3)); c = c * (1 - 0.2 * sp)[..., None]; save('clay', c, h, 0.84, 0.6, 6, norm=False)
-def straw():
-    n = 1024; H, T, I = strokes(n, 5200, 210, 7, 160, stiff=0.9); H = np.maximum(H, 0); c = mix(np.broadcast_to(rgb('#8f7740'), (n, n, 3)), rgb('#e3cd8a'), np.clip(I * 0.8 + 0.1, 0, 1)); c = c * (0.5 + 0.55 * unit(H))[..., None]; save('straw', c, blur(H, 0.8) * 8, 0.7, 0.55, 6, norm=True)
-ALL = [grass, litter, dirt, sand, rock, redrock, snow, wood, bark, stone, plaster, paint, cloth, metal, clay, straw]
+ALL = [grass, litter, dirt, sand, rock, redrock, snow, wood, bark, stone, plaster, paint, cloth, metal, clay]
 if __name__ == '__main__': [f() for f in ALL if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]

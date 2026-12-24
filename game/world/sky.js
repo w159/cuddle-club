@@ -12,7 +12,7 @@ const MOON = [[0.72, -4, 70], [0.78, 24, 48], [0.86, 44, 18], [0.94, 30, -22], [
 const along = (l, t) => { let i = 0; while (i < l.length - 2 && t >= l[i + 1][0]) i++; const a = l[i], b = l[i + 1], k = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))); return a.map((v, n) => lerp(v, b[n], k)); };
 
 export class Sky {
-  constructor(scene, terrain, { shadowSize = 2048, clouds = 1536 } = {}) {
+  constructor(scene, terrain, { shadowSize = 2048, clouds = U.fine.value ? 1536 : 512 } = {}) {
     this.scene = scene; this.clock = 0.16; this.air = new Air(); this.air.sea = 0; const lamp = () => { const l = new THREE.DirectionalLight('#fff', 1); l.castShadow = true; scene.add(l, l.target); return l; };
     // two shadow maps for one sun: a fine one round the pet, drawn for every picture, and a wide one of the whole island, drawn afresh only when the sun has moved on
     const sun = this.sun = lamp(); sun.shadow.mapSize.set(shadowSize, shadowSize); this.reach(34); sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.035; sun.shadow.radius = 1.6;
