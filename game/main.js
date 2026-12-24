@@ -1,5 +1,5 @@
 // Start-up: load the save, build the island behind the title, then hand over to the game. Also the frame loop and the quality control.
-import { THREE, U, bare, NO_ISLE, ROOM, wear, expose, smooth } from './gfx/core.js';
+import { THREE, U, BARE, bare, NO_ISLE, ROOM, wear, expose, smooth } from './gfx/core.js';
 import { A, Beat } from './app.js';
 import { load, S, KEY, save, bus, cur, track, badge, kids, halfDone } from './save.js';
 import { keepOld } from './data/before.js';
@@ -20,6 +20,7 @@ import { fillName } from './ui/love.js';
 import { screens } from './ui/screens.js';
 import { talk } from './ui/hud.js';
 import { PLACES, SIZE } from './world/layout.js';
+import { plainTrees } from './world/props.js';
 
 A.lib = { Actor, FX };
 steady(document);
@@ -29,7 +30,7 @@ window.addEventListener('error', e => { if (!A.ready && boot) { const m = $('#bo
 // ---------- picture quality: starts from a guess, then follows the measured frame time ----------
 // px: how fine the picture is, at most dots million dots in all. shadow: how fine the shadows are, reach: how far round the pet they fall. grass: how far it is seen, many: blades on a square metre. fur: how many layers of hair the pets have. The plainest picture also leaves out what things are made of
 const TIERS = [{ px: 0.8, dots: 0.6, shadow: 0, reach: 24, grass: 0, many: 0, fur: 0 }, { px: 1.2, dots: 1, shadow: 1024, reach: 24, grass: 18, many: 16, fur: 7 }, { px: 1.5, dots: 1.6, shadow: 1024, reach: 26, grass: 26, many: 36, fur: 10 }, { px: 1.6, dots: 2.8, shadow: 2048, reach: 34, grass: 38, many: 64, fur: 15 }, { px: 2, dots: 5, shadow: 2048, reach: 34, grass: 46, many: 84, fur: 18 }];
-const fine = t => Math.min(window.devicePixelRatio || 1, t.px, Math.sqrt(t.dots * 1e6 / (innerWidth * innerHeight)));
+const fine = t => Math.min(window.devicePixelRatio || 1, t.px, Math.sqrt(t.dots * (BARE.on ? 0.65 : 1) * 1e6 / (innerWidth * innerHeight)));
 function applyTier(n) { stats.changes = (stats.changes || 0) + 1; A.tier = Math.max(0, Math.min(TIERS.length - 1, n)); const t = TIERS[A.tier], r = A.renderer; r.setPixelRatio(fine(t)); r.shadowMap.enabled = t.shadow > 0; U.fur.value = t.fur; U.fine.value = A.tier ? 1 : 0; const g = A.game; if (g) { const sun = g.W.sky.sun; sun.castShadow = t.shadow > 0; if (g.W.sky.span !== t.reach) { g.W.sky.reach(t.reach); } if (t.shadow && sun.shadow.mapSize.x !== t.shadow) { sun.shadow.mapSize.set(t.shadow, t.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } g.W.grass.set(t.many, t.grass); } A.blades = [t.many, t.grass]; resize(); }
 let acc = 0, frames = 0, calm = 0, drop = null, held = 0, skip = 2, low = 0, before = 0; const beat = new Beat(), stats = A.stats = { fps: 0, work: 0, beat };
 let late = 0, mid = 0, again = 0; // pictures that came a beat late: sixty a second with every tenth one late is not smooth, so each counts against the speed
@@ -64,7 +65,7 @@ async function start() {
   if (halfDone()) await import('./data/backup.js').then(m => m.recover()).catch(e => console.warn('Cuddle Club: a restore that broke off could not be taken back yet', e));
   keepOld(KEY); load(); document.documentElement.lang = 'en'; A.canvas = $('#gl'); await step(8); let r; try { r = new THREE.WebGLRenderer({ canvas: A.canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#boot .msg').textContent = 'This device cannot draw the 3D island. Try the newest Safari or Chrome.'; return; }
   A.renderer = r; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.debug.checkShaderErrors = !!A.debug; if (document.fonts && document.fonts.load) { try { await Promise.race([document.fonts.load('700 40px Fredoka'), new Promise(q => setTimeout(q, 1500))]); } catch (e) { /* falls back to a system font */ } }
-  if (!guess()) bare(); A.chip = handDrawn.ms; await step(22); const tex = loadMatter(k => { bar.style.width = 22 + k * 30 + '%'; }); await step(24); await tex; U.fine.value = guess() ? 1 : 0; const g = A.game = new Game(2); await step(80); applyTier(S.settings.quality === 'auto' ? guess() : { low: 1, high: 4 }[S.settings.quality]); window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 250)); screens(g);
+  if (!guess()) { bare(); plainTrees(); } A.chip = handDrawn.ms; await step(22); const tex = loadMatter(k => { bar.style.width = 22 + k * 30 + '%'; }); await step(24); await tex; U.fine.value = guess() ? 1 : 0; const g = A.game = new Game(2); await step(80); applyTier(S.settings.quality === 'auto' ? guess() : { low: 1, high: 4 }[S.settings.quality]); window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 250)); screens(g);
   const old = !S.isNew && S.pets.length, open = new Title(g, old);
   wear(g.W.sky.air); expose(r, g.W.sky.eye); g.W.sky.clouds.draw(r, 0, true); r.compile(g.scene, g.cam); takeIn(); await step(96); A.ready = true; last = performance.now(); requestAnimationFrame(frame); await step(100); boot.classList.add('gone'); setTimeout(() => boot.remove(), 600); setTimeout(() => { if (A.tier > 0) warm(FRIENDS.map(f => f.pet)); }, 1500); /* not without a graphics chip: there it would hold up the music */
   let chosen = false; try { chosen = !!sessionStorage.getItem('cuddle-club-chosen'); sessionStorage.removeItem('cuddle-club-chosen'); } catch (e) { /* asks */ } const many = kids().length > 1, again = old || many, me = () => hello([S.settings.childName || kids()[0]]);

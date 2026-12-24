@@ -12,6 +12,8 @@ const STUMPS = [[-60, 6], [-68, -22], [-50, 22], [7.5, 20]];
 export const LAMPS = [[4.4, 8.8], [-4.4, 8.8], [-10.5, 4.2], [11, 2.8], [2.6, 30], [-28, 6], [-6, -16], [21, 7.4], [-5.5, 45], [46, 1.2], [63, 6.2], [-44, 7], [-61, 1.8], [5.2, 60], [-32.2, -57]];
 const BENCHES = [[5.8, 14.5, -1.4], [-5.8, 14.5, 1.4], [10, 28, 2.6], [-44, 0.5, 0.2], [-15.5, 74, 3.0]];
 export const matStill = mat(), matGlow = mat({ glow: 1.1, rim: false }), matBig = mat({ fade: true, snow: true }), matPost = mat({ fade: true }), matBulb = mat({ glow: 1.1, rim: false, fade: true });
+// drawn by hand, trees are round shapes without a single sprig (crown() in models.js): nothing has to be cut out
+export const plainTrees = () => { const m = SWAY.tree; delete m.defines.CC_LEAF; delete m.defines.CC_THIN; m.side = THREE.FrontSide; };
 export const SWAY = { tree: mat({ sway: 0.018, fade: true, snow: true, leaf: true }), bush: mat({ sway: 0.03, fade: true, snow: true, leaf: true }), flower: mat({ sway: 0.13, push: 0.9 }), palm: mat({ sway: 0.02, fade: true, leaf: true }) };
 export const DEPTH = { tree: swayDepth(0.018), bush: swayDepth(0.03) };
 export const grassMat = mat({ sway: 0.26, push: 1.5, rim: false, flat: true, snow: 'tips', side: THREE.DoubleSide });

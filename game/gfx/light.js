@@ -163,6 +163,9 @@ void main() {
   vec4 isl = texture2D( tIsle, vWorld.xz / uIsleS + 0.5 ); float up = vWorld.y - ( isl.b * 64.0 - 8.0 );
   #include <weather_fragment>
   occ *= 1.0 - isl.g * 0.62 * ( 1.0 - smoothstep( 0.0, 2.2, up ) );
+  #ifdef CC_BARE
+    metal = 0.0;
+  #endif
   vec3 dif = diffuseColor.rgb * ( 1.0 - metal ), F0 = mix( vec3( 0.04 ), diffuseColor.rgb, metal ), sum = vec3( 0.0 ); float nv = clamp( dot( normal, V ), 0.0, 1.0 ) + 1e-4, a2 = max( rough * rough, 0.012 ); a2 *= a2; // rough: as an eye would say it
   // the sun, or whatever lamp the room has
   #if NUM_DIR_LIGHTS > 0
@@ -170,15 +173,26 @@ void main() {
     #pragma unroll_loop_start
     for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
       { vec3 L = directionalLights[ i ].direction, E = directionalLights[ i ].color; float ndl = dot( normal, L ), d = clamp( ndl, 0.0, 1.0 ), s = UNROLLED_LOOP_INDEX == 0 ? seen : 1.0;
+      #ifdef CC_BARE
+        sum += E * s * d * dif * RECIPROCAL_PI; if ( thin + ndl < 0.0 ) sum += E * s * through * ( - ndl ) * 0.45 * RECIPROCAL_PI;
+      #else
       vec3 H = normalize( L + V ); float nh = clamp( dot( normal, H ), 0.0, 1.0 ), vh = clamp( dot( V, H ), 0.0, 1.0 ), k = nh * nh * ( a2 - 1.0 ) + 1.0, D = a2 / ( 3.14159 * k * k ), G = 0.5 / ( d * sqrt( nv * nv * ( 1.0 - a2 ) + a2 ) + nv * sqrt( d * d * ( 1.0 - a2 ) + a2 ) + 1e-5 ); vec3 F = F0 + ( 1.0 - F0 ) * pow( 1.0 - vh, 5.0 );
       sum += E * s * d * ( dif * RECIPROCAL_PI * ( 1.0 - F ) + min( D * G, 60.0 ) * F );
       #ifdef CC_THIN // leaves and petals: the sun shines through from behind
         sum += E * s * through * ( clamp( - ndl * 0.8 + 0.25, 0.0, 1.0 ) * 0.55 + pow( clamp( dot( V, - L ), 0.0, 1.0 ), 5.0 ) * 0.9 ) * RECIPROCAL_PI;
       #endif
+      #endif
       }
     }
     #pragma unroll_loop_end
   #endif
+  #ifdef CC_BARE // drawn by hand: no mirrors, only soft light
+    #if NUM_HEMI_LIGHTS > 0
+      sum += dif * RECIPROCAL_PI * getHemisphereLightIrradiance( hemisphereLights[ 0 ], normal ) * occ;
+    #else
+      sum += dif * RECIPROCAL_PI * softLight( wN ) * occ * 1.08;
+    #endif
+  #else
   sum *= 1.0 + spark; // crystals of snow that throw the sun at the eye
   // the sky, and the light that comes back from the ground
   vec3 R = reflect( - wV, wN ), soft, mir; vec2 gm = gleam( rough, nv );
@@ -192,6 +206,7 @@ void main() {
   #ifdef CC_THIN
     sum += through * RECIPROCAL_PI * softLight( - wN ) * 0.45 * occ;
   #endif
+  #endif
   // lamps: painted into the light map, so a hundred of them cost the same as one
   #ifdef CC_RIM
     vec3 teal = vec3( 0.66, 0.72, 0.80 ); // on pets and things the magic light is pale: teal turns an orange cat green
@@ -201,7 +216,11 @@ void main() {
   sum += dif * ( vec3( 1.0, 0.50, 0.17 ) * isl.r * 0.62 + teal * isl.a * 0.30 ) * uLamp * ( 1.0 - smoothstep( 1.8, 6.0, up ) ) * ( 0.72 + 0.28 * dot( normal, normalize( vec3( 0.0, 0.55, 0.85 ) ) ) ) * occ;
   sum += totalEmissiveRadiance * uBulb; // a lamp looks as bright to a wide open eye as to a narrow one, so it is told in what the picture shows
   #include <water_fragment>
-  sum = inAir( sum, vWorld, cameraPosition );
+  #ifdef CC_BARE
+    if ( uHaze.w > 0.0 ) { vec3 v = vWorld - cameraPosition; float d = length( v ); vec3 h = uHaze.rgb * d * 0.9, t = 1.0 / ( 1.0 + h + h * h * 0.5 ); v /= max( d, 1e-3 ); sum = sum * t + softLight( vec3( v.x, 0.25, v.z ) ) * RECIPROCAL_PI * ( 1.0 - t ); }
+  #else
+    sum = inAir( sum, vWorld, cameraPosition );
+  #endif
   gl_FragColor = vec4( sum, diffuseColor.a );
   #ifdef OPAQUE
     gl_FragColor.a = 1.0;
@@ -229,7 +248,8 @@ if ( vWorld.y < uSea ) { float deep = uSea - vWorld.y, way = deep * ( 1.0 + 0.75
 CH.matter_pars = ''; CH.matter_fragment = '';
 THREE.ShaderLib.lambert.fragmentShader = LIT;
 // a device with no graphics chip works every dot out by hand: what things are made of is then left out of the shaders altogether, and trees have fewer leaves. Said once, before the first material is used
-export const BARE = { on: false }; export const bare = () => { BARE.on = true; THREE.ShaderLib.lambert.fragmentShader = '#define CC_BARE\n' + LIT; };
+export const BARE = { on: false, soft: [] }; // soft: materials with see-through edges, made before anybody knew
+export const bare = () => { BARE.on = true; BARE.soft.forEach(m => { m.alphaToCoverage = false; m.blending = THREE.NormalBlending; }); THREE.ShaderLib.lambert.fragmentShader = '#define CC_BARE\n' + LIT; };
 
 // what every such material has to be told. Materials with a shader patch of their own call this first
 export function told(s) { Object.assign(s.uniforms, airUniforms(), { tIsle: U.isle, uIsleS: U.isleS, uLamp: U.lamp, uBulb: U.bulb, uSnow: U.snow, uCover: U.cover, uSea: U.sea, tTile: U.tile, uTime: U.time, tMat: U.mat, tMatN: U.matN, tLeaf: U.leaf, uFine: U.fine }); }

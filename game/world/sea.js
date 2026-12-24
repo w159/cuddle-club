@@ -28,13 +28,13 @@ export function sea(T, sky) {
       void main(){ vec2 w = vW.xz, uv = w / ${SIZE}.0 + 0.5; float inside = smoothstep( 0.5, 0.40, max( abs( uv.x - 0.5 ), abs( uv.y - 0.5 ) ) ), dep = mix( 7.0, texture2D( tH, uv * ( ${GRID}.0 / ${GRID + 1}.0 ) + 0.5 / ${GRID + 1}.0 ).r * 7.0 - 1.0, inside ), shoal = waveShoal( dep ); dep += vW.y;
         vec3 v = cameraPosition - vW; float dist = length( v ); vec3 V = v / dist; float open = smoothstep( 0.2, 2.5, dep );
         // the shape of the water: the swell, then wind ripples of three sizes that cross each other
-        float e = 0.12, h0 = waveAt( w, uTime ); vec2 n = vec2( h0 - waveAt( w + vec2( e, 0.0 ), uTime ), h0 - waveAt( w + vec2( 0.0, e ), uTime ) ) / e * shoal;
-        vec3 r1 = texture2D( tRip, w * 0.072 + uTime * vec2( 0.011, 0.007 ) ).rgb - 0.5, r2 = texture2D( tRip, w.yx * 0.19 + uTime * vec2( -0.019, 0.016 ) ).rgb - 0.5, r3 = texture2D( tRip, w * 0.61 + uTime * vec2( 0.045, -0.035 ) ).rgb - 0.5;
+        float e = 0.12, h0 = waveAt( w, uTime ); vec2 n = ${BARE.on ? 'vec2( 0.0 )' : 'vec2( h0 - waveAt( w + vec2( e, 0.0 ), uTime ), h0 - waveAt( w + vec2( 0.0, e ), uTime ) ) / e * shoal'};
+        vec3 r1 = texture2D( tRip, w * 0.072 + uTime * vec2( 0.011, 0.007 ) ).rgb - 0.5, r2 = texture2D( tRip, w.yx * 0.19 + uTime * vec2( -0.019, 0.016 ) ).rgb - 0.5, r3 = ${BARE.on ? 'vec3( 0.0 )' : 'texture2D( tRip, w * 0.61 + uTime * vec2( 0.045, -0.035 ) ).rgb - 0.5'};
         float calm = mix( 0.45, 1.0, open ); n += ( r1.xy * 0.30 + r2.yx * 0.26 + r3.xy * 0.20 * smoothstep( 60.0, 8.0, dist ) ) * calm;
         // rings round whoever swims
         float pd = length( w - uPlayer.xz ), swim = step( uPlayer.y, 0.35 ) * step( -3.0, uPlayer.y ) * step( 0.2, dep ); n += ( w - uPlayer.xz ) / max( pd, 0.05 ) * sin( pd * 7.0 - uTime * 7.5 ) * 0.22 * smoothstep( 3.4, 0.4, pd ) * swim;
         vec3 N = normalize( vec3( n.x, 1.0, n.y ) ); float nv = max( dot( N, V ), 0.02 ), F = 0.02 + 0.98 * pow( 1.0 - nv, 5.0 ); float blur = clamp( dist / 260.0, 0.0, 1.0 ); F = mix( F, min( F, 0.55 ), blur ); // far off, countless little slopes keep the sea from being a mirror
-        vec3 R = reflect( - V, N ); R.y = abs( R.y ) + 0.02; R = normalize( mix( R, vec3( R.x, R.y + 0.22, R.z ), blur ) ); vec3 sky = ${BARE.on ? 'airSky( R )' : 'cloudy( airSky( R ), R )'};
+        vec3 R = reflect( - V, N ); R.y = abs( R.y ) + 0.02; R = normalize( mix( R, vec3( R.x, R.y + 0.22, R.z ), blur ) ); vec3 sky = ${BARE.on ? 'softLight( vec3( R.x, R.y * 0.7, R.z ) ) / 3.14159' : 'cloudy( airSky( R ), R )'};
         // the sun on the water: a mirror for each little slope
         vec3 H = normalize( uSunDir + V ); float nh = max( dot( N, H ), 0.0 ), a = mix( 0.045, 0.13, blur ), a2 = a * a, k = nh * nh * ( a2 - 1.0 ) + 1.0; float glint = a2 / ( 3.14159 * k * k ) * 0.25 * ( 0.02 + 0.98 * pow( 1.0 - max( dot( V, H ), 0.0 ), 5.0 ) ) / max( nv, 0.15 ); vec3 sun = cCloudSun / 0.30; float under = 1.0 - 0.55 * smoothstep( 0.50, 0.68, texture2D( tTile, w / 190.0 + vec2( uTime * 0.0042, uTime * 0.0016 ) ).a );
         // light that went in and came back out: green over sand, deep blue further out, brighter where a wave is thin against the sun

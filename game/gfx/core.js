@@ -6,7 +6,7 @@ import { flow, guess, KIND } from './matter.js';
 export { KIND };
 export { BARE, bare } from './light.js';
 // edges of leaves and hair: how solid a dot is decides how many of its samples are drawn. The picture itself stays solid, or the page would shine through it
-export function covered(m) { if (BARE.on) return m; m.alphaToCoverage = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; return m; }
+export function covered(m) { if (BARE.on) return m; BARE.soft.push(m); m.alphaToCoverage = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; return m; }
 export { U, told, told as onIsle, NO_ISLE, wear, expose, Air, ROOM };
 
 export const NOISE = /* glsl */`
