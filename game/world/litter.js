@@ -32,7 +32,7 @@ export function island(L) {
   [[-38, 9.5, 0.9], [-39.4, 11.6, 0.5], [-71, 3.2, 1.9]].forEach(([x, z, a]) => lay(L, 'log', x, z, { yaw: a }, 1.15)); all('pumpkin', [[-52.5, 3.6], [-53.6, 4.5], [-66, 21.5], [-67, 20.4], [-44, 9]]); heap(L, 'crate', -57.5, -8, 2, 0.8);
   { const x = -74.4, z = -14; L.hang('tyre', x, y(x, z) + 4.4, z, 2.6); }
   // the water: rafts, ducks, barrels, and buoys on ropes from the sea bed
-  L.add('raft', -60, 34, { y: 0.1, yaw: 0.6 }); [[-57.5, 36.4], [-62, 36.6], [-61.6, 31.4]].forEach(([x, z], i) => L.add('duck', x, z, { y: 0.15, yaw: i * 2 })); L.add('raft', 31.6, 14, { y: 0.1, yaw: 0.2 }); L.add('barrel', 30.4, -14, { y: 0.1 }); L.add('barrel', -20, 93, { y: 0.1, yaw: 1 }); L.add('barrel', 11, 97, { y: 0.1 }); L.add('raft', -4, 98.5, { y: 0.1, yaw: 0.4 });
+  L.add('raft', -60, 34, { y: 0.1, yaw: 0.6 }); [[-57.5, 36.4], [-62, 36.6], [-61.6, 31.4]].forEach(([x, z], i) => L.add('duck', x, z, { y: 0.15, yaw: i * 2 })); L.add('raft', 31.6, 14, { y: 0.1, yaw: 0.2 }); L.add('barrel', 31, 27, { y: 0.1 }); L.add('barrel', -20, 93, { y: 0.1, yaw: 1 }); L.add('barrel', 11, 97, { y: 0.1 }); L.add('raft', -4, 98.5, { y: 0.1, yaw: 0.4 });
   [[-19, 98], [1, 101], [19, 98]].forEach(([x, z]) => { const g = y(x, z), t = L.add('buoy', x, z, { y: 0.1, stays: true, tied: true }); L.E.join({ type: 'rope', a: t.b, la: { x: 0, y: -0.45, z: 0 }, lb: { x, y: g, z }, long: Math.max(0.6, -g + 0.5) }); });
   { const t = L.add('boat', -13.2, 90, { y: 0.15, yaw: 0.35 }), y0 = 1.1; L.E.join({ type: 'rope', a: t.b, la: { x: 0.3, y: 0.3, z: 1.2 }, lb: { x: -11.4, y: y0, z: 90.6 }, long: 1.9 }); } // the little boat is tied to the pier and rides on the waves
   // the beach
