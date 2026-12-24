@@ -13,7 +13,7 @@ const CH = THREE.ShaderChunk;
 // bends the normal by a picture laid along a pair of coordinates, without storing which way they run
 export const BUMP = /* glsl */`
 vec3 bumpBy( vec3 n, vec2 t, vec2 uv ) { vec3 p1 = dFdx( - vViewPosition ), p2 = dFdy( - vViewPosition ); vec2 u1 = dFdx( uv ), u2 = dFdy( uv ); vec3 a = cross( p2, n ), b = cross( n, p1 ), T = a * u1.x + b * u2.x, B = a * u1.y + b * u2.y; float d = max( dot( T, T ), dot( B, B ) ); float s = d == 0.0 ? 0.0 : faceDirection0 * inversesqrt( d ); return normalize( T * ( t.x * s ) + B * ( t.y * s ) + n ); }`;
-CH.matter_pars = `uniform sampler2DArray tMat, tMatN;
+CH.matter_pars = `uniform sampler2DArray tMat, tMatN; uniform sampler2D tLeaf;
 #define faceDirection0 ( gl_FrontFacing ? 1.0 : - 1.0 )
 ${BUMP}
 #ifdef CC_MATTER
@@ -22,10 +22,20 @@ const vec3 HOW[ ${LAYER.length} ] = vec3[ ${LAYER.length} ]( ${LAYER.map(vec).jo
 #endif`;
 CH.matter_fragment = /* glsl */`
 #ifdef CC_MATTER
-{ float gray = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ); diffuseColor.rgb = mix( vec3( gray ), diffuseColor.rgb, 0.90 ) * 0.93; // no paint is as pure and bright as light on a screen
+if ( vKind < - 0.5 ) { // a sprig of leaves, cut out of its picture. Far away the gaps close, as they do for the eye
+  #ifdef CC_LEAF
+  vec4 lf = texture2D( tLeaf, vMu ); vec2 du = fwidth( vMu ) * vec2( 2048.0, 1024.0 ); float a = lf.a * ( 1.0 + 0.32 * max( 0.0, log2( max( du.x, du.y ) ) ) );
+  #ifdef ALPHA_TO_COVERAGE
+    a = ( a - 0.42 ) / max( fwidth( a ), 1e-3 ) + 0.5; if ( a <= 0.0 ) discard; diffuseColor.a = min( a, 1.0 );
+  #else
+    if ( a < 0.42 ) discard;
+  #endif
+  vec3 c = lf.rgb / max( lf.a, 0.02 ); diffuseColor.rgb *= c * c * 3.0; normal = normalize( vNormal ); rough = 0.58; through = diffuseColor.rgb * mix( vec3( 1.0 ), vec3( 1.3, 1.35, 0.45 ), step( diffuseColor.r, diffuseColor.g ) );
+  #endif
+} else { float gray = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ); diffuseColor.rgb = mix( vec3( gray ), diffuseColor.rgb, 0.90 ) * 0.93; // no paint is as pure and bright as light on a screen
   int k = int( vKind + 0.5 ) - 1; if ( k >= 0 && uFine > 0.5 ) { vec3 how = HOW[ k ]; vec3 q = vec3( vMu * how.x, float( k ) ); vec3 c = texture( tMat, q ).rgb; diffuseColor.rgb *= mix( vec3( 1.0 ), c * c * 3.0, how.z ); vec4 s = texture( tMatN, q ); float near = smoothstep( 46.0, 14.0, vViewPosition.z );
     if ( near > 0.0 ) normal = bumpBy( normal, ( s.xy * 2.0 - 1.0 ) * how.y * near, vMu ); rough = s.z; occ *= s.w; if ( k == ${KIND.metal - 1} ) { metal = 0.92; rough = clamp( rough, 0.24, 1.0 ); } }
-  else if ( k < 0 ) rough = ROUGH; }
+  }
 #endif`;
 CH.fog_pars_vertex += '\n#ifdef CC_MATTER\nattribute vec3 aMat; varying vec2 vMu; flat varying float vKind;\n#endif\n';
 CH.fog_vertex += '\n#ifdef CC_MATTER\nvMu = aMat.xy; vKind = aMat.z;\n#endif\n';
@@ -36,17 +46,24 @@ const pile = (d, srgb) => { const t = new THREE.DataArrayTexture(d, SIDE, SIDE, 
 const PLAIN = { grass: [102, 115, 57], litter: [108, 91, 49], dirt: [156, 134, 103], sand: [221, 198, 155], rock: [129, 123, 115], redrock: [176, 110, 70], snow: [238, 242, 247] };
 const flat = () => { const t = new THREE.DataArrayTexture(new Uint8Array(LAYER.flatMap(n => [...(PLAIN[n] || [147, 147, 147]), 255])), 1, 1, LAYER.length), s = new THREE.DataArrayTexture(new Uint8Array(LAYER.flatMap(n => [128, 128, n === 'metal' ? 90 : n === 'paint' ? 120 : 205, 255])), 1, 1, LAYER.length); [t, s].forEach(q => { q.format = THREE.RGBAFormat; q.needsUpdate = true; }); return [t, s]; };
 [U.mat.value, U.matN.value] = flat();
+const picture = async b => { if (typeof createImageBitmap === 'function') return createImageBitmap(b); const u = URL.createObjectURL(b), i = await new Promise((r, x) => { const e = new Image(); e.onload = () => r(e); e.onerror = x; e.src = u; }); URL.revokeObjectURL(u); return i; };
 async function pixels(url, n) {
-  const b = await (await fetch(url)).blob(); let i; if (typeof createImageBitmap === 'function') i = await createImageBitmap(b); else { const u = URL.createObjectURL(b); i = await new Promise((r, x) => { const e = new Image(); e.onload = () => r(e); e.onerror = x; e.src = u; }); URL.revokeObjectURL(u); }
+  const i = await picture(await (await fetch(url)).blob());
   const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, n, n); if (i.close) i.close(); return g.getImageData(0, 0, n, n).data;
 }
+// the sprigs of leaves (tools/textures/leaves.py). Colour is kept multiplied by how solid a dot is, so no rim shows round a leaf
+async function leaves() {
+  const W = 2048, H = 1024, b = await (await fetch(new URL('../tex/leaves.webp', import.meta.url))).blob(), i = await picture(b), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, W, H); if (i.close) i.close(); const d = new Uint8Array(g.getImageData(0, 0, W, H).data.buffer); for (let o = 0; o < d.length; o += 4) { const a = d[o + 3]; if (a < 255) { const k = a / 255; d[o] *= k; d[o + 1] *= k; d[o + 2] *= k; } }
+  const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; U.leaf.value = t;
+}
+U.leaf.value = new THREE.DataTexture(new Uint8Array([147, 147, 147, 255]), 1, 1, THREE.RGBAFormat); U.leaf.value.needsUpdate = true;
 let done = null;
 export function loadMatter(on = () => {}) {
   return done = done || (async () => {
     const S = SIDE, one = S * S * 4, A = new Uint8Array(one * LAYER.length), B = new Uint8Array(one * LAYER.length); let n = 0, bad = 0;
-    await Promise.all(LAYER.map(async (name, l) => { const at = l * one, [f0, f1] = [new URL(`../tex/${name}.webp`, import.meta.url), new URL(`../tex/${name}-n.webp`, import.meta.url)];
+    await Promise.all([leaves().catch(() => { bad++; }), ...LAYER.map(async (name, l) => { const at = l * one, [f0, f1] = [new URL(`../tex/${name}.webp`, import.meta.url), new URL(`../tex/${name}-n.webp`, import.meta.url)];
       try { A.set(await pixels(f0, S), at); } catch (e) { bad++; const p = PLAIN[name] || [147, 147, 147]; for (let i = at; i < at + one; i += 4) { A[i] = p[0]; A[i + 1] = p[1]; A[i + 2] = p[2]; } } on(++n / LAYER.length / 2);
-      try { const p = await pixels(f1, S * 2); for (let y = 0; y < S; y++) for (let x = 0, o = at + y * S * 4, a = y * S * 2 * 4, b = a + S * 4, c = a + S * S * 2 * 4, d = c + S * 4; x < S; x++, o += 4, a += 4, b += 4, c += 4, d += 4) { B[o] = p[a]; B[o + 1] = p[b]; B[o + 2] = p[c]; B[o + 3] = p[d]; } } catch (e) { bad++; for (let i = at; i < at + one; i += 4) { B[i] = B[i + 1] = 128; B[i + 2] = 200; B[i + 3] = 255; } } on(++n / LAYER.length / 2); }));
+      try { const p = await pixels(f1, S * 2); for (let y = 0; y < S; y++) for (let x = 0, o = at + y * S * 4, a = y * S * 2 * 4, b = a + S * 4, c = a + S * S * 2 * 4, d = c + S * 4; x < S; x++, o += 4, a += 4, b += 4, c += 4, d += 4) { B[o] = p[a]; B[o + 1] = p[b]; B[o + 2] = p[c]; B[o + 3] = p[d]; } } catch (e) { bad++; for (let i = at; i < at + one; i += 4) { B[i] = B[i + 1] = 128; B[i + 2] = 200; B[i + 3] = 255; } } on(++n / LAYER.length / 2); })]);
     if (bad) console.warn(`${bad} pictures of matter are missing, plain colours stand in`); U.mat.value = pile(A); U.matN.value = pile(B);
   })();
 }

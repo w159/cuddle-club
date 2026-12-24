@@ -22,7 +22,7 @@ export const U = {
   haze: { value: new THREE.Vector4(0, 0, 0, 0) }, // how much red, green and blue the air takes away in each metre, and how high it lies
   cover: num(0), // how dark the shade of the clouds is that drifts over the land
   sea: num(-1000), // how high the water stands here
-  mat: num(null), matN: num(null), fine: num(1), // the pictures of matter (gfx/matter.js), and whether there is strength for the small things
+  mat: num(null), matN: num(null), leaf: num(null), fine: num(1), // the pictures of matter (gfx/matter.js), and whether there is strength for the small things
 };
 
 // ---------- one sky with its light: the island's, the Drift's, a room's ----------
@@ -217,7 +217,7 @@ CH.matter_pars = ''; CH.matter_fragment = '';
 THREE.ShaderLib.lambert.fragmentShader = LIT;
 
 // what every such material has to be told. Materials with a shader patch of their own call this first
-export function told(s) { Object.assign(s.uniforms, airUniforms(), { tIsle: U.isle, uIsleS: U.isleS, uLamp: U.lamp, uSnow: U.snow, uCover: U.cover, uSea: U.sea, tTile: U.tile, uTime: U.time, tMat: U.mat, tMatN: U.matN, uFine: U.fine }); }
+export function told(s) { Object.assign(s.uniforms, airUniforms(), { tIsle: U.isle, uIsleS: U.isleS, uLamp: U.lamp, uSnow: U.snow, uCover: U.cover, uSea: U.sea, tTile: U.tile, uTime: U.time, tMat: U.mat, tMatN: U.matN, tLeaf: U.leaf, uFine: U.fine }); }
 THREE.MeshLambertMaterial.prototype.onBeforeCompile = told;
 // a blank light map, for rooms and pictures that are not on the island
 export const NO_ISLE = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); NO_ISLE.needsUpdate = true; U.isle.value = NO_ISLE; U.tile.value = NO_ISLE; wear(ROOM);

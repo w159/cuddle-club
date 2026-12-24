@@ -35,7 +35,7 @@ export function StarKick(X) {
 
 // ---------- Hide and Seek ----------
 export function HideSeek(X) {
-  const { g } = X, W = g.W, [cx, cz] = PLACES.hideWoods, p = g.player, N = 5, secs = X.hard ? 90 : 115; let t = secs, n = 0; const geo = MODELS.hideBush()[0], bushes = [], m = mat({ sway: 0.02 });
+  const { g } = X, W = g.W, [cx, cz] = PLACES.hideWoods, p = g.player, N = 5, secs = X.hard ? 90 : 115; let t = secs, n = 0; const geo = MODELS.hideBush()[0], bushes = [], m = mat({ sway: 0.02, leaf: true });
   for (let i = 0; i < 40 && bushes.length < 15; i++) { const a = i * 2.4, r = 4 + i * 0.62, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = W.T.height(x, z); if (y < 0.8 || W.T.slope(x, z) < 0.86 || W.solids.near(x, z).some(o => Math.hypot(o.x - x, o.z - z) < o.R + 1.4) || bushes.some(b => Math.hypot(b.x - x, b.z - z) < 3.4)) continue; const o = mesh(geo, m); o.position.set(x, y - 0.05, z); o.rotation.y = i; o.scale.setScalar(0.01); W.scene.add(o); bushes.push({ o, x, y, z, s: 0, w: 0, next: 1 + Math.random() * 3 }); }
   const who = S.pets.filter(q => q.id !== S.cur).slice(0, 5); ['fern', 'bruno', 'poppy', 'rusty', 'dot', 'sandy'].forEach(id => { if (who.length < N) who.push(npc(id)); }); const spots = shuffle(bushes).slice(0, N); const kids = who.slice(0, N).map((q, i) => { const a = new Actor(q, W.scene); a.at(cx + Math.cos(i * 1.26) * 2.2, W.T.height(cx, cz), cz + Math.sin(i * 1.26) * 2.2, i); a.b = spots[i]; spots[i].kid = a; return a; });
   p.body.teleport(cx, cz); g.rig.snap(p.body); p.busy = { pose: 'sleep' }; let hide = 0, near = null;
