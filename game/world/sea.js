@@ -2,7 +2,7 @@
 // the ground through it where it is shallow (gfx/light.js takes the red out of what lies below), and breaks into foam at the shore.
 import { THREE, U, NOISE } from '../gfx/core.js';
 import { AIR, SOFT, airUniforms } from '../gfx/light.js';
-import { SIZE, GRID } from './layout.js';
+import { SIZE, GRID, POND } from './layout.js';
 import { CLOUDY } from './sky.js';
 import { WAVES } from '../physics/waves.js'; // the water that is drawn and the water that carries a swimmer are one
 
@@ -40,9 +40,9 @@ export function sea(T, sky) {
         // light that went in and came back out: green over sand, deep blue further out, brighter where a wave is thin against the sun
         vec3 lit = ( softLight( vec3( 0.0, 1.0, 0.0 ) ) + sun * max( uSunDir.y, 0.0 ) * under ) / 3.14159; float way = max( dep, 0.0 ) * ( 1.0 + 0.6 / max( V.y, 0.22 ) ); vec3 body = mix( vec3( 0.030, 0.205, 0.195 ), vec3( 0.006, 0.070, 0.125 ), smoothstep( 0.6, 5.5, dep ) ) * lit; body += vec3( 0.02, 0.15, 0.13 ) * lit * clamp( h0 * 6.0 + r1.z * 0.8, 0.0, 1.0 ) * pow( 1.0 - V.y, 2.0 ) * open;
         float thick = 1.0 - exp( - way * 0.40 );
-        // foam: the last thin sheet that runs up the sand, and torn lines of surf behind it
+        // foam: the last thin sheet that runs up the sand, and torn lines of surf behind it. A pond lies still
         float t1 = texture2D( tTile, w * 0.33 + uTime * vec2( 0.012, 0.018 ) ).a, t2 = texture2D( tTile, w * 0.87 - uTime * vec2( 0.021, 0.012 ) ).a, lace = smoothstep( 0.47, 0.60, t1 * 0.55 + t2 * 0.45 ), swash = 0.16 + 0.10 * sin( uTime * 0.75 + texture2D( tTile, w * 0.021 ).a * 14.0 );
-        float edge = smoothstep( swash, 0.0, dep ), roll = fract( uTime * 0.085 + texture2D( tTile, w * 0.017 ).a * 1.7 ), steep = clamp( length( vec2( dFdx( dep ), dFdy( dep ) ) ) / max( length( vec2( dFdx( w.x ), dFdy( w.y ) ) ) + length( vec2( dFdy( w.x ), dFdx( w.y ) ) ), 1e-4 ) * 1.6, 0.05, 0.36 ), line = smoothstep( steep, 0.0, abs( dep - ( 1.55 - roll * 1.5 ) ) ) * smoothstep( 0.0, 0.3, roll ) * smoothstep( 1.0, 0.85, roll ); float foam = clamp( max( edge * ( 0.45 + 0.75 * lace ), line * smoothstep( 0.50, 0.62, t1 * 0.5 + t2 * 0.5 ) * 0.8 ), 0.0, 1.0 ) * inside; foam = max( foam, swim * smoothstep( 0.75, 0.35, pd ) * lace * 0.8 );
+        float edge = smoothstep( swash, 0.0, dep ), roll = fract( uTime * 0.085 + texture2D( tTile, w * 0.017 ).a * 1.7 ), steep = clamp( length( vec2( dFdx( dep ), dFdy( dep ) ) ) / max( length( vec2( dFdx( w.x ), dFdy( w.y ) ) ) + length( vec2( dFdy( w.x ), dFdx( w.y ) ) ), 1e-4 ) * 1.6, 0.05, 0.36 ), line = smoothstep( steep, 0.0, abs( dep - ( 1.55 - roll * 1.5 ) ) ) * smoothstep( 0.0, 0.3, roll ) * smoothstep( 1.0, 0.85, roll ), surf = smoothstep( ${POND[2] + 4}.0, ${POND[2] + 9}.0, distance( w, vec2( ${POND[0]}.0, ${POND[1]}.0 ) ) ); float foam = clamp( max( edge * ( 0.45 + 0.75 * lace ) * ( 0.25 + 0.75 * surf ), surf * line * smoothstep( 0.50, 0.62, t1 * 0.5 + t2 * 0.5 ) * 0.8 ), 0.0, 1.0 ) * inside; foam = max( foam, swim * smoothstep( 0.75, 0.35, pd ) * lace * 0.8 );
         vec3 c = mix( body * thick, sky, F ); float al = clamp( 1.0 - ( 1.0 - thick ) * ( 1.0 - F ), 0.0, 1.0 ); vec3 g = sun * under * glint; c += g; al = clamp( al + dot( g, vec3( 0.3 ) ), 0.0, 1.0 ); c = mix( c, lit * 0.86, foam ); al = mix( al, 1.0, foam * 0.92 );
         vec4 isl = texture2D( uIsle, uv ); c += ( vec3( 1.0, 0.50, 0.17 ) * isl.r * 0.35 + vec3( 0.05, 0.5, 0.45 ) * isl.a * 0.2 ) * uLamp * ( 0.3 + F );
         al *= smoothstep( -0.02, 0.05, dep ); c = inAir( c, vW, cameraPosition ); gl_FragColor = vec4( c / max( al, 1e-3 ) * al, al );

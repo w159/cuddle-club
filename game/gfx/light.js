@@ -143,7 +143,7 @@ float sunSeen() { // how much of the sun this spot sees: the fine map round the 
 // what a smooth or rough surface mirrors of all that is around it, in one go (after Karis)
 vec2 gleam( float r, float nv ) { vec4 q = r * vec4( -1.0, -0.0275, -0.572, 0.022 ) + vec4( 1.0, 0.0425, 1.04, -0.04 ); float a = min( q.x * q.x, exp2( -9.28 * nv ) ) * q.x + q.y; return vec2( -1.04, 1.04 ) * a + q.zw; }
 void main() {
-  vec4 diffuseColor = vec4( diffuse, opacity ); vec3 totalEmissiveRadiance = emissive; float rough = ROUGH, metal = METAL, occ = 1.0, thin = 0.0; vec3 through = vec3( 0.0 );
+  vec4 diffuseColor = vec4( diffuse, opacity ); vec3 totalEmissiveRadiance = emissive; float rough = ROUGH, metal = METAL, occ = 1.0, thin = 0.0, spark = 0.0; vec3 through = vec3( 0.0 );
   #include <clipping_planes_fragment>
   #include <map_fragment>
   #include <color_fragment>
@@ -172,6 +172,7 @@ void main() {
     }
     #pragma unroll_loop_end
   #endif
+  sum *= 1.0 + spark; // crystals of snow that throw the sun at the eye
   // the sky, and the light that comes back from the ground
   vec3 R = reflect( - wV, wN ), soft, mir; vec2 gm = gleam( rough, nv );
   #if NUM_HEMI_LIGHTS > 0

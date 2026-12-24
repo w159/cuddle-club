@@ -169,7 +169,7 @@ function groundMaterial(maskTex) {
         float e = 1.0 / 512.0; vec2 lean = vec2( texture2D( tTile, w / 4.3 + vec2( e * 2.0, 0.0 ) ).r - texture2D( tTile, w / 4.3 - vec2( e * 2.0, 0.0 ) ).r, texture2D( tTile, w / 4.3 + vec2( 0.0, e * 2.0 ) ).r - texture2D( tTile, w / 4.3 - vec2( 0.0, e * 2.0 ) ).r ) * smoothstep( 34.0, 10.0, dist );
         g = mix( g * ( 0.55 + 0.45 * smoothstep( 0.0, 0.16, stn.r ) ), c, top ); sl = mix( sl, vec3( b.s.xy * 0.8 + ( id.yz - 0.5 ) * 0.10, b.s.z * 0.82 ), top ); sl.xy -= lean * 1.5; hol = mix( hol * ( 0.45 + 0.55 * smoothstep( 0.0, 0.2, stn.r ) ), b.c.a, top ); g = mix( g, vec3( 0.72, 0.76, 0.82 ), win * smoothstep( 0.40, 0.20, stn.r ) * 0.7 ); }
       // steep ground is bare rock, seen from the side it faces
-      float cliff = smoothstep( 0.20, 0.27, 1.0 - N.y - mk.b * 0.10 + ( nn - 0.5 ) * 0.20 ) * ( 1.0 - smoothstep( 0.35, 0.8, mk.g ) * step( vW.y, 1.6 ) ); vec3 sN = vec3( sl.x, 0.0, sl.y ); float gl = 0.0;
+      float ny = min( N.y, abs( normalize( cross( dFdx( vW ), dFdy( vW ) ) ).y ) + 0.10 ), cliff = smoothstep( 0.20, 0.27, 1.0 - ny - mk.b * 0.10 + ( nn - 0.5 ) * 0.20 ) * ( 1.0 - smoothstep( 0.35, 0.8, mk.g ) * step( vW.y, 1.6 ) ); vec3 sN = vec3( sl.x, 0.0, sl.y );
       if ( cliff > 0.0 ) { float red = smoothstep( 0.3, 0.6, mk.a ), k = red > 0.5 ? ${L('redrock')} : ${L('rock')}; vec2 wx = vec2( vW.z, vW.y ), wz = vec2( vW.x, vW.y ); float q = smoothstep( 0.35, 0.65, abs( N.x ) / ( abs( N.x ) + abs( N.z ) + 1e-3 ) ); Lay ax = lay( k, wx, dFdx( wx ), dFdy( wx ), dist ), az = lay( k, wz, dFdx( wz ), dFdy( wz ), dist );
         vec4 c = mix( az.c, ax.c, q ); vec4 r = mix( az.s, ax.s, q ); float band = texture2D( tTile, vec2( ( w.x + w.y ) * 0.006, vW.y * 0.055 ) ).a; c.rgb *= mix( vec3( 1.0 ), vec3( 0.72, 0.70, 0.68 ), smoothstep( 0.45, 0.62, band ) * 0.8 ) * ( 1.0 + ( n3 - 0.5 ) * 0.5 ); c.rgb = mix( c.rgb, c.rgb * vec3( 0.92, 1.0, 1.12 ) + 0.03, smoothstep( 0.3, 0.7, mk.b ) );
         c.rgb = mix( c.rgb, meadow( n1, n3, wood ) * 0.7, ( 1.0 - red ) * ( 1.0 - mk.b ) * smoothstep( 0.55, 0.75, nn + N.y * 0.25 - 0.1 ) * 0.7 ); // moss
@@ -177,8 +177,8 @@ function groundMaterial(maskTex) {
       // the edge of the water: wet sand is dark and mirrors the sky
       float wet = 1.0 - smoothstep( 0.10, 0.62, vW.y - max( uSea, 0.0 ) + ( n1 - 0.5 ) * 0.5 - 0.05 * sin( uTime * 1.3 + w.x * 0.2 ) ); wet *= 1.0 - cliff; g *= 1.0 - 0.52 * wet; sl.z = mix( sl.z, 0.24, wet * 0.9 ); sN *= 1.0 - wet * 0.8;
       // snow glitters: single crystals throw the sun at you, others a step further on
-      if ( drift > 0.4 && cliff < 0.5 ) { vec2 cell = floor( w * 34.0 ), o = fract( w * 34.0 ) - 0.5; float s1 = fract( sin( dot( cell, vec2( 127.1, 311.7 ) ) ) * 43758.5 ), s2 = fract( s1 * 91.7 + dot( cameraPosition, vec3( 0.21, 0.17, 0.23 ) ) ); gl = step( 0.93, s1 ) * smoothstep( 0.10, 0.0, abs( s2 - 0.5 ) ) * smoothstep( 0.45, 0.1, length( o ) ) * 2.2 * smoothstep( 16.0, 4.0, dist ) * ( 1.0 - uNight * 0.7 ) * drift; }
-      diffuseColor.rgb = g; rough = clamp( sl.z, 0.2, 1.0 ); occ *= mix( 1.0, hol, 0.9 ); totalEmissiveRadiance += vec3( 0.9, 0.95, 1.0 ) * gl * 1.4;
+      if ( drift > 0.4 && cliff < 0.5 && dist < 16.0 ) { vec2 q = w * 58.0, cell = floor( q ); float s1 = fract( sin( dot( cell, vec2( 127.1, 311.7 ) ) ) * 43758.5 ), s2 = fract( s1 * 91.7 + dot( cameraPosition, vec3( 0.21, 0.17, 0.23 ) ) ), s3 = fract( s1 * 517.3 ); vec2 o = fract( q ) - 0.3 - 0.4 * vec2( s3, fract( s1 * 1733.1 ) ); spark = step( 0.965, s1 ) * smoothstep( 0.14, 0.0, abs( s2 - 0.5 ) ) * smoothstep( 0.34, 0.05, length( o ) ) * ( 0.8 + 5.0 * s3 * s3 ) * smoothstep( 15.0, 4.0, dist ) * drift; }
+      diffuseColor.rgb = g; rough = clamp( sl.z, 0.2, 1.0 ); occ *= mix( 1.0, hol, 0.9 );
       normal = normalize( ( viewMatrix * vec4( normalize( N + sN * 0.95 * smoothstep( 70.0, 12.0, dist ) ), 0.0 ) ).xyz ); } }`);
   };
   return m;
