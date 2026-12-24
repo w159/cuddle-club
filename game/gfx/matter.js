@@ -25,6 +25,7 @@ CH.matter_fragment = /* glsl */`
 if ( vKind < - 0.5 ) { // a sprig of leaves, cut out of its picture. Far away the gaps close, as they do for the eye
   #ifdef CC_LEAF
   vec4 lf = texture2D( tLeaf, vMu ); vec2 du = fwidth( vMu ) * vec2( 2048.0, 1024.0 ); float a = lf.a * ( 1.0 + 0.32 * max( 0.0, log2( max( du.x, du.y ) ) ) );
+  { vec2 jx = dFdx( vMu ) * vec2( 2.0, 1.0 ), jy = dFdy( vMu ) * vec2( 2.0, 1.0 ); float on = 2.0 * abs( jx.x * jy.y - jx.y * jy.x ) / max( dot( jx, jx ) + dot( jy, jy ), 1e-12 ); if ( vMu.y < 0.5 && ( vMu.x < 0.5 || vMu.x > 0.75 ) ) a *= smoothstep( 0.16, 0.55, on ); } // a card seen from its edge would be a streak: a real twig is round
   #ifdef ALPHA_TO_COVERAGE
     a = ( a - 0.42 ) / max( fwidth( a ), 1e-3 ) + 0.5; if ( a <= 0.0 ) discard; diffuseColor.a = min( a, 1.0 );
   #else
