@@ -1,5 +1,5 @@
 // Height field, ground painting and height queries.
-import { THREE, U, onIsle, col, lerp, smooth, clamp } from '../gfx/core.js';
+import { THREE, U, onIsle, lerp, smooth, clamp, KIND } from '../gfx/core.js';
 import { SIZE, GRID, ZONES, PATHS, TRAIL, SLED, RIVER, MESAS, ISLETS, PLACES, POND } from './layout.js';
 
 const N = GRID + 1, HALF = SIZE / 2, CELL = SIZE / GRID;
@@ -100,7 +100,7 @@ export class Terrain {
   mesh() {
     const group = new THREE.Group(), CH = 6, step = GRID / CH, maskTex = new THREE.DataTexture(this.mask, N, N, THREE.RGBAFormat);
     maskTex.magFilter = THREE.LinearFilter; maskTex.minFilter = THREE.LinearFilter; maskTex.needsUpdate = true;
-    const m = groundMaterial(maskTex), tint = new THREE.Color(), gA = col('#7fd64f'), gB = col('#3fae63'), gC = col('#a9dc5a');
+    const m = groundMaterial(maskTex); this.maskTex = maskTex;
     for (let cj = 0; cj < CH; cj++) for (let ci = 0; ci < CH; ci++) {
       const w = step + 1, pos = new Float32Array(w * w * 3), nor = new Float32Array(w * w * 3), cl = new Float32Array(w * w * 3), ix = [];
       let deep = true;
@@ -108,7 +108,7 @@ export class Terrain {
         const gi = ci * step + i, gj = cj * step + j, k = gj * N + gi, q = (j * w + i) * 3, x = gi * CELL - HALF, z = gj * CELL - HALF;
         pos[q] = x; pos[q + 1] = this.h[k]; pos[q + 2] = z; if (this.h[k] > -6.8) deep = false;
         nor[q] = this.n[k * 3]; nor[q + 1] = this.n[k * 3 + 1]; nor[q + 2] = this.n[k * 3 + 2];
-        tint.copy(gA).lerp(gB, this.wood[k] * 0.9).lerp(gC, clamp((noise(x * 0.05, z * 0.05) - 0.5) * 1.6) * (1 - this.wood[k])); cl[q] = tint.r; cl[q + 1] = tint.g; cl[q + 2] = tint.b;
+        cl[q] = this.wood[k]; // how deep in the woods
         if (i < step && j < step) { const a = j * w + i; if ((gi + gj) & 1) ix.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); else ix.push(a, a + w, a + w + 1, a, a + w + 1, a + 1); }
       }
       if (deep) continue;
@@ -123,48 +123,60 @@ export class Terrain {
   }
 }
 
-// The ground is painted, not photographed: flat patches of colour with a clean edge, strokes of grass, stones laid by hand.
-// Everything fine comes from the painter's tile (world/glow.js), which stays calm in the distance.
+// The colour of the meadow at a spot, the same for the ground and for the blades that grow on it (world/grass.js)
+export const MEADOW = /* glsl */`
+vec3 meadow( float n1, float n3, float wood ) { vec3 g = mix( vec3( 0.150, 0.235, 0.044 ), vec3( 0.235, 0.262, 0.062 ), smoothstep( 0.42, 0.66, n3 + ( n1 - 0.5 ) * 0.5 ) ); g = mix( g, vec3( 0.098, 0.178, 0.042 ), smoothstep( 0.52, 0.34, n3 + ( n1 - 0.5 ) * 0.4 ) * 0.8 ); return mix( g, vec3( 0.082, 0.140, 0.040 ), wood * 0.75 ); }`;
+// The ground is made of real matter: turf, fallen leaves, soil, sand, rock and snow from gfx/matter.js. A mask says what lies where, and
+// where two of them meet the higher one shows first, as pebbles stick out of sand. Two kinds at most are read for any one spot.
+const L = n => `${KIND[n] - 1}.0`;
 function groundMaterial(maskTex) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.defines = { CC_SEA: '' };
-  const u = { tMask: { value: maskTex }, tTile: U.tile, uTime: U.time, uNight: U.night, uSize: { value: SIZE }, uHome: { value: new THREE.Vector4(0, 3, PLACES.fountain[0], PLACES.fountain[1]) }, cPath: { value: col('#e8c994') }, cPath2: { value: col('#d6ae76') }, cStone: { value: col('#efe0c8') }, cStone2: { value: col('#c9b49c') }, cSand: { value: col('#ffe5ae') }, cSand2: { value: col('#f6d190') }, cWet: { value: col('#d3ad72') },
-    cSnow: { value: col('#fbfdff') }, cSnow2: { value: col('#cfe0fa') }, cCan: { value: col('#f3aa69') }, cCan2: { value: col('#e4874c') }, cRock: { value: col('#a7a3b4') }, cRock2: { value: col('#8683a0') }, cRed: { value: col('#d66a3c') }, cRed2: { value: col('#f2a864') }, cIce: { value: col('#a9bbde') } };
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.defines = { CC_SEA: '', ROUGH: '0.92' };
+  const u = { tMask: { value: maskTex }, uSize: { value: SIZE }, uNight: U.night, uHome: { value: new THREE.Vector4(0, 3, PLACES.fountain[0], PLACES.fountain[1]) } };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u); onIsle(s);
+    onIsle(s); Object.assign(s.uniforms, u);
     s.vertexShader = 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position; vWN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vW; varying vec3 vWN; uniform sampler2D tMask; uniform float uSize, uNight; uniform vec4 uHome;
-      uniform vec3 cPath, cPath2, cStone, cStone2, cSand, cSand2, cWet, cSnow, cSnow2, cCan, cCan2, cRock, cRock2, cRed, cRed2, cIce;
-      // a clean hand-cut edge: the noise bends it, and it is never blurrier than the screen needs
-      float edge( float m, float n ) { float d = m + ( n - 0.5 ) * 0.34 - 0.5, w = clamp( fwidth( d ), 0.02, 0.4 ); return smoothstep( - w, w, d ); }
-      float cut( float v, float at ) { float w = clamp( fwidth( v ), 0.004, 0.2 ); return smoothstep( at - w, at + w, v ); }`)
-      .replace('#include <color_fragment>', `
-      vec2 w = vW.xz; vec4 mk = texture2D( tMask, ( w / uSize + 0.5 ) * ( ${GRID}.0 / ${GRID + 1}.0 ) + 0.5 / ${GRID + 1}.0 );
-      vec4 near = texture2D( tTile, w / 3.6 ), mid = texture2D( tTile, w / 13.0 + 0.31 ), far = texture2D( tTile, w / 61.0 + 0.13 ); float n1 = mid.a, n3 = far.a, st = 1.0 - normalize( vWN ).y;
-      // grass: broad painted patches, then strokes of a brush
-      vec3 g = vColor.rgb; g = mix( g, g * vec3( 0.80, 0.93, 0.80 ), cut( n3 + ( n1 - 0.5 ) * 0.22, 0.54 ) * 0.62 ); g = mix( g, g * vec3( 1.14, 1.08, 0.80 ), cut( 1.0 - n3 + ( n1 - 0.5 ) * 0.25, 0.60 ) * 0.5 );
-      g *= 0.80 + 0.40 * near.b;
-      float dry = edge( mk.a, n1 ); vec3 can = mix( cCan, cCan2, cut( n3 + ( n1 - 0.5 ) * 0.3, 0.53 ) * 0.85 ); can *= 0.95 + 0.10 * near.a; g = mix( g, can, dry );
-      // sand: long ripples, darker where the sea has been
-      float rip = texture2D( tTile, vec2( w.x * 0.05 + n1 * 0.03, w.y * 0.21 ) ).a; vec3 sand = mix( cSand, cSand2, cut( rip, 0.55 ) * 0.7 ); sand *= 0.97 + 0.06 * near.a; float wet = 1.0 - cut( vW.y + ( n1 - 0.5 ) * 0.5 - 0.05 * sin( uTime * 1.3 + w.x * 0.2 ), 0.34 ); sand = mix( sand, cWet, wet * 0.85 );
-      g = mix( g, sand, edge( mk.g, n1 ) );
-      // paths: packed earth with stones set in it; round the clubhouse and the fountain the stones lie close together
-      float pm = mk.r, pe = edge( pm, n1 ), rim = edge( pm + 0.17, n1 ); g = mix( g, g * vec3( 0.70, 0.80, 0.66 ), rim * ( 1.0 - pe ) );
-      vec4 stn = texture2D( tTile, w / 4.3 ); float close = max( smoothstep( 9.0, 6.6, length( w - uHome.xy ) ), smoothstep( 6.2, 4.6, length( w - uHome.zw ) ) ) * ( 1.0 - mk.b ), laid = max( step( 1.0 - close * 1.02, stn.g + 0.001 ) * step( 0.02, close ), step( 0.80, stn.g ) * step( 0.86, pm ) * ( 1.0 - dry ) );
-      vec3 pth = mix( cPath, cPath2, cut( texture2D( tTile, w / 7.7 + 0.5 ).a, 0.55 ) * 0.7 ) * ( 0.95 + 0.10 * near.a ); pth = mix( pth, mix( vec3( 0.93, 0.62, 0.36 ), vec3( 0.86, 0.50, 0.26 ), cut( n3, 0.5 ) ), dry * 0.9 ); pth = mix( pth, cSand2 * 0.94, mk.g * 0.8 );
-      float up2 = smoothstep( 0.12, 0.42, stn.r ) * laid; vec3 stone = mix( cStone, cStone2, fract( stn.g * 7.3 ) ) * ( 0.80 + 0.24 * stn.r ) * ( 0.96 + 0.08 * near.a ); pth = mix( pth * ( 1.0 - 0.24 * laid * ( 1.0 - stn.r ) ), stone, up2 ); g = mix( g, pth, pe );
-      // snow, with a glitter that comes and goes as you walk
-      vec3 snow = mix( cSnow, cSnow2, cut( n3 + ( n1 - 0.5 ) * 0.4, 0.55 ) * 0.7 ) * ( 0.81 + 0.05 * near.a ) * vec3( 0.84, 0.94, 1.12 ); snow = mix( snow, cSnow2 * vec3( 0.90, 0.94, 1.0 ), pe * 0.8 ); float gl = texture2D( tTile, w * 1.9 ).a * texture2D( tTile, w * 1.7 + cameraPosition.xz * 0.02 ).a; snow += smoothstep( 0.50, 0.62, gl ) * 0.35 * smoothstep( 26.0, 8.0, distance( cameraPosition, vW ) ) * ( 1.0 - uNight * 0.6 );
-      float win = uSnow * ( 1.0 - smoothstep( 30.0, 44.0, w.x ) ) * ( 1.0 - smoothstep( 40.0, 56.0, w.y ) ) * ( 1.0 - mk.g ); // winter: drifts on the grass, the swept paths keep their stones
-      g = mix( g, vec3( 0.50, 0.72, 0.55 ), win * 0.45 * ( 1.0 - pe ) ); g = mix( g, snow, max( edge( mk.b, n1 ), win * edge( 0.80 + ( n3 - 0.5 ) * 1.1 - pm * 1.15, n1 ) ) ); g = mix( g, cSnow2, win * step( 0.5, pe ) * smoothstep( 0.46, 0.30, stn.r ) * laid * 0.5 );
-      // steep ground is cut rock in painted layers, with a lip of whatever grows on top
-      float rock = st - mk.b * 0.10 + ( n1 - 0.5 ) * 0.16; float cliff = cut( rock, 0.235 );
-      float band = vW.y * 0.40 + n3 * 1.1 + 0.10 * sin( w.x * 0.5 + w.y * 0.4 ), lay = cut( abs( fract( band ) - 0.5 ) * 2.0 + ( n1 - 0.5 ) * 0.3, 0.5 ); vec2 rw = vec2( ( w.x + w.y ) * 0.16, vW.y * 0.30 ); vec4 rt = texture2D( tTile, rw );
-      vec3 rk = mix( cRock, cRock2, lay * 0.8 ); rk = mix( rk, mix( cRed2, cRed, lay ), smoothstep( 0.3, 0.6, mk.a ) ); rk = mix( rk, mix( cIce, cIce * 0.90, lay ), smoothstep( 0.3, 0.7, mk.b ) );
-      rk *= 0.86 + 0.26 * rt.a + 0.06 * rt.r; rk *= 1.0 - 0.16 * smoothstep( 0.30, 0.235, rock );
-      g = mix( g, rk, cliff * ( 1.0 - smoothstep( 0.35, 0.8, mk.g ) * step( vW.y, 1.6 ) ) );
-      
-      diffuseColor.rgb = g;`);
+      ${MEADOW}
+      struct Lay { vec4 c; vec4 s; };`)
+      .replace('void main() {', `
+      // one kind of ground, read at two sizes so that it does not repeat to the eye. c: colour and hollows, s: slope, roughness
+      Lay lay( float k, vec2 w, vec2 dx, vec2 dy, float dist ) { float f = k == ${L('grass')} ? 0.55 : k == ${L('rock')} || k == ${L('redrock')} ? 0.17 : 0.36; vec3 a = vec3( w * f, k ); vec2 r = mat2( 0.80, 0.60, -0.60, 0.80 ) * w * f * 0.31; float b = clamp( 0.32 + dist * 0.012, 0.0, 0.72 );
+        vec3 c = mix( textureGrad( tMat, a, dx * f, dy * f ).rgb, textureGrad( tMat, vec3( r + 0.37, k ), dx * f * 0.31, dy * f * 0.31 ).rgb, b ); vec4 s = textureGrad( tMatN, a, dx * f, dy * f ); return Lay( vec4( c * c, s.w ), vec4( s.xy * 2.0 - 1.0, s.z, 0.0 ) ); }
+      void over( inout vec4 A, inout vec4 B, inout float t, vec4 X, float e ) { if ( e > 0.985 ) { A = B = X; t = 0.0; } else if ( e > 0.015 ) { if ( t > 0.5 ) A = B; B = X; t = e; } }
+      void main() {`)
+      .replace('#include <color_fragment>', '')
+      .replace('#include <matter_fragment>', `
+      { vec2 w = vW.xz; vec4 mk = texture2D( tMask, ( w / uSize + 0.5 ) * ( ${GRID}.0 / ${GRID + 1}.0 ) + 0.5 / ${GRID + 1}.0 );
+      float n1 = texture2D( tTile, w / 13.0 + 0.31 ).a, n2 = texture2D( tTile, w / 3.1 ).a, n3 = texture2D( tTile, w / 61.0 + 0.13 ).a, dist = length( vViewPosition ), nn = n1 * 0.6 + n2 * 0.4; vec2 dx = dFdx( w ), dy = dFdy( w ); vec3 N = normalize( vWN );
+      #define EDGE( m, w ) smoothstep( 0.5 - w, 0.5 + w, ( m ) + ( nn - 0.5 ) * 0.5 )
+      float wood = vColor.r, foot = texture2D( tIsle, vWorld.xz / uIsleS + 0.5 ).g, path = EDGE( mk.r, 0.10 ), win = uSnow * ( 1.0 - smoothstep( 30.0, 44.0, w.x ) ) * ( 1.0 - smoothstep( 40.0, 56.0, w.y ) ) * ( 1.0 - mk.g );
+      // what lies here: the kind, and the colour it is tinted with
+      vec4 A = vec4( meadow( n1, n3, wood ) / vec3( 0.160, 0.203, 0.050 ), ${L('grass')} ), B = A; float t = 0.0;
+      over( A, B, t, vec4( 1.0, 0.95, 0.85, ${L('litter')} ), smoothstep( 0.42, 0.72, wood * 0.62 + foot * 0.55 + ( n1 - 0.5 ) * 0.7 ) * 0.92 );
+      over( A, B, t, vec4( mix( vec3( 1.05, 0.62, 0.40 ), vec3( 0.88, 0.47, 0.28 ), smoothstep( 0.35, 0.65, n3 ) ), ${L('sand')} ), EDGE( mk.a, 0.12 ) );
+      over( A, B, t, vec4( 1.0, 0.97, 0.92, ${L('sand')} ), EDGE( mk.g, 0.10 ) );
+      over( A, B, t, vec4( mix( mix( vec3( 1.02, 0.98, 0.90 ), vec3( 1.05, 0.66, 0.42 ), smoothstep( 0.3, 0.7, mk.a ) ), vec3( 1.3, 1.25, 1.15 ), mk.g * 0.7 ), ${L('dirt')} ), path );
+      float drift = max( EDGE( mk.b, 0.12 ), win * smoothstep( 0.40, 0.62, 0.80 + ( n3 - 0.5 ) * 1.0 + ( n2 - 0.5 ) * 0.4 - mk.r * 1.0 - foot * 0.25 ) ); over( A, B, t, vec4( 1.0, 1.0, 1.0, ${L('snow')} ), drift );
+      Lay a = lay( A.a, w, dx, dy, dist ); a.c.rgb *= A.rgb; vec3 g = a.c.rgb, sl = a.s.xyz; float hol = a.c.a;
+      if ( t > 0.0 ) { Lay b = lay( B.a, w, dx, dy, dist ); b.c.rgb *= B.rgb; float k = smoothstep( 0.30, 0.70, t + ( b.c.a - a.c.a ) * 0.9 * 4.0 * t * ( 1.0 - t ) ); g = mix( g, b.c.rgb, k ); sl = mix( sl, b.s.xyz, k ); hol = mix( hol, b.c.a, k ); }
+      // flagstones: close together round the clubhouse and the fountain, single ones along the paths
+      vec4 stn = texture2D( tTile, w / 4.3 ); float close = max( smoothstep( 9.0, 6.6, length( w - uHome.xy ) ), smoothstep( 6.2, 4.6, length( w - uHome.zw ) ) ) * ( 1.0 - mk.b ), laid = max( step( 1.0 - close * 1.02, stn.g + 0.001 ) * step( 0.02, close ), step( 0.80, stn.g ) * step( 0.86, mk.r ) * ( 1.0 - EDGE( mk.a, 0.1 ) ) ) * step( 0.55, path );
+      if ( laid > 0.5 ) { float top = smoothstep( 0.20, 0.46, stn.r ); Lay b = lay( ${L('stone')}, w + stn.g * 7.0, dx, dy, dist ); vec3 id = fract( stn.g * vec3( 7.3, 13.7, 29.1 ) ); vec3 c = b.c.rgb * 3.0 * mix( vec3( 0.42, 0.37, 0.31 ), vec3( 0.33, 0.32, 0.31 ), id.x ) * ( 0.78 + 0.40 * id.y ); c *= 0.62 + 0.38 * smoothstep( 0.30, 0.75, stn.r );
+        float e = 1.0 / 512.0; vec2 lean = vec2( texture2D( tTile, w / 4.3 + vec2( e * 2.0, 0.0 ) ).r - texture2D( tTile, w / 4.3 - vec2( e * 2.0, 0.0 ) ).r, texture2D( tTile, w / 4.3 + vec2( 0.0, e * 2.0 ) ).r - texture2D( tTile, w / 4.3 - vec2( 0.0, e * 2.0 ) ).r ) * smoothstep( 34.0, 10.0, dist );
+        g = mix( g * ( 0.55 + 0.45 * smoothstep( 0.0, 0.16, stn.r ) ), c, top ); sl = mix( sl, vec3( b.s.xy * 0.8 + ( id.yz - 0.5 ) * 0.10, b.s.z * 0.82 ), top ); sl.xy -= lean * 1.5; hol = mix( hol * ( 0.45 + 0.55 * smoothstep( 0.0, 0.2, stn.r ) ), b.c.a, top ); g = mix( g, vec3( 0.72, 0.76, 0.82 ), win * smoothstep( 0.40, 0.20, stn.r ) * 0.7 ); }
+      // steep ground is bare rock, seen from the side it faces
+      float cliff = smoothstep( 0.20, 0.27, 1.0 - N.y - mk.b * 0.10 + ( nn - 0.5 ) * 0.20 ) * ( 1.0 - smoothstep( 0.35, 0.8, mk.g ) * step( vW.y, 1.6 ) ); vec3 sN = vec3( sl.x, 0.0, sl.y ); float gl = 0.0;
+      if ( cliff > 0.0 ) { float red = smoothstep( 0.3, 0.6, mk.a ), k = red > 0.5 ? ${L('redrock')} : ${L('rock')}; vec2 wx = vec2( vW.z, vW.y ), wz = vec2( vW.x, vW.y ); float q = smoothstep( 0.35, 0.65, abs( N.x ) / ( abs( N.x ) + abs( N.z ) + 1e-3 ) ); Lay ax = lay( k, wx, dFdx( wx ), dFdy( wx ), dist ), az = lay( k, wz, dFdx( wz ), dFdy( wz ), dist );
+        vec4 c = mix( az.c, ax.c, q ); vec4 r = mix( az.s, ax.s, q ); float band = texture2D( tTile, vec2( ( w.x + w.y ) * 0.006, vW.y * 0.055 ) ).a; c.rgb *= mix( vec3( 1.0 ), vec3( 0.72, 0.70, 0.68 ), smoothstep( 0.45, 0.62, band ) * 0.8 ) * ( 1.0 + ( n3 - 0.5 ) * 0.5 ); c.rgb = mix( c.rgb, c.rgb * vec3( 0.92, 1.0, 1.12 ) + 0.03, smoothstep( 0.3, 0.7, mk.b ) );
+        c.rgb = mix( c.rgb, meadow( n1, n3, wood ) * 0.7, ( 1.0 - red ) * ( 1.0 - mk.b ) * smoothstep( 0.55, 0.75, nn + N.y * 0.25 - 0.1 ) * 0.7 ); // moss
+        g = mix( g, c.rgb, cliff ); hol = mix( hol, c.a, cliff ); sl.z = mix( sl.z, r.z, cliff ); sN = mix( sN, mix( vec3( r.x, r.y, 0.0 ), vec3( 0.0, r.y, r.x ), q ) * 1.3, cliff ); }
+      // the edge of the water: wet sand is dark and mirrors the sky
+      float wet = 1.0 - smoothstep( 0.10, 0.62, vW.y - max( uSea, 0.0 ) + ( n1 - 0.5 ) * 0.5 - 0.05 * sin( uTime * 1.3 + w.x * 0.2 ) ); wet *= 1.0 - cliff; g *= 1.0 - 0.52 * wet; sl.z = mix( sl.z, 0.24, wet * 0.9 ); sN *= 1.0 - wet * 0.8;
+      // snow glitters: single crystals throw the sun at you, others a step further on
+      if ( drift > 0.4 && cliff < 0.5 ) { float s1 = texture2D( tTile, w * 1.9 ).a * texture2D( tTile, w * 1.7 + cameraPosition.xz * 0.02 ).a; gl = smoothstep( 0.50, 0.62, s1 ) * smoothstep( 26.0, 8.0, dist ) * ( 1.0 - uNight * 0.7 ) * drift; }
+      diffuseColor.rgb = g; rough = clamp( sl.z, 0.2, 1.0 ); occ *= mix( 1.0, hol, 0.9 ); totalEmissiveRadiance += vec3( 0.9, 0.95, 1.0 ) * gl * 1.4;
+      normal = normalize( ( viewMatrix * vec4( normalize( N + sN * 0.95 * smoothstep( 70.0, 12.0, dist ) ), 0.0 ) ).xyz ); }`);
   };
   return m;
 }
