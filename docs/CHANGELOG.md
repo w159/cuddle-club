@@ -8,6 +8,7 @@
 - The sea has depth: you see the sand under it, it mirrors the clouds, and it breaks into foam. The fountain follows the same rules.
 - Every pet has fur, and clothes are of cloth and metal. Pets, friends and places are the same as before.
 - Wood, stone, bark, cloth and metal in the clubhouse, the dressing room and on the Drift, which has meadows of its own, in its own colors.
+- No short stops in the first minute any more: the friends' portraits are drawn in small steps.
 - All textures are made by code. Five steps of picture quality, as before, so an older device gets a simpler picture.
 
 ## v19, branch feature/second-island: a second island, the Drift

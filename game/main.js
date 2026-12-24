@@ -46,8 +46,10 @@ function resize() { const w = window.innerWidth, h = window.innerHeight; if (!A.
 // The first time a thing comes into view the graphics chip has to take it in, and the picture stands still for a moment. So everything is shown to it once beforehand, out of sight.
 export function takeIn(g = A.game) {
   const r = A.renderer; if (!g || !r) return; const back = []; g.scene.traverse(o => { if (o.frustumCulled === false && o.visible) return; const v = o.visible, f = o.frustumCulled; back.push(() => { o.visible = v; o.frustumCulled = f; }); o.visible = true; o.frustumCulled = false; });
-  const p = g.player ? g.player.p : g.cam.position; [true, false].forEach(all => { g.W.melting(g.cam.position, p, all); r.render(g.scene, g.cam); }); g.W.melting(g.cam.position, p); back.forEach(f => f());
+  const p = g.player ? g.player.p : g.cam.position; [true, false].forEach(all => { g.W.melting(g.cam.position, p, all); r.render(g.scene, g.cam); }); g.W.melting(g.cam.position, p); back.forEach(f => f()); if (g.W.sky.farSun) g.W.sky.farSun.shadow.needsUpdate = true; /* that one also held what is hidden */
 }
+// the same for a place that opens in the middle of the game: the browser first puts the new shaders together side by side, and the game goes on meanwhile
+takeIn.slowly = async g => { const r = A.renderer, end = performance.now() + 6000; r.compile(g.scene, g.cam); if (r.extensions.has('KHR_parallel_shader_compile')) while (performance.now() < end && !r.info.programs.every(p => p.isReady())) await new Promise(f => setTimeout(f, 30)); takeIn(g); };
 A.takeIn = takeIn; // for the Drift
 let last = 0, other = false;
 function frame(t) {

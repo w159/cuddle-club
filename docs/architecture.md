@@ -100,6 +100,8 @@ The second island is a stage (`A.stage`), like the clubhouse. `Drift` in `game/d
 
 - The air of the scene being drawn is set by `wear()`. A stage may bring its own as `skyAir`, and `wide` for how far the eye is open. Without them it has the light of a room.
 - Shaders of our own that work with light use the text `AIR`. They go through the film curve. Others give the color that is shown.
+- Both islands have the same two shadow lamps: a fine map round the pet and a wide one of the whole land. The number of lamps is part of a shader, so a scene with another number needs a second set of all of them. Keep the two islands alike.
+- `takeIn()` in `main.js` draws everything of a place once before it shows, so nothing is put together for the first time in the middle of a run. `warm()` in `gfx/thumbs.js` draws the friends' portraits in small steps for the same reason.
 - Textures are made by `tools/textures/make.py` and `leaves.py`. Run them again after a change and commit the pictures.
 - `tests/play-look.mjs` takes pictures of the same places in the live game and in this one, and measures what a picture costs on every tier.
 
