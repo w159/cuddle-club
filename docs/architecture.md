@@ -53,7 +53,7 @@ Sources: Unity's `ThirdPersonController` (`SprintSpeed` 5.335, `SpeedChangeRate`
 | `physics/engine.js` | Rigid bodies made of balls and boxes: mass, inertia, spin, contact, friction, restitution, stacks, hinges, ropes, sleep. Steps of 1/120 s, solved with impulses that are kept from step to step |
 | `physics/touch.js` | Where two shapes touch, and how deep |
 | `physics/waves.js`, `physics/wind.js` | The height of the sea at any place and time, and one breeze for everything light |
-| `play/loose.js` | The things a child can push, kick, lift, throw, stack, float and hang. `KIND` holds the size, weight and material of each |
+| `play/loose.js` | The things a child can push, kick, lift, throw, stack, float and hang. `KIND` holds the size, weight and material of each, and `new Builder('snow')` in its `look` says what matter it shows (names in `gfx/matter.js`). Each place draws its sets once while it is built, so no shader is made in the middle of a run |
 | `world/litter.js` | Where they lie. `find()` looks for a level, empty place, and `L.keep` keeps the races and the football clear |
 
 Rules:
