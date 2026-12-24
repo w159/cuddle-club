@@ -33,6 +33,8 @@ export const riseFor = v => v * v / (2 * GRAV), jumpFor = h => Math.sqrt(2 * GRA
 // Hopping on the spot to a height h, for ever: how high it is after t seconds. A bounce lasts as long as gravity says
 export const hopTime = h => 2 * Math.sqrt(2 * h / GRAV);
 export function hopAt(t, h) { const T = hopTime(h), u = ((t % T) + T) % T; return GRAV * u * (T - u) / 2; }
+// hopping in time with music or steps: b goes up by pi for every hop, and air is the share of it that is spent off the ground (hopTime / the time of a hop)
+export const beatHop = (b, air = 0.75) => { const u = ((((b / Math.PI) % 1) + 1) % 1 - 0.5) / air + 0.5; return u > 0 && u < 1 ? 4 * u * (1 - u) : 0; };
 // a jump from one spot to another as part of a move that something else times: u from 0 to 1, a true parabola
 export const arc = u => 4 * u * (1 - u);
 

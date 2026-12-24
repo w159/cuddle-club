@@ -1,5 +1,6 @@
 // The ten friends who live on the island, what they need help with, and what happens when you do.
 import { THREE, clamp, damp } from '../gfx/core.js';
+import { GRAV } from '../physics/laws.js';
 import { Actor } from './actor.js';
 import { THING, iconSprite } from '../world/things.js';
 import { S, save, track, reward, bus, badge } from '../save.js';
@@ -56,12 +57,18 @@ export class Friends {
     if (other) this.stop(); if (n.kind === 'race') { this.race(n); return; } q.s = 1; q.got = q.got || 0; save(); this.begin(n.id); sfx.good();
   }
   begin(id, quiet) { const n = this.get(id); if (!n || n.kind === 'race') return; this.stop(); this.live = n; this.place(n); if (!quiet) toast(`Find ${n.n} ${n.what}!`, n.icon); }
-  stop() { this.items.forEach(i => this.W.scene.remove(i.o)); this.items = []; if (this.live) { const l = this.live; if (l.spots2) l.spots2.forEach(s => this.W.unspot(s)); l.spots2 = null; } this.live = null; }
+  // a tumbleweed is light and springy: gusts of wind push it about, turning towards the middle when it has blown too far, and it hops over every bump
+  weed(it, n, dt) {
+    const L = this.W.loose, b = it.b.b, [ax, az, r] = n.area, w = it.blow || (it.blow = { a: it.yaw, s: 3, t: 0 }); L.E.show(b, it.o); it.x = it.o.position.x; it.y = it.o.position.y; it.z = it.o.position.z; w.t -= dt; const out = Math.hypot(it.x - ax, it.z - az) > r; if (w.t < 0 || out) { w.t = 0.8 + Math.random() * 2; w.s = 3.4 + Math.random() * 2.2; w.a = out ? Math.atan2(ax - it.x, az - it.z) + (Math.random() - 0.5) * 0.8 : w.a + (Math.random() - 0.5) * 2.6; if (b.touched) L.E.push(b, 0, b.mass * (2.5 + Math.random() * 2.5), 0); }
+    const k = b.mass * 1.6 * dt; L.E.push(b, (Math.sin(w.a) * w.s - b.v.x) * k, 0, (Math.cos(w.a) * w.s - b.v.z) * k);
+  }
+  off(i) { this.W.scene.remove(i.o); if (i.b) { this.W.loose.remove(i.b); i.b = null; } }
+  stop() { this.items.forEach(i => this.off(i)); this.items = []; if (this.live) { const l = this.live; if (l.spots2) l.spots2.forEach(s => this.W.unspot(s)); l.spots2 = null; } this.live = null; }
   place(n) {
     const q = this.q(n.id), T = this.W.T, left = n.n - q.got, add = (o, x, y, z, more = {}) => { o.position.set(x, y, z); this.W.scene.add(o); const it = { o, x, y, z, ...more }; this.items.push(it); return it; };
     q.done = q.done || [];
     if (n.kind === 'find') n.spots.forEach(([x, z], i) => { if (q.done.includes(i)) return; add(THING[n.things ? n.things[i] : n.thing](), x, T.height(x, z) + 0.7, z, { i, float: true }); });
-    if (n.kind === 'chase') for (let i = 0; i < Math.min(left, 5); i++) { const [ax, az, r] = n.area; let x, z, k = 0; do { const a = Math.random() * 6.28, d = r * (0.3 + Math.random() * 0.7); x = ax + Math.cos(a) * d; z = az + Math.sin(a) * d; } while (T.height(x, z) < 0.35 && k++ < 30); add(THING[n.thing](), x, T.height(x, z), z, { run: true, yaw: Math.random() * 6, t: Math.random() * 5, v: 0, sp: 2 }); }
+    if (n.kind === 'chase') for (let i = 0; i < Math.min(left, 5); i++) { const [ax, az, r] = n.area; let x, z, k = 0; do { const a = Math.random() * 6.28, d = r * (0.3 + Math.random() * 0.7); x = ax + Math.cos(a) * d; z = az + Math.sin(a) * d; } while (T.height(x, z) < 0.35 && k++ < 30); add(THING[n.thing](), x, T.height(x, z), z, { b: n.roll ? this.W.loose.add('weed', x, z, { stays: true }) : null, run: true, yaw: Math.random() * 6, t: Math.random() * 5, v: 0, sp: 2 }); }
     if (n.kind === 'dig') { n.spots2 = []; n.spots.forEach(([x, z], i) => { if (q.done.includes(i)) return; const it = add(THING.mound(), x, T.height(x, z) - 0.02, z, { i, dig: true }); it.spot = this.W.spot({ x, z, r: 1.8, icon: 'shovel', label: 'Dig!', act: () => this.game.dig(it.o, () => { this.W.unspot(it.spot); this.openChest(it, n); }) }); n.spots2.push(it.spot); }); }
     if (n.kind === 'shake') n.trees = new Set();
   }
@@ -69,8 +76,8 @@ export class Friends {
   // a tree was shaken: maybe this one hides a jar
   shaken(c) { const n = this.live; if (!n || n.kind !== 'shake' || !c.tree || n.trees.has(c)) return false; if (Math.hypot(c.x + 64, c.z + 2) > 46) return false; n.trees.add(c); if (n.trees.size % 2 === 0 && n.trees.size > 1 && Math.random() < 0.3) return false; const o = THING[n.thing](), p = this.game.player.p, a = Math.atan2(p.x - c.x, p.z - c.z), x = c.x + Math.sin(a) * (c.r + 1.0), z = c.z + Math.cos(a) * (c.r + 1.0), y1 = this.W.T.height(x, z) + 0.5; o.position.set(x, y1 + 3, z); this.W.scene.add(o); const it = { o, x, y: y1, z, fall: 3, float: true, wait: 0.6 }; this.items.push(it); return true; }
   got(n, it) {
-    const q = this.q(n.id); q.got++; if (it.i !== undefined) q.done.push(it.i); const k = this.items.indexOf(it); if (k >= 0) this.items.splice(k, 1); this.W.scene.remove(it.o); save(); sfx.good(); this.fx.sparkle(it.x, it.y + 0.4, it.z, 14); this.game.player.actor.anim.play('cheer', 0.7); toast(q.got >= n.n ? `You found them all! Go back to ${n.pet.name.replace('Captain ', '')}.` : `${q.got} of ${n.n} ${n.what}`, n.icon, 1700);
-    if (q.got >= n.n) { sfx.yay(); if (n.kind === 'chase') this.items.slice().forEach(i => { this.W.scene.remove(i.o); }); this.items = []; }
+    const q = this.q(n.id); q.got++; if (it.i !== undefined) q.done.push(it.i); const k = this.items.indexOf(it); if (k >= 0) this.items.splice(k, 1); this.off(it); save(); sfx.good(); this.fx.sparkle(it.x, it.y + 0.4, it.z, 14); this.game.player.actor.anim.play('cheer', 0.7); toast(q.got >= n.n ? `You found them all! Go back to ${n.pet.name.replace('Captain ', '')}.` : `${q.got} of ${n.n} ${n.what}`, n.icon, 1700);
+    if (q.got >= n.n) { sfx.yay(); if (n.kind === 'chase') this.items.slice().forEach(i => this.off(i)); this.items = []; }
   }
   planted() { const n = this.live; if (n && n.kind === 'grow') { const q = this.q(n.id); q.got = Math.min(n.n, q.got + 1); save(); toast(q.got >= n.n ? 'All planted! Go and tell Poppy.' : `${q.got} of ${n.n} seeds`, 'sprout'); } }
   async finish(n) {
@@ -87,11 +94,12 @@ export class Friends {
       f.mark.visible = q.s !== 2 && !A.talking && !this.game.act && !(this.live === f && q.got < f.n); f.mark.position.y = 2.5 + Math.sin(f.t * 3) * 0.1; if (!near && !f.a.anim.shot && Math.random() < dt * 0.07) f.a.anim.play(['cheer', 'dance1', 'think', 'dance2'][Math.floor(Math.random() * 4)], 1.6); }
     const n = this.live, T = this.W.T; if (!n) return;
     for (const it of this.items.slice()) {
-      const o = it.o; it.t = (it.t || 0) + dt; if (it.wait > 0) { it.wait -= dt; it.fall = Math.max(0, it.fall - dt * 6); o.position.y = it.y + it.fall; continue; }
-      if (it.float) { o.rotation.y += dt * 1.6; o.position.y = it.y + Math.sin(it.t * 2.6) * 0.12 + (it.fall || 0); if (it.fall > 0) it.fall = Math.max(0, it.fall - dt * 6); if (Math.random() < dt * 2.5) this.fx.sparkle(it.x, it.y + 0.4, it.z, 1); if (on && Math.hypot(p.x - it.x, p.z - it.z) < 1.5 && Math.abs(p.y + 0.6 - it.y) < 1.9) this.got(n, it); }
+      const o = it.o; it.t = (it.t || 0) + dt; if (it.fall > 0) { it.fv = (it.fv || 0) + GRAV * dt; it.fall = Math.max(0, it.fall - it.fv * dt); if (!it.fall && it.fv > 3 && !it.hopped) { it.hopped = 1; it.fall = 1e-4; it.fv *= -0.3; } } if (it.wait > 0) { it.wait -= dt; o.position.y = it.y + it.fall; continue; } // a jar drops out of the tree and bounces once
+      if (it.float) { o.rotation.y += dt * 1.6; o.position.y = it.y + Math.sin(it.t * 2.6) * 0.12 + (it.fall || 0); if (Math.random() < dt * 2.5) this.fx.sparkle(it.x, it.y + 0.4, it.z, 1); if (on && Math.hypot(p.x - it.x, p.z - it.z) < 1.5 && Math.abs(p.y + 0.6 - it.y) < 1.9) this.got(n, it); }
+      if (it.b) { this.weed(it, n, dt); if (on && Math.hypot(p.x - it.x, p.z - it.z) < 1.35 && Math.abs(p.y + 0.7 - it.y) < 1.6) this.got(n, it); continue; }
       if (it.run) { const dx = o.position.x - p.x, dz = o.position.z - p.z, d = Math.hypot(dx, dz) || 1; const scare = d < 5 && on; it.turn = (it.turn || 0) - dt; if (scare && !n.roll) { it.yaw += clamp(Math.sin(Math.atan2(dx, dz) - it.yaw), -1, 1) * dt * 7; it.v = damp(it.v, n.fly ? 4.4 : 5.6, 5, dt); if (!it.sq) { it.sq = 1; if (!n.fly) sfx.squeak(); } } else { if (d > 8) it.sq = 0; if (it.turn < 0) { it.turn = 0.8 + Math.random() * 2; it.go = it.yaw + (Math.random() - 0.5) * 3; it.sp = n.roll ? 3.2 + Math.random() * 2 : Math.random() < 0.35 ? 0 : 1.5; } it.yaw += clamp(Math.sin((it.go || 0) - it.yaw), -1, 1) * dt * 2.4; it.v = damp(it.v, it.sp, 3, dt); }
         let x = o.position.x + Math.sin(it.yaw) * it.v * dt, z = o.position.z + Math.cos(it.yaw) * it.v * dt; const [ax, az, r] = n.area, out = Math.hypot(x - ax, z - az) > r, low = T.height(x, z) < 0.2; if (out || low || T.slope(x, z) < 0.6) { it.yaw = Math.atan2(ax - x, az - z) + (Math.random() - 0.5); it.go = it.yaw; if (low || T.slope(x, z) < 0.6) { x = o.position.x; z = o.position.z; } } const g = T.height(x, z); it.x = x; it.z = z;
-        if (n.fly) { o.position.set(x, g + 1.5 + Math.sin(it.t * 1.7) * 0.7, z); o.rotation.y = it.yaw; o.userData.wings.scale.y = Math.sin(it.t * 50) * 2.4; if (Math.random() < dt * 5) this.fx.add(x, o.position.y, z, 0, 0, 0, { shape: 'puff', color: '#eaff6b', size: 0.22, life: 0.6 }); } else if (n.roll) { it.h = Math.abs(Math.sin(it.t * 3.3)) * 0.5; o.position.set(x, g + 0.45 + it.h, z); o.rotation.set(it.t * it.v * 1.5, it.yaw, 0, 'YXZ'); } else { o.position.set(x, g + Math.abs(Math.sin(it.t * 16)) * 0.05 * Math.min(1, it.v), z); o.rotation.y = it.yaw + Math.PI / 2; }
+        if (n.fly) { o.position.set(x, g + 1.5 + Math.sin(it.t * 1.7) * 0.7, z); o.rotation.y = it.yaw; o.userData.wings.scale.y = Math.sin(it.t * 50) * 2.4; if (Math.random() < dt * 5) this.fx.add(x, o.position.y, z, 0, 0, 0, { shape: 'puff', color: '#eaff6b', size: 0.22, life: 0.6 }); } else { o.position.set(x, g + Math.abs(Math.sin(it.t * 16)) * 0.05 * Math.min(1, it.v), z); o.rotation.y = it.yaw + Math.PI / 2; }
         it.y = o.position.y; if (on && d < (n.roll ? 1.35 : 1.25) && Math.abs(p.y + 0.7 - o.position.y) < (n.fly ? 1.25 : 1.6)) this.got(n, it); }
     }
   }

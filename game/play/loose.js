@@ -33,6 +33,7 @@ export const KIND = {
   duck: { shape: 'box', hx: 0.3, hy: 0.24, hz: 0.36, mat: 'plastic', mass: 0.7, lift: 1, say: 'duck', look: () => new Builder().add(G.sph(0.34, 18, 12), ['#f5a81c', '#ffe36b'], { p: [0, -0.02, 0], s: [0.9, 0.7, 1.12] }).add(G.sph(0.21, 16, 12), ['#ffc53d', '#ffe98a'], { p: [0, 0.3, 0.17] }).add(G.sph(0.09, 10, 6), '#ff7a3c', { p: [0, 0.27, 0.39], s: [1.2, 0.45, 1] }).add(G.sph(0.035, 8, 6), '#22283c', { p: [0.1, 0.35, 0.33] }).add(G.sph(0.035, 8, 6), '#22283c', { p: [-0.1, 0.35, 0.33] }).add(G.cone(0.1, 0.24, 8), '#ffd24d', { p: [0, 0.14, -0.38], r: [-0.9, 0, 0] }) },
   stone: { shape: 'ball', r: 0.34, mat: 'stone', mass: 12, look: () => new Builder().add(G.ico(0.35, 2), ['#b8593a', '#f0a070'], { flat: true, jitter: 0.05, seed: 3 }) },
   tumble: { shape: 'ball', r: 0.46, mat: 'straw', mass: 0.35, cd: 1.1, look: () => { const b = new Builder(); for (let i = 0; i < 14; i++) b.add(G.tor(0.4 + (i % 4) * 0.03, 0.026, 5, 16), i % 3 ? '#c99a55' : '#a87a3f', { r: [i * 1.1, i * 0.7, i * 0.4] }); return b; } },
+  weed: { shape: 'ball', r: 0.46, mat: 'straw', mass: 0.35, cd: 1.1 }, // Rusty's, which draws its own
   tyre: { shape: 'ball', r: 0.46, mat: 'rubber', mass: 5, look: () => new Builder().add(G.tor(0.36, 0.15, 12, 28), ['#23283a', '#55607f']) },
   buoy: { shape: 'ball', r: 0.5, mat: 'plastic', mass: 3.2, look: () => new Builder().add(G.sph(0.5, 24, 16), (x, y) => col(Math.abs(y) < 0.15 ? '#ffffff' : '#ff5c4a')).add(G.cyl(0.05, 0.05, 0.9, 8), '#ffffff', { p: [0, 0.8, 0] }).add(G.cone(0.2, 0.42, 3), '#ffc53d', { p: [0.16, 1.1, 0], r: [0, 0, -PI / 2], s: [1, 1, 0.25] }) },
   plank: { shape: 'box', hx: 2.15, hy: 0.08, hz: 0.38, mat: 'wood', mass: 9, look: () => { const b = new Builder().add(G.rbox(4.3, 0.16, 0.76, 0.06, 2), ['#d9482f', '#ff8a6b']); [-1, 1].forEach(e => { b.add(G.rbox(0.62, 0.05, 0.66, 0.03, 1), '#ffd05e', { p: [e * 1.72, 0.09, 0] }); b.add(G.tor(0.15, 0.03, 6, 14, PI), '#5c6a88', { p: [e * 1.25, 0.08, 0] }); }); return b; } },
@@ -49,7 +50,7 @@ export class Loose {
   // ground: as the engine wants it. sea: does the sea lie at height 0 here
   constructor(W, { scene = W.scene, ground, sea = false, wind = sea ? breeze : null, far = 46 } = {}) {
     this.W = W; this.scene = scene; this.fx = null; this.list = []; this.sets = new Map(); this.walkers = []; this.ropes = []; this.groups = []; this.top = 0; this.quiet = 0; const T = W.T;
-    this.E = new Engine({ ground: ground || groundOf(T), solids: W.solids, water: sea ? (x, z, t) => { const h = T.height(x, z); return h < 0.12 ? wave(x, z, t, -h) : null; } : null, wind }); this.E.far = far; this.E.onHit = (a, b, s, c) => this.knock(a, b, s, c); this.now = 0;
+    this.E = new Engine({ ground: ground || groundOf(T), solids: W.solids, water: sea ? (x, z, t) => { const h = T.height(x, z); return h < 0.12 ? wave(x, z, t, -h) : null; } : null, wind }); this.E.far = far; this.E.onHit = (a, b, s, c) => this.knock(a, b, s, c); this.now = 0; if (wind === true) this.E.wind = breeze;
   }
   // puts a thing down. y: its middle, or left out to lay it on the ground
   add(kind, x, z, o = {}) {
