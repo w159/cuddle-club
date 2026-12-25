@@ -1,5 +1,24 @@
 # Changelog
 
+## v22, branch feature/real-graphics: a world that looks real
+
+- Light: a sky worked out from real air, a sun that crosses it, moonlight, clouds with depth, haze over the hills, and shadows over the whole island instead of only round the pet.
+- The ground is turf, soil, sand, layered rock and snow, with flagstones round the clubhouse. The shore is wet and mirrors the sky.
+- Meadows of real blades that bow to gusts and step aside for the pet. Trees, bushes, firs, palms and ferns have leaves that let the sun through.
+- The sea has depth: you see the sand under it, it mirrors the clouds, and it breaks into foam. The fountain follows the same rules.
+- Every pet has fur, and clothes are of cloth and metal. Pets, friends and places are the same as before.
+- Wood, stone, bark, cloth and metal in the clubhouse, the dressing room and on the Drift, which has meadows of its own, in its own colors.
+- No short stops in the first minute any more: the friends' portraits are drawn in small steps.
+- All textures are made by code. Five steps of picture quality, as before, so an older device gets a simpler picture.
+
+## v21, branch feature/real-physics: one set of real laws for everything that moves
+
+- A physics engine of our own replaces about 40 separate made-up movements. Pets, balls, sleds, swings, falling cookies, honey jars, bells, parcels, tumbleweeds, confetti, petals and snow all fall, bounce, roll, slide, float and drift by the same laws, at true weights and sizes.
+- About 125 things to play with on both islands and in the clubhouse: crates and hay to stack, skittles, dominoes, a seesaw, rafts, buoys, a tyre on a rope, beach balls, snowballs that grow, ice blocks, pumpkins, balloons, building blocks. Push, kick, lift, throw and stack them. They go home by themselves.
+- Water has moving waves with real lift. Pets, rafts and the little boat ride on them.
+- Swimming, running, jumping and the camera are as quick as before. Every game can still be won with the same medals.
+- Fixed on the way: a cookie could carry a negative number, a ball in Star Kick could start against a tree, and the glider leaned out of its turns.
+
 ## v19, branch feature/second-island: a second island, the Drift
 
 - When all 50 Star Lights are home, a cloud boat waits at the end of the pier. It sails to the Drift: isles that float over a sea of clouds, where it is always night. A child who already has 50 finds the boat there at the next visit. Nothing changes for a child who is still collecting.

@@ -1,75 +1,17 @@
-// Shared look: lighting ramp, plush rim light, wind, colour helpers and a geometry builder.
+// Shared tools: materials, wind, colour helpers and a geometry builder. How light falls on things is in light.js.
 import * as THREE from '../vendor/three.js';
 
-// One set of uniforms that every custom material reads.
-export const U = {
-  time: { value: 0 },
-  wind: { value: 1 },
-  eye: { value: new THREE.Vector3(0, 0, 0) },
-  player: { value: new THREE.Vector3(0, -100, 0) },
-  skyTint: { value: new THREE.Color('#cfeaff') },
-  night: { value: 0 },
-  lamp: { value: 0 }, // how strongly the lamps shine: 0 by day and inside
-  isle: { value: null }, // the light map of the island being drawn, see world/glow.js
-  isleS: { value: 264 }, // how many metres that map is wide
-  tile: { value: null }, // the painter's tile
-  snow: { value: 0 }, // how much snow lies on the green and the woods: 0 none, 1 deep (world/season.js)
-};
-
-// A soft two-tone ramp instead of physically correct falloff: shapes read like painted toys.
-const CH = THREE.ShaderChunk;
-// where a dot is on the island, for the light map
-CH.fog_pars_vertex += '\n#ifdef CC_WORLD\nvarying vec3 vIsle;\n#endif\n';
-CH.fog_vertex += `
-#ifdef CC_WORLD
-	{ vec4 iw = vec4( transformed, 1.0 );
-	#ifdef USE_INSTANCING
-		iw = instanceMatrix * iw;
-	#endif
-	vIsle = ( modelMatrix * iw ).xyz; }
-#endif
-`;
-CH.lights_lambert_pars_fragment = '#ifdef CC_WORLD\nvarying vec3 vIsle; uniform sampler2D tIsle; uniform float uLamp, uSnow, uIsleS;\n#endif\n' + CH.lights_lambert_pars_fragment
-  .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
-    'float ndl = dot( geometryNormal, directLight.direction );\n\tfloat dotNL = smoothstep( -0.05, 0.5, ndl ) * 0.86 + 0.14 * saturate( ndl );')
-  .replace('reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', `
-	vec3 ind = irradiance * BRDF_Lambert( material.diffuseColor );
-	#ifdef CC_WORLD
-		vec4 isl = texture2D( tIsle, vIsle.xz / uIsleS + 0.5 ); float up = vIsle.y - ( isl.b * 64.0 - 8.0 );
-		ind *= 1.0 - isl.g * 0.72 * ( 1.0 - smoothstep( 0.0, 2.2, up ) );
-	#endif
-	#ifdef CC_RIM
-		float rimF = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 2.6 );
-		ind *= 1.0 + rimF * 0.9;
-		ind += irradiance * rimF * 0.05;
-	#endif
-	#ifdef CC_WORLD
-		#ifdef CC_RIM
-			vec3 teal = vec3( 0.66, 0.72, 0.80 ); // on pets and things the magic light is pale: teal turns an orange cat green
-		#else
-			vec3 teal = vec3( 0.12, 0.86, 0.76 );
-		#endif
-		vec3 lit = vec3( 1.0, 0.56, 0.22 ) * isl.r * 1.55 + teal * isl.a * 0.9;
-		ind += material.diffuseColor * lit * uLamp * ( 1.0 - smoothstep( 1.8, 6.0, up ) ) * ( 0.72 + 0.28 * dot( geometryNormal, normalize( vec3( 0.0, 0.55, 0.85 ) ) ) );
-	#endif
-	reflectedLight.indirectDiffuse += ind;`);
-// Snow settles on whatever looks up at the sky, but never on the beach or in the canyon.
-CH.lights_lambert_fragment = `
-#ifdef CC_SNOW
-	{ vec3 sn = inverseTransformDirection( normal, viewMatrix ); float sk = uSnow * ( 1.0 - smoothstep( 30.0, 44.0, vIsle.x ) ) * ( 1.0 - smoothstep( 40.0, 56.0, vIsle.z ) );
-	#ifdef CC_TIPS
-		diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.16, 0.34, 0.27 ), vec3( 0.74, 0.86, 0.92 ), smoothstep( 0.40, 0.95, diffuseColor.g ) ), sk * 0.9 );
-	#else
-		float on = sn.y + 0.10 * sin( vIsle.x * 5.0 + vIsle.y * 3.0 ) * sin( vIsle.z * 4.3 + 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.85, 0.93 ), sk * smoothstep( 0.50, 0.60, on ) );
-	#endif
-	}
-#endif
-` + CH.lights_lambert_fragment;
-// makes a material read the light map. Call it from onBeforeCompile
-export const onIsle = s => { s.uniforms.tIsle = U.isle; s.uniforms.uIsleS = U.isleS; s.uniforms.uLamp = U.lamp; s.uniforms.uSnow = U.snow; };
-
-// a blank light map, for rooms and pictures that are not on the island
-export const NO_ISLE = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat); NO_ISLE.needsUpdate = true; U.isle.value = NO_ISLE;
+import { BARE, U, told, NO_ISLE, wear, expose, Air, ROOM } from './light.js';
+import { flow, guess, KIND } from './matter.js';
+export { KIND };
+export { BARE, bare } from './light.js';
+// edges of leaves and hair: how solid a dot is decides how many of its samples are drawn
+export function covered(m) { if (BARE.on) return m; if (BARE.soft) BARE.soft.push(m); m.alphaToCoverage = true; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; return m; }
+// such an edge also leaves holes in the picture through which the page would shine. On the screen they are closed in one go after everything is drawn:
+// that is far cheaper than blending every leaf. A little picture with nothing behind it needs the blending, or it would lose its outline
+export function solid(r) { if (BARE.on || r.getRenderTarget()) return; const gl = r.getContext(), c = r.state.buffers.color; c.setMask(true); c.setClear(0, 0, 0, 1); gl.colorMask(false, false, false, true); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(true, true, true, true); }
+export function blended(o, f) { const l = new Set(); o.traverse(q => { if (q.isMesh) [].concat(q.material).forEach(m => { if (m.alphaToCoverage) l.add(m); }); }); l.forEach(m => { m.blending = THREE.CustomBlending; }); f(); l.forEach(m => { m.blending = THREE.NormalBlending; }); }
+export { U, told, told as onIsle, NO_ISLE, wear, expose, Air, ROOM };
 
 export const NOISE = /* glsl */`
 float h21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
@@ -100,20 +42,19 @@ export function rng(seed) {
 }
 
 // ---------- materials ----------
-// opts: sway (metres of wind sway at the top), push (bends away from the player), rim, side, map, emissive, glow
+// opts: matter (reads what each corner is made of), leaf (has sprigs of leaves on it), rough (0 a mirror, 1 chalk), sway (metres of wind sway at the top), push (bends away from the player), rim, side, map, emissive, glow
 export function mat(opts = {}) {
-  const { sway = 0, push = 0, rim = true, glow = 0, flat = false, fade = false, snow = false, ...rest } = opts;
+  const { leaf = false, matter = true, rough, metal = 0, sway = 0, push = 0, rim = true, glow = 0, flat = false, fade = false, snow = false, ...rest } = opts;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...rest });
-  m.defines = { ...(m.defines || {}), CC_WORLD: '' }; if (rim) m.defines.CC_RIM = ''; if (snow) m.defines.CC_SNOW = ''; if (snow === 'tips') m.defines.CC_TIPS = '';
-  if (!(sway || push || glow || flat || fade)) m.onBeforeCompile = onIsle;
-  else {
-    m.onBeforeCompile = s => { onIsle(s);
+  m.defines = { ...(m.defines || {}) }; if (matter) m.defines.CC_MATTER = ''; if (leaf) { m.defines.CC_LEAF = m.defines.CC_THIN = ''; m.side = THREE.DoubleSide; covered(m); } if (rough !== undefined) m.defines.ROUGH = rough.toFixed(2); if (metal) m.defines.METAL = metal.toFixed(2); if (rim) m.defines.CC_RIM = ''; if (snow) m.defines.CC_SNOW = ''; if (snow === 'tips') m.defines.CC_TIPS = 'smoothstep( 0.30, 0.95, vColor.g )';
+  if (sway || push || glow || flat || fade) {
+    m.onBeforeCompile = s => { told(s);
       s.uniforms.uTime = U.time; s.uniforms.uWind = U.wind; s.uniforms.uPlayer = U.player; s.uniforms.uNight = U.night; s.uniforms.uEye = U.eye;
       if (snow === 'tips') s.vertexShader = 'uniform float uSnow;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
         transformed.y *= 1.0 - 0.45 * uSnow * ( 1.0 - smoothstep( 30.0, 44.0, instanceMatrix[3].x ) ) * ( 1.0 - smoothstep( 40.0, 56.0, instanceMatrix[3].z ) ); // only the tops look out of the snow
         #endif`);
-      if (sway || push) s.vertexShader = swayVertex(s.vertexShader, sway, push);
+      if (sway || push) s.vertexShader = swayVertex(s.vertexShader, sway, push, leaf);
       // thin leaves are lit as if they faced the sky from both sides
       if (flat) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal = normalize( vNormal );');
       // whatever stands between the camera and the pet melts away in a dot pattern
@@ -123,12 +64,14 @@ export function mat(opts = {}) {
       if (glow) s.fragmentShader = 'uniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${glow.toFixed(2)} * ( 0.35 + 0.65 * uNight );`);
     };
-    m.customProgramCacheKey = () => `cc${sway}|${push}|${glow}|${rim}|${flat}|${fade}|${snow}`;
+    m.customProgramCacheKey = () => `cc${sway}|${push}|${glow}|${rim}|${flat}|${fade}|${snow}|${matter}|${rough}|${metal}|${leaf}`;
     if (fade) m.userData.solid = mat({ ...opts, fade: false }); // the same look for things that cannot stand in the way. Phones and tablets draw a melting material far slower, even where nothing melts
   }
   return m;
 }
-const swayVertex = (vs, sway, push) => 'uniform float uTime; uniform float uWind; uniform vec3 uPlayer;\n' + vs.replace('#include <begin_vertex>', `
+// glass, glaze, noses and pearls: smooth things that mirror the sky
+export const wet = ({ shininess, specular, vertexColors = false, ...o }) => mat({ matter: false, rim: false, rough: shininess > 90 ? 0.12 : 0.2, vertexColors, ...o });
+const swayVertex = (vs, sway, push, leaf) => 'uniform float uTime; uniform float uWind; uniform vec3 uPlayer;\n' + vs.replace('#include <begin_vertex>', `
   vec3 transformed = vec3( position );
   {
     mat4 im = mat4( 1.0 );
@@ -143,6 +86,7 @@ const swayVertex = (vs, sway, push) => 'uniform float uTime; uniform float uWind
     ${push ? `vec2 away = base.xz - uPlayer.xz; float d = length( away );
     float near = ( 1.0 - smoothstep( 0.25, 1.35, d ) ) * ( 1.0 - smoothstep( 0.6, 1.8, abs( base.y - uPlayer.y ) ) );
     off += normalize( away + 0.001 ) * near * ${push.toFixed(3)} * up; transformed.y *= 1.0 - near * 0.45;` : ''}
+    ${leaf ? 'if ( aMat.z < - 0.5 ) off += vec2( sin( uTime * 4.1 + wp.x * 2.3 + wp.y * 3.1 ), cos( uTime * 3.3 + wp.z * 2.7 + wp.y * 1.9 ) ) * 0.018 * uWind;' : ''}
     // the offset is in world space, so take it back through the instance rotation
     mat3 r = mat3( modelMatrix ) * mat3( im );
     float sc = max( dot( r[0], r[0] ), 0.0001 );
@@ -151,8 +95,8 @@ const swayVertex = (vs, sway, push) => 'uniform float uTime; uniform float uWind
 
 // Shadow material that sways with the plant it belongs to.
 export function swayDepth(sway, push = 0) {
-  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  d.onBeforeCompile = s => { s.uniforms.uTime = U.time; s.uniforms.uWind = U.wind; s.uniforms.uPlayer = U.player; s.vertexShader = swayVertex(s.vertexShader, sway, push); };
+  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+  d.onBeforeCompile = s => { s.uniforms.uTime = U.time; s.uniforms.uWind = U.wind; s.uniforms.uPlayer = U.player; s.uniforms.tLeaf = U.leaf; s.vertexShader = swayVertex('attribute vec3 aMat; varying vec3 vMa;\n' + s.vertexShader, sway, push).replace('#include <begin_vertex>', '').replace('vec3 transformed = vec3( position );', 'vMa = aMat; vec3 transformed = vec3( position );'); s.fragmentShader = 'varying vec3 vMa; uniform sampler2D tLeaf;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if ( vMa.z < - 0.5 && texture2D( tLeaf, vMa.xy ).a < 0.45 ) discard;'); };
   d.customProgramCacheKey = () => `ccd${sway}|${push}`;
   return d;
 }
@@ -162,9 +106,11 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 // Collects coloured primitives and merges them into one geometry with vertex colours.
 // color: a colour, or [bottom, top] for a gradient along local Y, or fn(x, y, z, normal) -> THREE.Color
 export class Builder {
-  constructor() { this.parts = []; }
-  add(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = 1, flat = false, jitter = 0, seed = 1 } = {}) {
-    let g = geo;
+  constructor(k) { this.parts = []; this.k = k; }
+  // leaf: [x, y, wide, high], the part of the picture of leaves that lies on it
+  // k: what it is made of (a name from gfx/matter.js, '' for smooth). '~cloth' means cloth, but what is brown stays wood. Without it the colour decides
+  add(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = 1, flat = false, jitter = 0, seed = 1, k = this.k, leaf = null } = {}) {
+    let g = geo; const run = flow(geo, leaf ? 0 : this.parts.length + 1); if (leaf) { const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) { run[i * 2] = leaf[0] + u.getX(i) * leaf[2]; run[i * 2 + 1] = leaf[1] + (1 - u.getY(i)) * leaf[3]; } } if (!geo.attributes.mu) geo.setAttribute('mu', new THREE.BufferAttribute(run, 2)); else geo.attributes.mu.array.set(run);
     if (flat && g.index) g = g.toNonIndexed(); else if (g === geo) g = geo.clone();
     if (!flat && !g.index) { const n = g.attributes.position.count, ix = []; for (let i = 0; i < n; i++) ix.push(i); g.setIndex(ix); }
     if (flat) { g.deleteAttribute('normal'); }
@@ -187,7 +133,7 @@ export class Builder {
     }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     ['uv', 'uv1', 'uv2', 'tangent'].forEach(a => g.attributes[a] && g.deleteAttribute(a));
-    _s.set(...(Array.isArray(s) ? s : [s, s, s]));
+    _s.set(...(Array.isArray(s) ? s : [s, s, s])); { const mu = g.attributes.mu, big = leaf ? 1 : (Math.abs(_s.x) + Math.abs(_s.y) + Math.abs(_s.z)) / 3, of = k === undefined || k[0] === '~' ? guess(t.setRGB(c[(n - 1) * 3], c[(n - 1) * 3 + 1], c[(n - 1) * 3 + 2])) : k, kind = leaf ? -1 : KIND[k && k[0] === '~' && !/wood|metal/.test(of) ? k.slice(1) : of] || 0, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = mu.getX(i) * big; a[i * 3 + 1] = mu.getY(i) * big; a[i * 3 + 2] = kind; } g.setAttribute('aMat', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('mu'); }
     g.applyMatrix4(_m.compose(_p.set(...p), _q.setFromEuler(_e.set(...r)), _s));
     if (flat) { const ix = []; for (let i = 0; i < n; i++) ix.push(i); g.setIndex(ix); }
     this.parts.push(g);
@@ -195,12 +141,12 @@ export class Builder {
   }
   // adds an already coloured geometry
   put(geo, o = {}) {
-    const g = geo.clone(); const { p = [0, 0, 0], r = [0, 0, 0], s = 1 } = o;
+    const g = geo.clone(); const { p = [0, 0, 0], r = [0, 0, 0], s = 1, k = this.k } = o; if (!g.attributes.aMat) { const q = g.attributes.position, a = new Float32Array(q.count * 3), kind = KIND[k] || 0; for (let i = 0; i < q.count; i++) a.set([q.getX(i) + q.getZ(i) * 0.6, q.getY(i) + q.getZ(i) * 0.4, kind], i * 3); g.setAttribute('aMat', new THREE.BufferAttribute(a, 3)); }
     _s.set(...(Array.isArray(s) ? s : [s, s, s]));
     g.applyMatrix4(_m.compose(_p.set(...p), _q.setFromEuler(_e.set(...r)), _s));
     this.parts.push(g); return this;
   }
-  build() { const g = THREE.mergeGeometries(this.parts, false); g.computeBoundingSphere(); g.computeBoundingBox(); return g; }
+  build() { this.parts.forEach(g => { if (!g.attributes.aMat) g.setAttribute('aMat', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)); }); const g = THREE.mergeGeometries(this.parts, false); g.computeBoundingSphere(); g.computeBoundingBox(); return g; }
 }
 
 // short names for primitives

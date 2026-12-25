@@ -5,6 +5,8 @@ on:
     paths-ignore: ['tools/**', 'docs/**', '.github/workflows/voices.yml', '.github/workflows/letters.yml', '.github/workflows/mail.yml', 'server/public/**', 'tests/play-letters.mjs', 'tests/play-mail.mjs', 'tests/play-send.mjs', 'tests/live.mjs'] # letters.yml and mail.yml test those
   pull_request:
   workflow_dispatch:
+    inputs:
+      jobs: { description: 'Only these jobs, as a JSON list like [{"os":"ubuntu-latest","browser":"chromium","part":"loose"}]. Empty: all of them', default: '' }
 concurrency:
   group: play-${{ github.ref }}
   cancel-in-progress: true
@@ -26,7 +28,7 @@ jobs:
         env: { TEST_DATABASE_URL: 'postgres://postgres:test@localhost:5432/postgres' }
   play:
     needs: unit
-    if: ${{ !cancelled() }} # play it even when a unit test fails, so one run shows everything
+    if: ${{ !cancelled() && !inputs.jobs }} # play it even when a unit test fails, so one run shows everything
     strategy:
       fail-fast: false
       matrix:
@@ -74,12 +76,17 @@ jobs:
           - { os: ubuntu-latest, browser: chromium, part: voices }
           - { os: ubuntu-latest, browser: webkit, part: voices }
           - { os: ubuntu-latest, browser: chromium, part: film }
+          - { os: ubuntu-latest, browser: chromium, part: loose, scenes: 'football,skittles' }
+          - { os: ubuntu-latest, browser: chromium, part: loose, scenes: 'dominoes,crates' }
+          - { os: ubuntu-latest, browser: chromium, part: loose, scenes: 'throw,beach ball' }
+          - { os: ubuntu-latest, browser: chromium, part: loose, scenes: 'seesaw,raft' }
+          - { os: ubuntu-latest, browser: chromium, part: loose, scenes: 'tyre swing,snowball,hay' }
           - { os: ubuntu-latest, browser: chromium, part: move }
           - { os: ubuntu-latest, browser: chromium, part: cuts }
           - { os: ubuntu-latest, browser: webkit, part: cuts }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    steps:
+    timeout-minutes: ${{ (matrix.part == 'film' || matrix.part == 'acts') && 50 || 25 }}
+    steps: &steps
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
@@ -89,23 +96,34 @@ jobs:
       - name: Fetch v15, the last game with one save for all children
         if: matrix.part == 'upgrade'
         run: git fetch --depth=1 origin b0727d6b097975b0c8e5de4f29e4b732ddd5d3d5; mkdir -p old; git archive b0727d6b097975b0c8e5de4f29e4b732ddd5d3d5 | tar -x -C old
+      - name: Fetch v19, the last game before the physics engine, to film the same steps in both
+        if: matrix.part == 'loose' || matrix.part == 'cost' || matrix.part == 'smooth'
+        run: git fetch --depth=1 origin c7f3746abd7c2dd0bc510cf2fa30221e34531018; mkdir -p old; git archive c7f3746abd7c2dd0bc510cf2fa30221e34531018 | tar -x -C old
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - id: play
         run: node tests/play.mjs ${{ matrix.browser }} "${{ matrix.part }}" play-out
         continue-on-error: ${{ matrix.part == 'trip' }}
-        env: { STRICT: 1, SHEETS: 1, DPR: 1, VIEWS: '${{ matrix.views }}' } # STRICT: any problem fails the job
+        env: { STRICT: 1, SHEETS: 1, DPR: 1, VIEWS: '${{ matrix.views }}', SCENES: '${{ matrix.scenes }}', ACTS: '${{ matrix.acts }}' } # STRICT: any problem fails the job
       - name: A problem on purpose has to fail the step before this one
         if: matrix.part == 'trip'
         run: 'echo "with one problem the test ended as: ${{ steps.play.outcome }}"; test "${{ steps.play.outcome }}" = failure'
       - name: Turn the frames into a film
-        if: matrix.part == 'film'
+        if: ${{ !cancelled() && (matrix.part == 'film' || matrix.part == 'loose') }}
         run: |
           sudo apt-get install -y -q ffmpeg > /dev/null
-          ffmpeg -loglevel error -framerate 20.83 -i play-out/frames/%05d.jpg -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart play-out/film.mp4
-          rm -r play-out/frames; ls -la play-out; base64 -w 30000 play-out/film.mp4 | awk '{print "FILM " NR-1 " " $0}'
+          if [ -d play-out/frames-old ]; then both='-framerate 20.83 -i play-out/frames-old/%05d.jpg -filter_complex [1:v]scale=640:-2[a];[0:v]scale=640:-2[b];[a][b]hstack'; fi
+          ffmpeg -loglevel error -framerate 20.83 -i play-out/frames/%05d.jpg ${both:-} -c:v libx264 -crf 29 -preset slow -pix_fmt yuv420p -movflags +faststart play-out/film.mp4
+          if [ -d play-out/frames-old ]; then ffmpeg -loglevel error -framerate 20.83 -i play-out/frames/%05d.jpg -c:v libx264 -crf 26 -preset slow -pix_fmt yuv420p -movflags +faststart play-out/film-now.mp4; fi
+          rm -r play-out/frames*; ls -la play-out; base64 -w 30000 play-out/film.mp4 | awk '{print "FILM " NR-1 " " $0}'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: play-${{ matrix.browser }}-${{ matrix.part }}-${{ strategy.job-index }}
           path: play-out
           if-no-files-found: ignore
+  few: # the jobs asked for by hand, so one part can be looked at without keeping forty machines busy
+    if: ${{ inputs.jobs }}
+    strategy: { fail-fast: false, matrix: { include: '${{ fromJSON(inputs.jobs) }}' } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps: *steps

@@ -21,7 +21,7 @@ jobs:
           - { os: ubuntu-latest, browser: webkit, part: unlock, views: 'ipad-land,phone-port' }
           - { os: ubuntu-latest, browser: chromium, part: driftfilm }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: ${{ matrix.part == 'driftfilm' && 60 || 35 }} # filmed on a machine without a graphics chip, so slowly
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
